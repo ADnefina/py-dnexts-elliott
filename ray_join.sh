@@ -1,0 +1,2 @@
+RAY_ENABLE_WINDOWS_OR_OSX_CLUSTER=1 ray start --address='192.168.5.100:6380'
+

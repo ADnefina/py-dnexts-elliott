@@ -1,0 +1,103 @@
+# node
+node:
+  worker_tag : "worker-1"
+  lease_sec : 30
+  batch_size : 4
+  max_idle_secs : 10
+
+
+#
+# log logs
+#
+# level 可用的选项有以下几种（默认级别从低到高）：
+# | 级别名称       | 数值 | 用途简介                 |
+# | ------------ | -- | -------------------- |
+# | `"TRACE"`    | 5  | 非常详细的调试信息            |
+# | `"DEBUG"`    | 10 | 调试信息                 |
+# | `"INFO"`     | 20 | 一般运行信息               |
+# | `"SUCCESS"`  | 25 | 操作成功的特殊级别（loguru 特有） |
+# | `"WARNING"`  | 30 | 警告信息                 |
+# | `"ERROR"`    | 40 | 错误信息                 |
+# | `"CRITICAL"` | 50 | 严重错误或崩溃信息            |
+#
+# 系统的 logging
+# 'CRITICAL': CRITICAL,
+# 'FATAL': FATAL,
+# 'ERROR': ERROR,
+# 'WARN': WARNING,
+# 'WARNING': WARNING,
+# 'INFO': INFO,
+# 'DEBUG': DEBUG,
+# 'NOTSET': NOTSET,
+log:
+  dir: "logs"
+  level: "DEBUG"
+  console: False
+
+# profiler
+profiler:
+  enable: False
+
+#
+# database
+#
+database:
+  #url: sqlite:///price.sqlite
+  url: postgresql+psycopg2://dnexts:dnexts@localhost:5432/dnexts
+  # data source name
+  dsn: postgresql://dnexts:dnexts@localhost:5432/dnexts
+  pool_size: 100
+  echo: False
+
+#
+# trading
+#
+brokers:
+  binance:
+    base_url: https://fapi.binance.com
+    api_key: ---
+    api_secret: ---
+
+#
+# pairs
+#
+pairs:
+  binance:
+    - symbol: BTC/USDT
+      timeframe: "1d"
+      since: 0
+      limit: 1000
+    - symbol: BTC/USDT
+      timeframe: "4h"
+      since: 0
+      limit: 1000
+    - symbol: BTC/USDT
+      timeframe: "1h"
+      since: 0
+      limit: 1000
+
+
+#
+# 扫描配置
+# 
+scan:
+  config:
+    max_processes: 16 # 最大 cpu 是用核心数
+    head_trimming_search: True # 开启逐个缩短头部进行搜索
+    check_geometries: True # 几何规则校验
+    min_candles: 3  # 单个波浪的最小蜡烛数量
+  data_frame:
+    wave_type: impulse  # EnumWaveType
+    skip: 15
+    symbol: "BTC/USDT"
+    exchange: "binance"
+    timeframe: "1w" # 开始扫描的timeframe
+    timeframe_stop: "1h"  # 终止扫描的timeframe
+    time_start: 2022-11-07 00:00:00 # 开始时间
+    time_end: 2025-09-01 00:00:00 # 结束时间
+    pivot_timestamps:
+      - 2024-03-11 00:00:00
+      - 2024-08-05 00:00:00
+      - 2025-01-20 00:00:00
+      - 2025-04-07 00:00:00
+      - 2025-08-11 00:00:00

@@ -1,0 +1,228 @@
+import numpy as np
+import pytest
+from enums.enum_market_trend import EnumMarketTrend
+from enums.enum_subwave_label import EnumSubwaveLabel
+from enums.enum_timeframe import EnumTimeframe
+from enums.enum_wave_category import EnumWaveCategory
+from enums.enum_wave_type import EnumWaveType
+from models.job_payload import JobPayload
+
+
+def test_derive():
+    root_payload = JobPayload(
+        symbol="BTC/USDT",
+        exchange="binance",
+        timeframe=EnumTimeframe.ONE_WEEK,
+        timeframe_stop=EnumTimeframe.ONE_HOUR,
+        skip=15,
+        timestamp_start=1636329600000,
+        timestamp_end=1737619200000,
+    )
+
+    child_payload = root_payload.derive(
+        timestamp_start=1636329600001,
+        timestamp_end=1737619200001,
+    )
+
+    assert root_payload.timestamp_start == 1636329600000
+    assert root_payload.timestamp_end == 1737619200000
+
+    assert child_payload.timestamp_start == 1636329600001
+    assert child_payload.timestamp_end == 1737619200001
+
+
+def test_derive_child():
+    root_payload = JobPayload(
+        market_trend=EnumMarketTrend.UPTREND,
+        wave_category=EnumWaveCategory.MOTIVE,
+        wave_type=EnumWaveType.IMPULSE,
+        symbol="BTC/USDT",
+        exchange="binance",
+        timeframe=EnumTimeframe.ONE_WEEK,
+        timeframe_stop=EnumTimeframe.ONE_HOUR,
+        skip=15,
+        timestamp_start=1636329600000,
+        timestamp_end=1737619200000,
+    )
+    assert root_payload.validate() is None
+
+    child_payload = root_payload.derive_child(
+        child_label=1,
+        timestamp_start=1636329600001,
+        timestamp_end=1737619200001,
+    )
+
+    assert root_payload.timestamp_start == 1636329600000
+    assert root_payload.timestamp_end == 1737619200000
+
+    assert child_payload.timestamp_start == 1636329600001
+    assert child_payload.timestamp_end == 1737619200001
+
+    for i in [1, 2, 3, 4, 5]:
+        child_payload = root_payload.derive_child(
+            child_label=i,
+        )
+        if 0 == i % 2:
+            assert child_payload.market_trend == root_payload.market_trend.opposite()
+
+    with pytest.raises(ValueError, match=".*invalid child_wave_num, it must be one of 1, 2, 3, 4, 5"):
+        child_payload = root_payload.derive_child(
+            child_label=0,
+        )
+    with pytest.raises(ValueError, match=".*invalid child_wave_num, it must be one of 1, 2, 3, 4, 5"):
+        child_payload = root_payload.derive_child(
+            child_label=6,
+        )
+
+    #   ABCDE
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEA,  # 1
+    )
+    assert child_payload.market_trend == root_payload.market_trend
+
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEB,  # 2
+    )
+    assert child_payload.market_trend == root_payload.market_trend.opposite()
+
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEC,  # 3
+    )
+    assert child_payload.market_trend == root_payload.market_trend
+
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVED,  # 4
+    )
+    assert child_payload.market_trend == root_payload.market_trend.opposite()
+
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEE,  # 5
+    )
+    assert child_payload.market_trend == root_payload.market_trend
+
+    #   XYZ
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEW,  # 1
+    )
+    assert child_payload.market_trend == root_payload.market_trend
+
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEX,  # 2
+    )
+    assert child_payload.market_trend == root_payload.market_trend.opposite()
+
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEY,  # 3
+    )
+    assert child_payload.market_trend == root_payload.market_trend
+
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEXX,  # 4
+    )
+    assert child_payload.market_trend == root_payload.market_trend.opposite()
+
+    child_payload = root_payload.derive_child(
+        child_label=EnumSubwaveLabel.WAVEZ,  # 5
+    )
+    assert child_payload.market_trend == root_payload.market_trend
+
+
+def test_is_valid_pivot_timestamps():
+
+    #
+    #   有效数据验证
+    #
+    # list 输入（毫秒整数）
+    assert JobPayload.is_valid_pivot_timestamps([1695974401000, 1695974402000, 1695974403000])
+    assert JobPayload.is_valid_pivot_timestamps([1695974401000, 1695974402000, 1695974403000, 1695974404000, 1695974405000])
+
+    # tuple 输入（毫秒整数）
+    assert JobPayload.is_valid_pivot_timestamps((1695974401000, 1695974402000, 1695974403000))
+    assert JobPayload.is_valid_pivot_timestamps((1695974401000, 1695974402000, 1695974403000, 1695974404000, 1695974405000))
+
+    # np.ndarray 输入（毫秒整数）
+    assert JobPayload.is_valid_pivot_timestamps(
+        np.array([1695974401000, 1695974402000, 1695974403000, 1695974404000, 1695974405000])
+    )
+    # datetime64[ms] 类型
+    assert JobPayload.is_valid_pivot_timestamps(
+        np.array(
+            [
+                np.datetime64("2023-09-29T00:00:01.000"),
+                np.datetime64("2023-09-29T00:00:02.000"),
+                np.datetime64("2023-09-29T00:00:03.000"),
+            ],
+            dtype="datetime64[ms]",
+        )
+    )
+
+    #
+    #   错误数据验证
+    #
+    # 非 ndarray / list / tuple
+    assert not JobPayload.is_valid_pivot_timestamps(12345)
+    assert not JobPayload.is_valid_pivot_timestamps("1695974400000")
+    # 空数组
+    assert not JobPayload.is_valid_pivot_timestamps([])
+    assert not JobPayload.is_valid_pivot_timestamps(np.array([]))
+
+    # 长度不为 3 或 5
+    assert not JobPayload.is_valid_pivot_timestamps([1695974401000, 1695974402000])
+    assert not JobPayload.is_valid_pivot_timestamps([1695974401000, 1695974402000, 1695974403000, 1695974404000])
+    assert not JobPayload.is_valid_pivot_timestamps(np.array([1695974400000] * 7))
+
+    # 时间戳过小（非毫秒级）
+    assert not JobPayload.is_valid_pivot_timestamps([1695974401, 1695974402, 1695974403])
+    assert not JobPayload.is_valid_pivot_timestamps(np.array([1, 2, 3, 4]))
+
+    # dtype 错误
+    assert not JobPayload.is_valid_pivot_timestamps(np.array([1695974401000.0, 1695974402000.0, 1695974403000.0]))
+    assert not JobPayload.is_valid_pivot_timestamps(np.array(["1695974401000", "1695974402000", "1695974403000"]))
+
+    # datetime64 精度错误
+    assert not JobPayload.is_valid_pivot_timestamps(
+        np.array(
+            [
+                np.datetime64("2023-09-29T00:00:01"),
+                np.datetime64("2023-09-29T00:00:02"),
+                np.datetime64("2023-09-29T00:00:03"),
+            ],
+            dtype="datetime64[s]",
+        )
+    )
+
+
+def test_pivot_timestamps():
+
+    root_payload = JobPayload(
+        market_trend=EnumMarketTrend.UPTREND,
+        wave_category=EnumWaveCategory.CORRECTIVE,
+        wave_type=EnumWaveType.ZIGZAG,
+        symbol="BTC/USDT",
+        exchange="binance",
+        timeframe=EnumTimeframe.ONE_WEEK,
+        timeframe_stop=EnumTimeframe.ONE_HOUR,
+        skip=15,
+        timestamp_start=1636329600000,
+        timestamp_end=1737619200000,
+    )
+
+    #   case 1
+    pivot_timestamps = root_payload.get_pivot_timestamps()  #   if not specified, timeframe is set to self.timeframe
+    assert pivot_timestamps is None
+
+    pivot_timestamps = root_payload.get_pivot_timestamps(timeframe=EnumTimeframe.ONE_WEEK)
+    assert pivot_timestamps is None
+
+    #   case 2
+    one_week_list = [1714348800000, 1714348800001, 1714348800002]
+    root_payload = root_payload.derive(
+        pivot_timestamp_dict={
+            EnumTimeframe.ONE_WEEK: one_week_list,
+        }
+    )
+    pivot_timestamps = root_payload.get_pivot_timestamps()  #   if not specified, timeframe is set to self.timeframe
+    assert pivot_timestamps == one_week_list
+
+    pivot_timestamps = root_payload.get_pivot_timestamps(timeframe=EnumTimeframe.ONE_WEEK)
+    assert pivot_timestamps == one_week_list

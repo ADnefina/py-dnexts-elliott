@@ -1,0 +1,561 @@
+from __future__ import annotations
+from typing import Set
+
+from abc import ABC
+from typing import List, Optional, Tuple
+
+
+import pandas as pd
+import ray
+from models.detect_result import DetectResult
+from enums.enum_wave_result import WAVE_RESULT_TRUNCATED_FIFTH_LABEL, EnumWaveResult
+from models.job_payload import JobPayload
+
+from models.elliott_wave import ElliottWave
+from enums.enum_wave_type import (
+    get_subwave_size_by_wave_type,
+)
+from services.data.pg_analysis_result_service import PgAnalysisResultService
+from services.data.pg_price_service import PgPriceService
+from utils.datetime_util import DatetimeUtil
+from utils.structure_util import StructureUtil
+from utils.timeframe_util import TimeframeUtil
+from utils.log_util import LogUtil
+from utils.sys_util import SysUtil
+from utils.type_util import TypeUtil
+from utils.yml_config_util import YmlConfigUtil
+
+
+@ray.remote
+def check_rules_chunk(
+    structure_ins: StructureBase,
+    index_start: int,
+    index_end: int,
+    elliott_waves: List[ElliottWave],
+) -> List[ElliottWave]:
+    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ SysUtil.current_method_name() } :: invalid structure_cls"
+    assert isinstance(index_start, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_start"
+    assert isinstance(index_end, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_end"
+    assert isinstance(elliott_waves, list), f"StructureBase.{ SysUtil.current_method_name() } :: invalid elliott_waves"
+
+    #
+    LogUtil.trace(
+        f"StructureBase.{ SysUtil.current_method_name() } :: 📏[R] will check rules in che chunk, "
+        f"structure_cls={ structure_ins.__class__.__name__ }, index_start={index_start}, index_end={index_end}, len={len(elliott_waves)}"
+    )
+
+    #
+    for elliott_wave in elliott_waves:
+        err, valid_rules = structure_ins.check_rules(elliott_wave=elliott_wave)
+        elliott_wave.err = None if valid_rules else err
+    #
+    return elliott_waves
+
+
+@ray.remote
+def check_geometries_chunk(
+    structure_ins: StructureBase,
+    index_start: int,
+    index_end: int,
+    elliott_waves: List[ElliottWave],
+) -> List[ElliottWave]:
+    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ SysUtil.current_method_name() } :: invalid structure_cls"
+    assert isinstance(index_start, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_start"
+    assert isinstance(index_end, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_end"
+    assert isinstance(elliott_waves, list), f"StructureBase.{ SysUtil.current_method_name() } :: invalid elliott_waves"
+
+    #
+    LogUtil.trace(
+        f"StructureBase.{ SysUtil.current_method_name() } :: 📐[G] will check geometries in che chunk, "
+        f"structure_cls={ structure_ins.__class__.__name__ }, index_start={index_start}, index_end={index_end}, len={len(elliott_waves)}"
+    )
+
+    #
+    for elliott_wave in elliott_waves:
+        err, valid_rules = structure_ins.check_geometries(
+            elliott_wave=elliott_wave,
+        )
+        elliott_wave.err = None if valid_rules else err
+    #
+    return elliott_waves
+
+
+@ray.remote
+def check_children_chunk(
+    structure_ins: StructureBase,
+    index_start: int,
+    index_end: int,
+    elliott_waves: List[ElliottWave],
+) -> List[ElliottWave]:
+    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ SysUtil.current_method_name() } :: invalid structure_cls"
+    assert isinstance(index_start, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_start"
+    assert isinstance(index_end, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_end"
+    assert isinstance(elliott_waves, list), f"StructureBase.{ SysUtil.current_method_name() } :: invalid elliott_waves"
+
+    #
+    LogUtil.trace(
+        f"StructureBase.{ SysUtil.current_method_name() } :: 🍼[C] will check children in che chunk, "
+        f"structure_cls={ structure_ins.__class__.__name__ }, index_start={index_start}, index_end={index_end}, len={len(elliott_waves)}"
+    )
+
+    for elliott_wave in elliott_waves:
+        #   TODO
+        #   当时为什么要 derive 这个，想一想吧
+        _derived_job_payload = structure_ins.job_payload.derive(
+            timestamp_start=elliott_wave.wave_timestamp_start,
+            timestamp_end=elliott_wave.wave_timestamp_end,
+        )
+        err, valid_children = structure_ins.check_children(
+            elliott_wave=elliott_wave,
+        )
+        elliott_wave.err = None if valid_children else err
+
+    #
+    return elliott_waves
+
+
+#
+#   class
+#
+class StructureBase(ABC):
+
+    #
+    config_head_trimming_search = YmlConfigUtil.load_bool("scan.config.head_trimming_search", False)
+    config_check_geometries = YmlConfigUtil.load_bool("scan.config.check_geometries", False)
+
+    #
+    def __init__(self, job_payload: JobPayload, **kwargs):
+
+        if not isinstance(job_payload, JobPayload):
+            raise ValueError(
+                f"{self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid job_payload : { job_payload }"
+            )
+
+        #
+        #   config
+        #
+        self.job_payload = job_payload
+        self.job_payload.timeframe = self.job_payload.timeframe.strip().lower()
+        self.job_payload.timeframe_stop = self.job_payload.timeframe_stop.strip().lower()
+
+        #   波浪大类，波浪类型
+        self.job_payload.wave_type = StructureUtil.class_name_to_type(self.__class__.__name__)
+        self.job_payload.wave_category = StructureUtil.get_wave_category(self.job_payload.wave_type)
+        if self.job_payload.wave_category is None:
+            raise ValueError(
+                f"{self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to calc wave_category, wave_type={ job_payload.wave_type }"
+            )
+
+        #   波浪有几浪，例如：5 = 1-2-3-4-5浪；3 = A-B-C浪，W-X-Y浪等
+        self.subwave_size: int = get_subwave_size_by_wave_type(wave_type=self.job_payload.wave_type)
+        #
+        self.win_size_min, self.win_size_max = StructureUtil.get_safe_candle_range(
+            wave_type=self.job_payload.wave_type,
+            timeframe=self.job_payload.timeframe,
+        )
+
+        #
+        self.is_termination_timeframe = None
+        self.is_termination_child_timeframe = None
+
+        #   单子模式的数据库实例
+        self.price_service = PgPriceService()
+        self.ana_result_service = PgAnalysisResultService()
+
+    #
+    def detect_waves(self) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
+        pass
+
+    def check_rules(
+        self,
+        elliott_wave: ElliottWave,
+    ) -> Tuple[Optional[str], bool]:
+        pass
+
+    def check_geometries(
+        self,
+        elliott_wave: ElliottWave,
+    ) -> Tuple[Optional[str], bool]:
+        return None, True
+
+    def check_children(
+        self,
+        elliott_wave: ElliottWave,
+    ) -> Tuple[Optional[str], bool]:
+        pass
+
+    #
+    #   detect
+    #
+    def detect(self) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
+        """
+        调用子实现 detect_waves，以实现完整的逻辑
+        """
+
+        #   自动修补 job_payload.timestamp_start
+        self.auto_fix_timestamps()
+        LogUtil.debug(
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: 🌟🌟🌟[S] will start detecting, "
+            f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
+            f"market_trend={ self.job_payload.market_trend.value }, "
+            f"wave_category={ self.job_payload.wave_category.value }, wave_type={ self.job_payload.wave_type.value }, "
+            f"child_label={ self.job_payload.child_label_wave_name }, "
+            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
+            f"timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+        )
+
+        #
+        if not DatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_start):
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: invalid self.job_payload.timestamp_start"
+            )
+        if not DatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_end):
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: invalid self.job_payload.timestamp_end"
+            )
+
+        #   🩵 先占个位置
+        self.job_payload.id = self.ana_result_service.save_item(
+            structure_name=self.__class__.__name__,
+            payload=self.job_payload,
+            parent_id=self.job_payload.parent_id,
+        )
+        if not TypeUtil.is_int(self.job_payload.id):
+            raise RuntimeError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failded to save_item, "
+                f"self.job_payload.id={ self.job_payload.id }"
+            )
+
+        #
+        detect_result: Optional[DetectResult] = None
+        normal_error = None
+        err, self.is_termination_timeframe = StructureUtil.is_valid_termination_timeframe(self.job_payload)
+        if self.is_termination_timeframe:
+            #   是否是有效的可以终止计算的 timeframe
+            #   此时，可以成功终止递归计算
+            LogUtil.trace(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: is already in the terminated state, "
+                f"timeframe[{self.job_payload.timeframe}]"
+            )
+            normal_error = "already in the terminated state"
+            detect_result = DetectResult(
+                err=None,
+                elliott_wave_set=set(),
+            )
+        else:
+            #   开始计算
+            detect_err, elliott_wave_set = self.detect_waves()
+            detect_result = DetectResult(
+                err=detect_err,
+                elliott_wave_set=elliott_wave_set,
+            )
+
+        #   子窗口是否已经到达结束
+        child_payload = self.job_payload.derive(
+            timeframe=self.job_payload.child_timeframe,
+            child_timeframe=None,
+        )
+        err_c, self.is_termination_child_timeframe = StructureUtil.is_valid_termination_timeframe(child_payload)
+
+        #
+        #   save the result
+        #
+        self.ana_result_service.update_result(self.job_payload.id, detect_result)
+        self.ana_result_service.update_error(self.job_payload.id, normal_error)
+        LogUtil.debug(
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: 🌟🌟🌟[E] detect_result={ detect_result }, "
+            f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
+            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+        )
+        return detect_result.to_tuple()
+
+    #
+    #   validate waves
+    #
+    def validate_waves(self, elliott_waves: List[ElliottWave]) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
+        """
+        Return
+            err, Set[ElliottWave]
+        """
+        find_wave_count = len(elliott_waves)
+        LogUtil.trace(
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️⚡️⚡️ will check all {find_wave_count} waves, "
+            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        )
+
+        #
+        self.job_payload.child_timeframe = TimeframeUtil.get_child_timeframe(self.job_payload.timeframe)
+        if self.job_payload.child_timeframe is None:
+            msg = (
+                f"{self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to get_child_timeframe, "
+                f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            )
+            return (msg, set())
+
+        #
+        #   预检查
+        #
+        verified_waves: List[ElliottWave] = []
+        chunk: List[ElliottWave]
+        for index_start, index_end, chunk in StructureUtil.batch_iter(elliott_waves, batch_size=64):
+            for e_wave in chunk:
+                if not isinstance(e_wave.subwaves, list) or len(e_wave.subwaves) < self.subwave_size:
+                    continue
+                verified_waves.append(e_wave)
+        #
+        unique_verified_waves = list(set(verified_waves))  # 自动去重
+        elliott_waves = unique_verified_waves
+        LogUtil.debug(
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[P] after pre-check, "
+            f"{len(elliott_waves)} waves remain, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        )
+
+        #
+        #   第一步：
+        #   分布式批量计算 check_rules
+        #
+        verified_waves: List[ElliottWave] = []
+        violated_rule_key_set = set()
+        for index_start, index_end, chunk in StructureUtil.batch_iter(elliott_waves, batch_size=64):
+            future = check_rules_chunk.remote(
+                structure_ins=self,
+                index_start=index_start,
+                index_end=index_end,
+                elliott_waves=chunk,
+            )
+            v_waves: List[ElliottWave] = ray.get(future)
+            for wave in v_waves:
+                if wave.err is None:
+                    verified_waves.append(wave)
+                elif TypeUtil.is_non_empty_str(wave.err):
+                    violated_rule_key_set.add(wave.err)
+        #
+        elliott_waves = verified_waves
+        LogUtil.debug(
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[R] after rules-check, "
+            f"{len(elliott_waves)} waves remain, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        )
+
+        #
+        #   第二步：
+        #   分布式批量计算 check_geometries
+        #
+        geometries_error_set = set()
+        if self.config_check_geometries:
+            verified_waves: List[ElliottWave] = []
+            for index_start, index_end, chunk in StructureUtil.batch_iter(elliott_waves, batch_size=64):
+                future = check_geometries_chunk.remote(
+                    structure_ins=self,
+                    index_start=index_start,
+                    index_end=index_end,
+                    elliott_waves=chunk,
+                )
+                v_waves: List[ElliottWave] = ray.get(future)
+                for wave in v_waves:
+                    if wave.err is None:
+                        verified_waves.append(wave)
+                    elif TypeUtil.is_non_empty_str(wave.err):
+                        geometries_error_set.add(wave.err)
+            #
+            elliott_waves = verified_waves
+        LogUtil.debug(
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[G] after geometries-check, "
+            f"{len(elliott_waves)} waves remain, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        )
+
+        #
+        #   第三步：
+        #   分布式批量计算 check_children
+        #
+        # csv_data = [
+        #     [
+        #         "wave-start",
+        #         "wave-end",
+        #         "w1-start",
+        #         "w1-end",
+        #         "w2-start",
+        #         "w2-end",
+        #         "w3-start",
+        #         "w3-end",
+        #         "w4-start",
+        #         "w4-end",
+        #         "w5-start",
+        #         "w5-end",
+        #     ]
+        # ]
+        # for ev in elliott_waves:
+        #     ev_item = [
+        #         ev.wave_timestamp_start,
+        #         ev.wave_timestamp_end,
+        #     ]
+        #     for ev_sub in ev.subwaves:
+        #         ev_item.extend(
+        #             [
+        #                 ev_sub.timestamp_start,
+        #                 ev_sub.timestamp_end,
+        #             ]
+        #         )
+        #     csv_data.append(ev_item)
+        # # 写入 CSV 文件
+        # with open("elliott_waves.csv", mode="w", newline="", encoding="utf-8") as file:
+        #     writer = csv.writer(file)
+        #     writer.writerows(csv_data)
+        verified_waves: List[ElliottWave] = []
+        children_error_set = set()
+        for index_start, index_end, chunk in StructureUtil.batch_iter(elliott_waves, batch_size=64):
+            future = check_children_chunk.remote(
+                structure_ins=self,
+                index_start=index_start,
+                index_end=index_end,
+                elliott_waves=chunk,
+            )
+            v_waves: List[ElliottWave] = ray.get(future)
+            for wave in v_waves:
+                if wave.err is None:
+                    verified_waves.append(wave.derive(wave_result=EnumWaveResult.SUCCESSFUL))
+                elif TypeUtil.is_non_empty_str(wave.err):
+                    if WAVE_RESULT_TRUNCATED_FIFTH_LABEL in wave.err:
+                        #   截断的第五浪
+                        verified_waves.append(wave.derive(wave_result=EnumWaveResult.TRUNCATED))
+                    else:
+                        children_error_set.add(wave.err)
+        #
+        elliott_waves = verified_waves
+        LogUtil.debug(
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[C] after children-check, "
+            f"{len(elliott_waves)} waves remain, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        )
+
+        #
+        #   返回 set
+        #
+        verified_wave_set: Set[ElliottWave] = set()
+        for elliott_wave in elliott_waves:
+            if elliott_wave not in verified_wave_set:
+                verified_wave_set.add(elliott_wave)
+
+        #
+        if len(verified_wave_set) > 0:
+            return None, verified_wave_set
+        else:
+            error = (
+                f"violated_rule_key_set={ ',,,'.join(violated_rule_key_set) };;; "
+                f"geometries_error_set={ ',,,'.join( geometries_error_set ) };;; "
+                f"children_error_set={ ',,,'.join( children_error_set ) };;; "
+            )
+            return error, None
+
+    #
+    #   query dataframe
+    #   @private
+    #
+    def safe_query_dataframe(self) -> Tuple[Optional[str], Optional[pd.DataFrame]]:
+        """
+        从数据库读取数据
+        Returns
+            None, pd.DataFrame  - successfull
+            Error desc, None    - failed
+        """
+        timestamp_start = self.job_payload.timestamp_start
+        timestamp_end = self.job_payload.timestamp_end
+        fixed_range_data = False
+        if DatetimeUtil.is_valid_millisecond_timestamps([timestamp_start, timestamp_end]):
+            #   前后都指定时间戳的固定的区域内读取数据
+            fixed_range_data = True
+            df = self.price_service.query_dataframe(
+                symbol=self.job_payload.symbol,
+                exchange=self.job_payload.exchange,
+                timeframe=self.job_payload.timeframe,
+                timestamp_start=timestamp_start,
+                timestamp_end=timestamp_end,
+                offset=0,
+                limit=StructureUtil.get_unlimited_candle_range()[1],
+            )
+        elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
+            #   从开始的时间戳读取一定量数据
+            df = self.price_service.query_dataframe(
+                symbol=self.job_payload.symbol,
+                exchange=self.job_payload.exchange,
+                timeframe=self.job_payload.timeframe,
+                timestamp_start=timestamp_start,
+                timestamp_end=0,
+                offset=0,
+                limit=self.win_size_max,
+            )
+        elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
+            #   从结束的时间戳向前读取一定量数据
+            df = self.price_service.query_dataframe(
+                symbol=self.job_payload.symbol,
+                exchange=self.job_payload.exchange,
+                timeframe=self.job_payload.timeframe,
+                timestamp_start=0,
+                timestamp_end=timestamp_end,
+                offset=0,
+                limit=self.win_size_max,
+            )
+        else:
+            #   获取最新数据
+            df = self.price_service.query_dataframe(
+                symbol=self.job_payload.symbol,
+                exchange=self.job_payload.exchange,
+                timeframe=self.job_payload.timeframe,
+                timestamp_start=0,
+                timestamp_end=0,
+                offset=0,
+                limit=self.win_size_max,
+            )
+
+        if not isinstance(df, pd.DataFrame):
+            msg = (
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to query_dataframe, "
+                f"symbol={self.job_payload.symbol}, invalid DataFrame, "
+                f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
+            )
+            LogUtil.warning(msg)
+            return (msg, None)
+
+        df_len = len(df)
+        # if df_len >= win_size_min:
+        #     LogUtil.debug(
+        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍄💚 result of query_dataframe symbol={self.job_payload.symbol}, df_len={df_len}, win_size_min={win_size_min}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
+        #     )
+        # else:
+        #     LogUtil.debug(
+        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍄⚠️ result of query_dataframe symbol={self.job_payload.symbol}, df_len={df_len}, win_size_min={win_size_min}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
+        #     )
+
+        #
+        if not fixed_range_data:
+            #   仅对非固定时间区间检查
+            if df_len < self.win_size_min:
+                msg = (
+                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to query_dataframe, "
+                    f"symbol={self.job_payload.symbol}, df_len={df_len}, less than win_size_min={self.win_size_min}, "
+                    f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
+                )
+                LogUtil.warning(msg)
+                return (msg, None)
+        #
+        return None, df
+
+    #
+    #   自动修补 job_payload.timestamp_start
+    #
+    def auto_fix_timestamps(self) -> bool:
+        if 0 != self.job_payload.timestamp_start:
+            #   只有为 0 的时候才自动修补
+            return True
+
+        #   自动修补 job_payload.timestamp_start
+        err, df = self.safe_query_dataframe()
+        if not isinstance(df, pd.DataFrame) or 0 == len(df):
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: invalid job_payload.timestamp_start, invalid DataFrame"
+            )
+        first_timestamp = df.loc[0, "timestamp"]
+        if not DatetimeUtil.is_valid_millisecond_timestamp(first_timestamp):
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: invalid job_payload.timestamp_start, invalid first_timestamp"
+            )
+        self.job_payload.timestamp_start = int(first_timestamp)
+        return True

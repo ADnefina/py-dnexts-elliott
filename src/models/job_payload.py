@@ -1,0 +1,280 @@
+import copy
+import hashlib
+import json
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Self, Tuple, Union
+
+import numpy as np
+
+
+from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
+from enums.enum_subwave_label import EnumSubwaveLabel, is_valid_enum_subwave_label, to_enum_subwave_label
+from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_category
+from enums.enum_wave_subdivision import EnumWaveSubdivision
+from enums.enum_wave_type import EnumWaveType, get_subwave_size_by_wave_type, is_valid_enum_wave_type
+from models.derivable_dataclass import DerivableDataclass
+from enums.enum_timeframe import EnumTimeframe, to_enum_timeframe
+from enums.enum_timeframe import is_valid_enum_timeframe
+from utils.sys_util import SysUtil
+from utils.type_util import TypeUtil
+
+
+@dataclass
+class JobPayload(DerivableDataclass):
+
+    #   market trend, wave category, wave type
+    market_trend: EnumMarketTrend = EnumMarketTrend.UPTREND
+    wave_category: EnumWaveCategory = None
+    wave_type: EnumWaveType = None
+
+    #   structure config
+    symbol: str = None
+    exchange: str = None
+    timeframe: EnumTimeframe = None
+    timeframe_stop: EnumTimeframe = None
+    skip: int = None
+
+    #   开始-结束时间
+    timestamp_start: int = 0
+    timestamp_end: int = 0
+
+    #
+    #   指定某个 timeframe 的波浪转折点
+    #   {
+    #       EnumTimeframe.ONE_WEEK : [1,2,3]
+    #   }
+    #
+    pivot_timestamp_dict: Optional[Dict[EnumTimeframe, List[int]]] = None
+
+    #
+    child_timeframe: EnumTimeframe = None  #   相对于父浪自身的 timeframe
+    child_label: EnumSubwaveLabel = None  #   相对于父浪的自身的 label
+
+    #   AnalysisResults.id
+    id: int = None
+    parent_id: int = None
+
+    #
+    #   基于当前对象派生子对象
+    #
+    def derive_child(self, child_label: EnumSubwaveLabel, **changes) -> Self:
+        """
+        Params:
+            child_label  - 相对于父浪的自身的 label，例如：1，2，3，4，5，A，X 等
+        Returns:
+            JobPayload
+        """
+        full_method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        if not is_valid_enum_market_trend(self.market_trend):
+            raise ValueError(f"{ full_method_name } :: invalid child.market_trend")
+        if not is_valid_enum_subwave_label(child_label):
+            raise ValueError(
+                f"{ full_method_name } :: invalid child_wave_num, it must be one of 1, 2, 3, 4, 5 or an valid EnumSubwaveLabel item"
+            )
+
+        #   1. 调用基类 derive 生成一个新对象
+        child = super().derive(**changes)
+        child.child_label = to_enum_subwave_label(child_label)
+
+        #
+        #   上涨趋势中：
+        #   - 偶数的子浪是 下跌趋势 📉
+        #   - 奇数的子浪是 上涨趋势
+        #   下跌趋势中：
+        #   - 偶数的子浪是 上涨趋势 📈
+        #   - 奇数的子浪是 下降趋势
+        #
+        #   结论：无论是上涨还是下跌趋势，只要是偶数子浪，子浪的趋势反转
+        #
+        if 0 == child.child_label.wave_number % 2:
+            child.market_trend = child.market_trend.opposite()
+
+        #
+        return child
+
+    #
+    #   序列化成 dict
+    #
+    def to_dict(self) -> Dict[str, Any]:
+        result = {}
+        for field_name in self.__dataclass_fields__:
+            val = getattr(self, field_name)
+            result[field_name] = val
+        return result
+
+    #
+    #   反序列化为类实例
+    #
+    @classmethod
+    def from_dict(cls, data):
+        if isinstance(data, cls):
+            return data
+        #
+        return cls(**{field_name: data.get(field_name) for field_name in cls.__dataclass_fields__})
+
+    #
+    #   序列化成 JSON 字符串
+    #
+    def to_json(self):
+        try:
+            return json.dumps(self.to_dict())
+        except Exception as e:
+            print(f"{self.__class__.__name__}.to_json error: {e}")
+            return None
+
+    #
+    #   从 JSON 字符串开始反序列化为类实例
+    #
+    @classmethod
+    def from_json(cls, val):
+        try:
+            if isinstance(val, cls):
+                return val
+            if isinstance(val, dict):
+                return cls.from_dict(val)
+            #
+            data = json.loads(val)
+            return cls.from_dict(data)
+        except Exception as e:
+            print(f"{cls.__name__}.from_json error: {e}")
+            return None
+
+    #
+    #   to lower case
+    #
+    def lower_cases(self):
+        self.symbol = self.symbol.lower() if self.symbol is not None else None
+        self.exchange = self.exchange.lower() if self.exchange is not None else None
+
+    #
+    #   is valid
+    #
+    def validate(self) -> Optional[str]:
+        """
+        Returns:
+            None    - 验证成功
+            err     - 验证错误信息
+        """
+        full_method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        if not is_valid_enum_market_trend(self.market_trend):
+            return f"{ full_method_name } :: invalid market_trend, {self.market_trend}"
+        if self.wave_category is not None and not is_valid_enum_wave_category(self.wave_category):
+            return f"{ full_method_name } :: invalid wave_category, {self.wave_category}"
+        if not is_valid_enum_wave_type(self.wave_type):
+            return f"{ full_method_name } :: invalid wave_type, {self.wave_type}"
+
+        if not TypeUtil.is_non_empty_str(self.symbol):
+            return f"{ full_method_name } :: invalid symbol, {self.symbol}"
+        if not TypeUtil.is_non_empty_str(self.exchange):
+            return f"{ full_method_name } :: invalid exchange, {self.exchange}"
+        if not is_valid_enum_timeframe(self.timeframe):
+            return f"{ full_method_name } :: invalid timeframe, {self.timeframe}"
+        if not is_valid_enum_timeframe(self.timeframe_stop):
+            return f"{ full_method_name } :: invalid timeframe_stop, {self.timeframe_stop}"
+        if not TypeUtil.is_int(self.skip) or self.skip <= 0:
+            return f"{ full_method_name } :: invalid skip, {self.skip}"
+
+        if not TypeUtil.is_int(self.timestamp_start):
+            return f"{ full_method_name } :: invalid timestamp_start, {self.timestamp_start}"
+        if not TypeUtil.is_int(self.timestamp_end):
+            return f"{ full_method_name } :: invalid timestamp_end, {self.timestamp_end}"
+
+        #
+        return None
+
+    #
+    #   计算 hash（去掉 job_id，key 排序）
+    #
+    def sha256(self):
+        err = self.validate()
+        if err is not None:
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: validation failed, error: {err}"
+            )
+
+        #   以排序后的 key 顺序转成 JSON 字符串
+        json_str = json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(json_str.encode("utf-8")).hexdigest()
+
+    #
+    #   根据 timeframe 获取 pivot_timestamps 列表
+    #
+    def get_pivot_timestamps(
+        self,
+        timeframe: Union[EnumTimeframe, str] = None,
+    ) -> Optional[List[int]]:
+        """
+        根据 EnumTimeframe 或其字符串值获取对应的 list
+        如果 key 不存在，返回空 list
+
+        Params:
+            timeframe   - if not specified, timeframe is set to self.timeframe
+        """
+        if not isinstance(self.pivot_timestamp_dict, dict):
+            return None
+
+        timeframe = to_enum_timeframe(timeframe or self.timeframe)
+        if not is_valid_enum_timeframe(timeframe):
+            return None
+
+        #   获取子浪个数
+        subwave_size = get_subwave_size_by_wave_type(wave_type=self.wave_type)
+        pivot_timestamps = self.pivot_timestamp_dict.get(timeframe, None)
+        if TypeUtil.is_int(subwave_size) and JobPayload.is_valid_pivot_timestamps(pivot_timestamps):
+            if subwave_size == len(pivot_timestamps):
+                return pivot_timestamps
+        #
+        return None
+
+    #
+    #   检查是否是 np.ndarray 数组，并且包含 4 或者 6 个有效的毫秒级时间戳
+    #
+    @staticmethod
+    def is_valid_pivot_timestamps(arr: Union[List, Tuple, np.ndarray]) -> bool:
+
+        #   深拷贝
+        arr_check = copy.copy(arr)
+
+        # 1. 如果是 list / tuple，先转换为 np.ndarray
+        if isinstance(arr_check, (list, tuple)):
+            try:
+                arr_check = np.array(arr_check)
+            except Exception:
+                return False
+
+        # 3. 类型检查
+        if not isinstance(arr_check, np.ndarray):
+            return False
+
+        # 4. 非空检查
+        if arr_check.size == 0:
+            return False
+
+        # 5. 长度检查（3 或 5）
+        # 3个或者5个单一波浪结束的时间戳
+        if arr_check.shape[0] not in (3, 5):
+            return False
+
+        # 6. 元素类型检查
+        # 情况 A: 整数型毫秒时间戳
+        if np.issubdtype(arr_check.dtype, np.integer):
+            return np.all(arr_check > 10**11)  # 简单判定是否像毫秒级时间戳
+
+        # 情况 B: datetime64[ms]
+        if np.issubdtype(arr_check.dtype, np.datetime64):
+            return arr_check.dtype == "datetime64[ms]"
+
+        return False
+
+    #
+    #   返回相对于父浪，自身浪的名字
+    #
+    @property
+    def child_label_wave_name(self) -> Optional[str]:
+        if self.child_label is not None:
+            return self.child_label.wave_name
+        return None
+
+    @property
+    def wave_subdivision(self) -> Optional[EnumWaveSubdivision]:
+        return get_subwave_size_by_wave_type(wave_type=self.wave_type)

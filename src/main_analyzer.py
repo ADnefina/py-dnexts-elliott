@@ -1,0 +1,313 @@
+from __future__ import annotations
+import sys
+import traceback
+import gc
+
+import cProfile
+import pstats
+from pstats import SortKey
+import atexit
+import os
+import multiprocessing as mp
+
+import faulthandler
+import ray
+
+from models.elliott_wave import ElliottWave
+from enums.enum_wave_category import to_enum_wave_category
+from enums.enum_wave_result import to_wave_result
+from enums.enum_wave_type import is_valid_enum_wave_type, to_enum_wave_type
+from services.data.pg_analysis_result_service import PgAnalysisResultService
+from utils.structure_util import StructureUtil
+
+
+from enums.enum_timeframe import EnumTimeframe, to_enum_timeframe
+from models.job_payload import JobPayload
+from services.data.pg_price_service import PgPriceService
+
+from utils.datetime_util import DatetimeUtil
+from utils.log_util import LogUtil
+from utils.plot_util import PlotUtil
+from utils.sys_util import SysUtil
+from utils.yml_config_util import YmlConfigUtil
+
+
+#   numba 不要输出调试信息
+os.environ["NUMBA_DEBUG"] = "0"
+os.environ["NUMBA_LOG_LEVEL"] = "ERROR"
+
+mp.set_start_method("forkserver", force=True)  # force=True 可以覆盖已有设置
+faulthandler.enable()
+
+#   最大 cpu 使用核心
+config_max_processes = YmlConfigUtil.load_int("scan.config.max_processes", 8)
+
+
+def is_vscode_debugging():
+    return "debugpy" in sys.modules
+
+
+if is_vscode_debugging():
+    print("🐞 正在调试模式（可能是 VSCode 或其他 IDE）")
+    ray.init(local_mode=True)
+else:
+    print("🌼 正常运行")
+    ray.init(
+        num_cpus=config_max_processes
+        # address="auto",
+        # runtime_env={
+        #     "working_dir": "/Users/de/dewww/dnexts/py-dnexts-elliott-analyzer/src/",
+        # },
+    )  # 没有 Head 节点，也能启动本机计算
+    print(ray.nodes())  # 查看 Ray cluster 节点和 worker 状态
+
+enable_profiler = YmlConfigUtil.load_bool("profiler.enable", False)
+if enable_profiler:
+    # 获取当前项目路径（只保留这个目录下的函数）
+    PROJECT_DIR = os.path.abspath(os.path.dirname(__file__))
+
+    # 1. 创建性能分析器
+    profiler = cProfile.Profile()
+    profiler.enable()
+
+    # 2. 程序退出时自动输出结果
+    def print_profile_results():
+        print("\n=== 性能分析结果（仅显示项目代码，按总耗时排序） ===")
+        stats = pstats.Stats(profiler).sort_stats(SortKey.TIME)
+
+        # 过滤条件：只保留文件路径包含 PROJECT_DIR 的记录
+        def is_project_func(func_info):
+            filename = func_info[0]
+            return PROJECT_DIR in os.path.abspath(filename)
+
+        stats_list = [entry for entry in stats.stats.items() if is_project_func(entry[0])]
+
+        # 打印
+        for idx, (func, (cc, nc, tt, ct, callers)) in enumerate(
+            sorted(stats_list, key=lambda x: x[1][2], reverse=True)[:10], start=1
+        ):
+            filename, lineno, funcname = func
+            print(f"{idx:>2}. {os.path.relpath(filename, PROJECT_DIR)}:{lineno} -> {funcname}")
+            print(f"    调用次数: {nc}, 本函数耗时: {tt:.6f}s, 总耗时: {ct:.6f}s\n")
+
+        # 保存结果以便可视化
+        stats.dump_stats("profile_results.prof")
+        print("\n性能数据已保存到 profile_results.prof，可用 snakeviz 查看：")
+        print("    snakeviz profile_results.prof")
+
+    atexit.register(print_profile_results)
+
+
+# @profile
+def main():
+    #
+    #   remove all images in the images folder
+    #
+    SysUtil.delete_all_files("images")
+
+    #
+    pg_price_service = PgPriceService()
+    pg_detect_cache_service = PgAnalysisResultService()
+
+    #   清理缓存
+    deleted = pg_detect_cache_service.clear_all()
+    print(f"❇️ Deleted { deleted } cache records")
+
+    #
+    #   扫描配置
+    #
+    #   todo
+    #   以后从数据库配置中读取
+    #    timeframe: "1d" # 开始扫描的timeframe
+    #    : "1h"  # 终止扫描的timeframe
+    scan_wave_type = YmlConfigUtil.load_string("scan.data_frame.wave_type", None)
+    scan_symbol = YmlConfigUtil.load_string("scan.data_frame.symbol", "BTC/USDT")
+    scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
+    scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.ONE_WEEK))
+    scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.ONE_HOUR))
+    scan_skip = YmlConfigUtil.load_int("scan.data_frame.skip", 15)
+
+    scan_time_start = YmlConfigUtil.load_string("scan.data_frame.time_start", None)  # 允许为空
+    scan_time_end = YmlConfigUtil.load_string("scan.data_frame.time_end", None)
+
+    #
+    #   解析配置
+    #
+    timestamp_start = 0
+    timestamp_end = 0
+    if DatetimeUtil.is_valid_iso_datetime(scan_time_start):
+        timestamp_start = DatetimeUtil.iso_to_timestamp(scan_time_start)
+
+    if DatetimeUtil.is_valid_iso_datetime(scan_time_end):
+        timestamp_end = DatetimeUtil.iso_to_timestamp(scan_time_end)
+    else:
+        timestamp_end = pg_price_service.query_latest_timestamp(
+            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe
+        )
+    if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
+        raise ValueError(f"无法启动，无效的 latest_timestamp={timestamp_end}")
+
+    #   pivot_timestamps
+    scan_pivot_timestamps = YmlConfigUtil.load_array("scan.data_frame.pivot_timestamps", None)
+
+    if not is_valid_enum_wave_type(scan_wave_type):
+        raise ValueError(f"无法启动，无效的 scan_wave_type={scan_wave_type}")
+    if scan_time_end is None:
+        raise ValueError(f"无法启动，无效的 scan_time_end={scan_time_end}")
+
+    # latest_timestamp = 1752508800000  #   4H | 2025年7月14日 16:00:00
+    # latest_timestamp = 1513526400000  #   2017年12月18日
+    # latest_timestamp = 1736467200000
+    # latest_timestamp = 1651449600000
+
+    # latest_timestamp = 1626652800000
+    # latest_timestamp = 1636329600000  #   2021-11-08
+    # latest_timestamp = 1636905600000  #   2021年11月15日 00:00:00
+    # latest_timestamp = 1643558400000  #   2022年1月31日
+    # latest_timestamp = 1737619200000  #   2025年01月20日
+    # latest_timestamp = 1738348800000  #   2025年02月01日
+
+    # timestamp_start = 1630886400000
+    # latest_timestamp = 1632096000000
+    # timeframe = EnumTimeframe.ONE_DAY
+    # timeframe_stop = EnumTimeframe.ONE_HOUR
+
+    # timeframe = EnumTimeframe.FOUR_HOURS
+    # timeframe_stop = EnumTimeframe.ONE_HOUR
+    # timestamp_start = DatetimeUtil.iso_to_timestamp("2025-09-01 12:00:00")
+    # timestamp_end = DatetimeUtil.iso_to_timestamp("2025-09-19 20:00:00")
+    # structure_type = EnumWaveType.IMPULSE  #   ⭐️
+    # structure_type = EnumWaveType.ZIGZAG_TRIPLE  #   ⭐️
+
+    structure_type = to_enum_wave_type(scan_wave_type)  #   ⭐️
+
+    #
+    payload = JobPayload(
+        symbol=scan_symbol,
+        exchange=scan_exchange,
+        timeframe=scan_timeframe,
+        timeframe_stop=scan_timeframe_stop,
+        skip=scan_skip,
+        timestamp_start=timestamp_start,
+        timestamp_end=timestamp_end,
+    )
+    if scan_pivot_timestamps is not None:
+        #   用户指定 pivot_timestamp_dict
+        scan_pivot_timestamps = DatetimeUtil.iso_to_timestamps(scan_pivot_timestamps)
+        if JobPayload.is_valid_pivot_timestamps(scan_pivot_timestamps):
+            payload = payload.derive(
+                pivot_timestamp_dict={
+                    scan_timeframe: scan_pivot_timestamps,
+                }
+            )
+
+    structure_cls_name = StructureUtil.type_to_class_name(structure_type)
+    structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
+    structure_instance = structure_cls.remote(job_payload=payload)
+
+    #
+    win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=structure_type, timeframe=payload.timeframe)
+    if 0 == win_size_min:
+        raise ValueError(f"invalid timeframe[{scan_timeframe}]")
+
+    #
+    unique_set = set()  #   这个 set 主要是用于除重
+    while True:
+        #
+        LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
+        LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
+
+        dataframe_count = pg_price_service.query_dataframe_count(
+            symbol=scan_symbol,
+            exchange=scan_exchange,
+            timeframe=scan_timeframe,
+            timestamp_start=payload.timestamp_start,
+            timestamp_end=payload.timestamp_end,
+        )
+        if dataframe_count < win_size_max:
+            LogUtil.info(
+                f"💡💡💡 dataframe_count={dataframe_count} is less than win_size_max={win_size_max}, so the constraint on timestamp_start is discarded."
+            )
+            payload.timestamp_start = 0
+
+        #
+        #   verified_waves =
+        #   [
+        #       [MonoWaveUp, MonoWaveDown, MonoWaveUp, MonoWaveDown, MonoWaveUp],
+        #       ...
+        #   ]
+        #
+        err, verified_wave_set = ray.get(structure_instance.detect.remote())
+        if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
+            LogUtil.success("✅ 发现目标")
+            wave: ElliottWave
+            for wave in verified_wave_set:
+                if not wave:
+                    continue
+
+                if wave in unique_set:
+                    LogUtil.warning("🐱 已经存在的波浪，不重复绘制")
+                    continue
+                unique_set.add(wave)
+                #
+                chart_title = (
+                    f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
+                    f"cat: { to_enum_wave_category( wave.wave_category ).value } / "
+                    f"type: { to_enum_wave_type( wave.wave_type ).value } / "
+                    f"tf: { to_enum_timeframe( wave.timeframe ).value } / "
+                    f"res: { to_wave_result( wave.wave_result ).value } / "
+                    f"opt: { wave.wave_option }"
+                )
+                PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
+        else:
+            LogUtil.warning(f"⚠️ dectect error: {err}")
+
+        #   手动垃圾处理
+        # gc.collect()
+
+        #
+        count = pg_price_service.query_previous_count(
+            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+        )
+        if count is None or count < win_size_min:
+            LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
+            break
+
+        #
+        timestamp_end = pg_price_service.query_previous_timestamp(
+            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+        )
+
+        LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
+
+
+#
+#   主程序入口
+#
+if __name__ == "__main__":
+    #   默认 Linux 是 fork，安全起见可以显式设定
+    # mp.set_start_method("fork")
+    # mp.set_start_method("spawn", force=True)
+    # mp.set_start_method("forkserver")  # 或 "spawn"
+
+    try:
+        # monitor_memory_growth(main, growth_limit=10, max_depth=5)
+        main()
+
+        # 确保释放资源
+        ray.shutdown()
+
+    except Exception as e:
+        LogUtil.error("The program crashed, an exception was caught: %s", str(e))
+        LogUtil.error(traceback.format_exc())
+    finally:
+        LogUtil.stop()
+
+    #
+    # 手动触发垃圾回收
+    #
+    # gc.collect()
+
+    # 获取当前未回收的对象列表
+    for obj in gc.garbage:
+        print(obj)

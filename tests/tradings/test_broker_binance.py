@@ -1,0 +1,175 @@
+from enums.tradings.enum_order_side import EnumOrderSide
+from enums.tradings.enum_order_type import EnumOrderType
+from enums.tradings.enum_position_side import EnumPositionSide
+from tradings.brokers.broker_binance import BrokerBinance
+
+
+def test_query_exchange_info():
+    broker_binance = BrokerBinance()
+    info = broker_binance.query_exchange_info()
+    print(info)
+
+
+def test_get_balance():
+    broker_binance = BrokerBinance()
+    info = broker_binance.get_balance()
+    print(info)
+
+
+def test_calculate_position():
+    broker_binance = BrokerBinance()
+    info = broker_binance.calculate_position(
+        asset="USDT",
+        symbol="BTCUSDT",
+        leverage=5,
+        stop_loss_price=9000,
+        risk_tolerance=0.01,
+    )
+    assert info
+    assert info.max_quantity > 0
+    assert info.required_margin > 0
+    assert info.risk_amount > 0
+    assert info.price_diff > 0
+    assert info.position_value > 0
+
+
+def test_get_open_orders():
+    broker_binance = BrokerBinance()
+    open_orders = broker_binance.get_open_orders()
+    assert isinstance(open_orders, list)
+    print(open_orders)
+
+    symbol = "BTCUSDT"
+    if len(open_orders) > 0:
+        btcusdt_open_orders = broker_binance.get_open_orders(symbol=symbol)
+        assert isinstance(btcusdt_open_orders, list)
+        print(btcusdt_open_orders)
+        for order in btcusdt_open_orders:
+            order_info = broker_binance.get_order(symbol=symbol, order_id=order["orderId"])
+            assert order_info
+            assert order_info["orderId"] == order["orderId"]
+            assert order_info["orderId"] == symbol
+            print(order_info)
+
+
+def test_get_open_orders_stop_market():
+    broker_binance = BrokerBinance()
+    symbol = "BTCUSDT"
+    stop_market_open_orders = broker_binance.get_open_orders(symbol=symbol, order_type=EnumOrderType.STOP_MARKET)
+    assert isinstance(stop_market_open_orders, list)
+    print(stop_market_open_orders)
+    for order in stop_market_open_orders:
+        order_info = broker_binance.get_order(symbol=symbol, order_id=order["orderId"])
+        assert order_info
+        assert order_info["orderId"] == order["orderId"]
+        assert order_info["orderId"] == symbol
+        print(order_info)
+
+
+def test_get_positions():
+    broker_binance = BrokerBinance()
+    positions = broker_binance.get_positions()
+    assert isinstance(positions, list)
+    print(positions)
+
+    symbol = "BTCUSDT"
+    if len(positions) > 0:
+        btcusdt_positions = broker_binance.get_positions(symbol=symbol)
+        assert isinstance(btcusdt_positions, list)
+        print(btcusdt_positions)
+        """
+        [
+            {'symbol': 'BTCUSDT', 'positionAmt': '0.063', 'entryPrice': '121329.0', 'breakEvenPrice': '121389.6645', 'markPrice': '121575.80000000', 'unRealizedProfit': '15.54840000', 'liquidationPrice': '84248.78466848', 'leverage': '10', 'maxNotionalValue': '230000000', 'marginType': 'cross', 'isolatedMargin': '0.00000000', 'isAutoAddMargin': 'false', 'positionSide': 'LONG', 'notional': '7659.27540000', 'isolatedWallet': '0', 'updateTime': 1759895244544, 'isolated': False, 'adlQuantile': 2}, 
+            {'symbol': 'BTCUSDT', 'positionAmt': '0.000', 'entryPrice': '0.0', 'breakEvenPrice': '0.0', 'markPrice': '121575.80000000', 'unRealizedProfit': '0.00000000', 'liquidationPrice': '0', 'leverage': '10', 'maxNotionalValue': '230000000', 'marginType': 'cross', 'isolatedMargin': '0.00000000', 'isAutoAddMargin': 'false', 'positionSide': 'SHORT', 'notional': '0', 'isolatedWallet': '0', 'updateTime': 1759893062644, 'isolated': False, 'adlQuantile': 0}
+        ]
+        """
+
+
+# def test_place_otoco_order():
+#     broker_binance = BrokerBinance()
+#     res = broker_binance.place_otoco_order(
+#         symbol="BTCUSDT",
+#         order_side= EnumOrderSide.BUY,
+#         order_type= EnumOrderType.LIMIT,
+#         price=121000.00,
+#         quantity=0.0001,  # quantity of symbol
+#         take_profit_price: float,  #   止盈价格
+#         stop_loss_price: float,  #   止损价格
+#         test_only: bool = False,
+#     ):
+
+
+def test_cancel_all_orders():
+    broker_binance = BrokerBinance()
+    res = broker_binance.cancel_orders(
+        symbol="BTCUSDT",
+        order_type=EnumOrderType.STOP_MARKET,
+    )
+    print(res)
+
+
+def test_place_strategy_order_limit():
+    broker_binance = BrokerBinance()
+    res = broker_binance.place_otoco_order_by_risk_tolerance(
+        asset="USDT",
+        symbol="BTCUSDT",
+        leverage=10,
+        order_side=EnumOrderSide.BUY,
+        order_type=EnumOrderType.LIMIT,
+        price=120000,
+        take_profit_price=150000.00,
+        stop_loss_price=110000,
+        risk_tolerance=0.01,
+    )
+    print(res)
+
+
+def test_place_strategy_order_market():
+    broker_binance = BrokerBinance()
+    res = broker_binance.place_otoco_order_by_risk_tolerance(
+        asset="USDT",
+        symbol="BTCUSDT",
+        leverage=10,
+        order_side=EnumOrderSide.BUY,
+        order_type=EnumOrderType.MARKET,
+        price=0,
+        take_profit_price=150000.00,
+        stop_loss_price=110000,
+        risk_tolerance=0.01,
+    )
+    print(res)
+
+
+def test_set_position_stop_loss_for_buy():
+
+    symbol = "BTCUSDT"
+    broker_binance = BrokerBinance()
+    current_price = broker_binance.get_price(symbol=symbol)
+    assert isinstance(current_price, (float, int))
+
+    res = broker_binance.set_position_stop_loss(
+        symbol=symbol,
+        position_side=EnumPositionSide.LONG,
+        stop_price=current_price - 50000,
+    )
+    print(res)
+
+
+def test_set_position_take_profit_for_buy():
+
+    symbol = "BTCUSDT"
+    broker_binance = BrokerBinance()
+    current_price = broker_binance.get_price(symbol=symbol)
+    assert isinstance(current_price, (float, int))
+
+    broker_binance = BrokerBinance()
+    res = broker_binance.set_position_take_profit(
+        symbol="BTCUSDT",
+        position_side=EnumPositionSide.LONG,
+        take_price=current_price + 50000,
+    )
+    print(res)
+
+
+if __name__ == "__main__":
+    test_set_position_stop_loss_for_buy()
