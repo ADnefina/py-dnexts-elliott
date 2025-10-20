@@ -1,7 +1,6 @@
 import json
 import time
-from typing import Any, Dict, List, Optional, Union
-from enums.tradings import enum_position_side
+from typing import Any, Dict, List, Optional
 from enums.tradings.enum_order_side import EnumOrderSide, is_valid_enum_order_side, to_enum_order_side
 from enums.tradings.enum_order_type import EnumOrderType, is_valid_enum_order_type, to_enum_order_type
 from enums.tradings.enum_position_side import EnumPositionSide, is_valid_enum_position_side, to_enum_enum_position_side
@@ -23,7 +22,6 @@ class BrokerBinance(IBroker):
 
     合约交易官方文档：
     https://developers.binance.com/docs/zh-CN/derivatives/usds-margined-futures/trade/rest-api
-
     """
 
     def __init__(self):

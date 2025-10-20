@@ -1,12 +1,7 @@
 from __future__ import annotations
 import sys
 import traceback
-import gc
 
-import cProfile
-import pstats
-from pstats import SortKey
-import atexit
 import os
 import multiprocessing as mp
 
@@ -60,42 +55,6 @@ else:
         # },
     )  # 没有 Head 节点，也能启动本机计算
     print(ray.nodes())  # 查看 Ray cluster 节点和 worker 状态
-
-enable_profiler = YmlConfigUtil.load_bool("profiler.enable", False)
-if enable_profiler:
-    # 获取当前项目路径（只保留这个目录下的函数）
-    PROJECT_DIR = os.path.abspath(os.path.dirname(__file__))
-
-    # 1. 创建性能分析器
-    profiler = cProfile.Profile()
-    profiler.enable()
-
-    # 2. 程序退出时自动输出结果
-    def print_profile_results():
-        print("\n=== 性能分析结果（仅显示项目代码，按总耗时排序） ===")
-        stats = pstats.Stats(profiler).sort_stats(SortKey.TIME)
-
-        # 过滤条件：只保留文件路径包含 PROJECT_DIR 的记录
-        def is_project_func(func_info):
-            filename = func_info[0]
-            return PROJECT_DIR in os.path.abspath(filename)
-
-        stats_list = [entry for entry in stats.stats.items() if is_project_func(entry[0])]
-
-        # 打印
-        for idx, (func, (cc, nc, tt, ct, callers)) in enumerate(
-            sorted(stats_list, key=lambda x: x[1][2], reverse=True)[:10], start=1
-        ):
-            filename, lineno, funcname = func
-            print(f"{idx:>2}. {os.path.relpath(filename, PROJECT_DIR)}:{lineno} -> {funcname}")
-            print(f"    调用次数: {nc}, 本函数耗时: {tt:.6f}s, 总耗时: {ct:.6f}s\n")
-
-        # 保存结果以便可视化
-        stats.dump_stats("profile_results.prof")
-        print("\n性能数据已保存到 profile_results.prof，可用 snakeviz 查看：")
-        print("    snakeviz profile_results.prof")
-
-    atexit.register(print_profile_results)
 
 
 # @profile
@@ -285,13 +244,7 @@ def main():
 #   主程序入口
 #
 if __name__ == "__main__":
-    #   默认 Linux 是 fork，安全起见可以显式设定
-    # mp.set_start_method("fork")
-    # mp.set_start_method("spawn", force=True)
-    # mp.set_start_method("forkserver")  # 或 "spawn"
-
     try:
-        # monitor_memory_growth(main, growth_limit=10, max_depth=5)
         main()
 
         # 确保释放资源
@@ -302,12 +255,3 @@ if __name__ == "__main__":
         LogUtil.error(traceback.format_exc())
     finally:
         LogUtil.stop()
-
-    #
-    # 手动触发垃圾回收
-    #
-    # gc.collect()
-
-    # 获取当前未回收的对象列表
-    for obj in gc.garbage:
-        print(obj)
