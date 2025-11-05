@@ -99,7 +99,7 @@ class PgDistributedJobQueue:
                             "ph": payload_hash,
                             "priority": priority,
                             "run_at": run_at_val,
-                            "queued": EnumJobStatus.queued,
+                            "queued": EnumJobStatus.QUEUED,
                             "attempts": 0,
                         },
                     )
@@ -126,7 +126,7 @@ class PgDistributedJobQueue:
                     payload_hash=payload_hash,
                     priority=priority,
                     run_at=run_at_val,
-                    status=EnumJobStatus.queued,
+                    status=EnumJobStatus.QUEUED,
                 )
                 session.add(job)
                 session.flush()  # flush 确保 id 可用，但不提交
@@ -423,9 +423,9 @@ class PgDistributedJobQueue:
                             "batch_size": batch_size,
                             "worker_tag": worker_tag,
                             "lease_seconds": lease_seconds,
-                            "queued": EnumJobStatus.queued.value,
-                            "processing": EnumJobStatus.processing.value,
-                            "done": EnumJobStatus.done.value,
+                            "queued": EnumJobStatus.QUEUED.value,
+                            "processing": EnumJobStatus.PROCESSING.value,
+                            "done": EnumJobStatus.DONE.value,
                         },
                     )
                     .mappings()
@@ -519,9 +519,9 @@ class PgDistributedJobQueue:
                 """
                     ),
                     {
-                        "cancelled": EnumJobStatus.cancelled.value,
+                        "cancelled": EnumJobStatus.CANCELLED.value,
                         "job_id": job_id,
-                        "queued": EnumJobStatus.queued.value,
+                        "queued": EnumJobStatus.QUEUED.value,
                     },
                 ).first()
                 return row is not None
@@ -573,7 +573,7 @@ class PgDistributedJobQueue:
                 """
                     ),
                     {
-                        "done": EnumJobStatus.done.value,
+                        "done": EnumJobStatus.DONE.value,
                         "job_id": job_id,
                         "worker_tag": worker_tag,
                     },
@@ -671,7 +671,7 @@ class PgDistributedJobQueue:
                             """
                         ),
                         {
-                            "failed": EnumJobStatus.failed.value,
+                            "failed": EnumJobStatus.FAILED.value,
                             "err": error_text,
                             "job_id": job_id,
                             "worker_tag": worker_tag,
@@ -708,7 +708,7 @@ class PgDistributedJobQueue:
                             """
                         ),
                         {
-                            "queued": EnumJobStatus.queued.value,
+                            "queued": EnumJobStatus.QUEUED.value,
                             "backoff": backoff,
                             "err": error_text,
                             "job_id": job_id,

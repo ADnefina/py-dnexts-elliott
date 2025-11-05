@@ -57,7 +57,7 @@ class TimeframeUtil:
         if not TimeframeUtil.is_valid_timeframe(timeframe):
             return None
 
-        #   ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
+        #   ["5M", "15M", "30M", "1H", "4H", "1D", "1W", "1N", "1Y"]
         tfList = TimeframeUtil.get_timeframe_descendants()
         timeframe = timeframe.strip().lower()
         try:
@@ -81,7 +81,7 @@ class TimeframeUtil:
         if not TimeframeUtil.is_valid_timeframe(timeframe):
             return None
 
-        #   ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
+        #   ["5M", "15M", "30M", "1H", "4H", "1D", "1W", "1N", "1Y"]
         tfList = TimeframeUtil.get_timeframe_descendants()
         timeframe = timeframe.strip().lower()
         try:

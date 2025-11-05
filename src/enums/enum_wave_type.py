@@ -8,28 +8,28 @@ from typing import Optional, Union
 class EnumWaveType(str, Enum):
 
     #   推动浪
-    IMPULSE = "impulse"
+    IMPULSE = "IMPULSE"
 
     #   引导楔形（LD）、终结楔形（ED）
-    DIAGONAL_LEADING = "diagonal_leading"
-    DIAGONAL_ENDING = "diagonal_ending"
+    DIAGONAL_LEADING = "DIAGONAL_LEADING"
+    DIAGONAL_ENDING = "DIAGONAL_ENDING"
 
     #   收敛三角形、扩张三角形
-    TRIANGLE_CONTRACTING = "triangle_contracting"
-    TRIANGLE_EXPANDING = "triangle_expanding"
+    TRIANGLE_CONTRACTING = "TRIANGLE_CONTRACTING"
+    TRIANGLE_EXPANDING = "TRIANGLE_EXPANDING"
 
     #   平台型
-    FLAT = "flat"
+    FLAT = "FLAT"
 
     #   锯齿形、双锯齿形、三锯齿形
-    ZIGZAG = "zigzag"
-    ZIGZAG_DOUBLE = "zigzag_double"
-    ZIGZAG_TRIPLE = "zigzag_triple"
+    ZIGZAG = "ZIGZAG"
+    ZIGZAG_DOUBLE = "ZIGZAG_DOUBLE"
+    ZIGZAG_TRIPLE = "ZIGZAG_TRIPLE"
 
     #   双重横向结构（Double Sideways，简称 D3）
     #   三重横向结构（Triple Sideways，简称 T3）
-    SIDEWAYS_DOUBLE = "sideways_double"
-    SIDEWAYS_TRIPLE = "sideways_triple"
+    SIDEWAYS_DOUBLE = "SIDEWAYS_DOUBLE"
+    SIDEWAYS_TRIPLE = "SIDEWAYS_TRIPLE"
 
 
 class EnumWaveExtendedType(str, Enum):

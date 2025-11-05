@@ -40,7 +40,7 @@ class Jobs:
     status: Mapped[EnumJobStatus] = mapped_column(
         Enum(EnumJobStatus, native_enum=False),
         nullable=False,
-        default=EnumJobStatus.queued,
+        default=EnumJobStatus.QUEUED,
     )
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 

@@ -46,6 +46,16 @@ class WaveOption:
         else:
             return []
 
+    @property
+    def string_values(self) -> str:
+        arr = self.values
+        if len(arr) > 1:
+            return ",".join(map(str, arr))
+        elif 1 == len(arr):
+            return arr[0]
+        else:
+            return ""
+
     @staticmethod
     def is_valid_values(arr: List[int], expected_len: int = 5) -> bool:
         """

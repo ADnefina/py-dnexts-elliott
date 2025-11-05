@@ -91,7 +91,7 @@ class PgPriceService:
         Args:
             symbol (str): 交易对，例如：BTC/USDT
             exchange 交易所，例如：binance
-            timeframe 时间周期，例如：1d, 4h, 1h
+            timeframe 时间周期，例如：1D, 4H, 1H
             offset 查询结果的开始 offset 便宜值，从 0 开始
             limit 查询结果的最大行数
         Returns:

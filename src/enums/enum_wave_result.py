@@ -6,10 +6,10 @@ WAVE_RESULT_TRUNCATED_FIFTH_LABEL = "truncated fifth wave"
 
 
 class EnumWaveResult(str, Enum):
-    SUCCESSFUL = "successful"
+    SUCCESSFUL = "SUCCESSFUL"
 
     #   truncated fifth wave
-    TRUNCATED = "truncated"
+    TRUNCATED = "TRUNCATED"
 
 
 def is_valid_enum_wave_result(value: str) -> bool:

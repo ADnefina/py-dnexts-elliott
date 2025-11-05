@@ -119,7 +119,7 @@ def main():
     #   todo
     #   以后从数据库配置中读取
     #    timeframe: "1d" # 开始扫描的timeframe
-    #    : "1h"  # 终止扫描的timeframe
+    #    : "1H"  # 终止扫描的timeframe
     scan_wave_type = YmlConfigUtil.load_string("scan.data_frame.wave_type", None)
     scan_symbol = YmlConfigUtil.load_string("scan.data_frame.symbol", "BTC/USDT")
     scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")

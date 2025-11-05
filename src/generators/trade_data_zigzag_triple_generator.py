@@ -120,13 +120,13 @@ class TradeDataZigzagTripleGenerator:
         # timeframe 对应的时间步长
         def get_time_delta(timeframe: EnumTimeframe):
             return {
-                "1m": timedelta(minutes=1),
-                "5m": timedelta(minutes=5),
-                "15m": timedelta(minutes=15),
-                "1h": timedelta(hours=1),
-                "4h": timedelta(hours=4),
-                "1d": timedelta(days=1),
-                "1w": timedelta(weeks=1),
+                "1M": timedelta(minutes=1),
+                "5M": timedelta(minutes=5),
+                "15M": timedelta(minutes=15),
+                "1H": timedelta(hours=1),
+                "4H": timedelta(hours=4),
+                "1D": timedelta(days=1),
+                "1W": timedelta(weeks=1),
             }[timeframe]
 
         # 计算 gross price movement

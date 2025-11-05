@@ -3,8 +3,8 @@ from typing import Optional
 
 
 class EnumWaveCategory(str, Enum):
-    MOTIVE = "motive"
-    CORRECTIVE = "corrective"
+    MOTIVE = "MOTIVE"
+    CORRECTIVE = "CORRECTIVE"
 
 
 def is_valid_enum_wave_category(value: str) -> bool:

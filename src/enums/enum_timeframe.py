@@ -6,21 +6,21 @@ from typing import Optional
 #   定义 Timeframe 枚举值
 #
 class EnumTimeframe(str, Enum):
-    ONE_MINUTES = "1m"
-    FIVE_MINUTES = "5m"
-    FIFTEEN_MINUTES = "15m"
-    THIRTY_MINUTES = "30m"
-    ONE_HOUR = "1h"
-    FOUR_HOURS = "4h"
-    ONE_DAY = "1d"
-    ONE_WEEK = "1w"
-    ONE_MONTH = "1n"
-    ONE_YEAR = "1y"
+    ONE_MINUTES = "1M"
+    FIVE_MINUTES = "5M"
+    FIFTEEN_MINUTES = "15M"
+    THIRTY_MINUTES = "30M"
+    ONE_HOUR = "1H"
+    FOUR_HOURS = "4H"
+    ONE_DAY = "1D"
+    ONE_WEEK = "1W"
+    ONE_MONTH = "1N"
+    ONE_YEAR = "1Y"
 
 
 #
 #   转为数组（保持定义顺序）
-#   [ "1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
+#   [ "1M", "5M", "15M", "30M", "1H", "4H", "1D", "1W", "1N", "1Y"]
 #
 TIMEFRAME_VALUES = [item.value for item in EnumTimeframe]
 

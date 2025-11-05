@@ -4,7 +4,6 @@ from typing import Optional
 
 class EnumTradingStatus(str, Enum):
     LOCKED = "LOCKED"
-    # ORDERED = "ORDERED"
     FOLLOWED = "FOLLOWED"
     COMPLETED = "COMPLETED"
 

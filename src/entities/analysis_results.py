@@ -43,7 +43,7 @@ class AnalysisResults:
     symbol: Mapped[str] = mapped_column(String(16))
     exchange: Mapped[str] = mapped_column(String(16))
 
-    #       1d, 4h, 1h, 30m, 15m, 5m, 1m
+    #       1D, 4H, 1H, 30M, 15M, 5M, 1M
     timeframe: Mapped[str] = mapped_column(String(16))
     timeframe_stop: Mapped[str] = mapped_column(String(16))
 
