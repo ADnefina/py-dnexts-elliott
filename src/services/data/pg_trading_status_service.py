@@ -141,7 +141,11 @@ class PgTradingStatusService:
     #
     #   更新 FOLLOWED 子波浪
     #
-    def update_followed_subwave(self, id: int, subwave: ElliottWave) -> Tuple[Optional[str], int]:
+    def update_followed_subwave(
+        self,
+        id: int,
+        subwave: ElliottWave,
+    ) -> Tuple[Optional[str], int]:
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         if not isinstance(subwave, ElliottWave):
             msg = f"{ method_name } :: invalid subwave={ subwave }"
@@ -196,6 +200,9 @@ class PgTradingStatusService:
                 return None, affected_rows
 
         return f"{ method_name } :: unknown error", -1
+
+    def get_current_following_step(id: int):
+        pass
 
     def complete_trading(self, id: int) -> Optional[int]:
         """
