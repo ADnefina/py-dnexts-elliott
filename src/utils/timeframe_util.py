@@ -13,7 +13,7 @@ class TimeframeUtil:
     _timeframe_window_size_map = None
 
     #
-    #   是否是有效的 timeframe，例如：'1D', '4h', '30m', '1W', '1M'
+    #   是否是有效的 timeframe，例如：'1d', '4h', '30m', '1w', '1m'
     #
     @staticmethod
     def is_valid_timeframe(timeframe: str) -> bool:
@@ -57,7 +57,7 @@ class TimeframeUtil:
         if not TimeframeUtil.is_valid_timeframe(timeframe):
             return None
 
-        #   ["5M", "15M", "30M", "1H", "4H", "1D", "1W", "1N", "1Y"]
+        #   ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
         tfList = TimeframeUtil.get_timeframe_descendants()
         timeframe = timeframe.strip().lower()
         try:
@@ -81,7 +81,7 @@ class TimeframeUtil:
         if not TimeframeUtil.is_valid_timeframe(timeframe):
             return None
 
-        #   ["5M", "15M", "30M", "1H", "4H", "1D", "1W", "1N", "1Y"]
+        #   ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
         tfList = TimeframeUtil.get_timeframe_descendants()
         timeframe = timeframe.strip().lower()
         try:
@@ -143,11 +143,11 @@ class TimeframeUtil:
         return value, unit
 
     #
-    #   将类似 '1D', '4h', '30m', '1W', '1M' 等时间字符串转换为毫秒数
+    #   将类似 '1d', '4h', '30m', '1w', '1m' 等时间字符串转换为毫秒数
     #   支持单位：s, m, h, d
     #
     #   e.g.:
-    #   print(DatetimeUtil.timeframe2milliseconds("1D"))  # 86400000
+    #   print(DatetimeUtil.timeframe2milliseconds("1d"))  # 86400000
     #   print(DatetimeUtil.timeframe2milliseconds("4h"))  # 14400000
     #   print(DatetimeUtil.timeframe2milliseconds("30m")) # 1800000
     #

@@ -16,8 +16,8 @@ root_payload = JobPayload(
     wave_type=EnumWaveType.IMPULSE,
     symbol="BTC/USDT",
     exchange="binance",
-    timeframe=EnumTimeframe.ONE_HOUR,
-    timeframe_stop=EnumTimeframe.FIFTEEN_MINUTES,
+    timeframe=EnumTimeframe.one_hour,
+    timeframe_stop=EnumTimeframe.fifteen_minutes,
     skip=15,
     timestamp_start=1636329600000,
     timestamp_end=1737619200000,
@@ -81,6 +81,11 @@ def test_update_followed_subwave1():
     assert err is None
     assert affected_rows == 1
 
+    current_following_step: int = pg_trading_status_service.get_current_following_step(id=trading_status_id)
+    assert current_following_step is not None
+    assert current_following_step == 1
+
+    #
     locked_trading = pg_trading_status_service.get_by_id(id=trading_status_id)
     assert locked_trading
     assert locked_trading.id == trading_status_id
@@ -148,6 +153,10 @@ def test_update_followed_subwave3():
         assert err is None
         assert affected_rows == 1
 
+        current_following_step: int = pg_trading_status_service.get_current_following_step(id=trading_status_id)
+        assert current_following_step is not None
+        assert current_following_step == i
+
     locked_trading = pg_trading_status_service.get_by_id(id=trading_status_id)
     assert locked_trading
     assert locked_trading.id == trading_status_id
@@ -159,7 +168,7 @@ def test_update_followed_subwave3():
     assert locked_trading.predicted_subwave5 is not None
 
 
-def test_update_followed_subwave3():
+def test_update_followed_subwave4():
     pg_trading_status_service.clear_all()
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
@@ -266,4 +275,4 @@ def test_complete_trading2():
 
 
 if __name__ == "__main__":
-    test_complete_trading2()
+    test_update_followed_subwave3()

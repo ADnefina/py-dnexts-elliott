@@ -113,9 +113,9 @@ class PgTradingStatusService:
                     text(
                         """
                         INSERT INTO trading_status 
-                            ( symbol, exchange, timeframe, timestamp_start, timestamp_end,  wave_option,  market_trend, wave_type, status, error)
+                            ( symbol, exchange, timeframe, timestamp_start, timestamp_end,  wave_option,  market_trend, wave_type, last_subwave_extreme_price, status, error)
                         VALUES 
-                            ( :symbol, :exchange, :timeframe, :timestamp_start, :timestamp_end, :wave_option, :market_trend, :wave_type, :status, :error )
+                            ( :symbol, :exchange, :timeframe, :timestamp_start, :timestamp_end, :wave_option, :market_trend, :wave_type, :last_subwave_extreme_price, :status, :error )
                         ON CONFLICT 
                             ( symbol, exchange, timeframe, timestamp_start, timestamp_end )
                         DO UPDATE SET symbol = EXCLUDED.symbol  -- 💚 并不实际修改数据
@@ -131,6 +131,7 @@ class PgTradingStatusService:
                         "wave_option": elliott_wave.wave_option.string_values,
                         "market_trend": market_trend.value,
                         "wave_type": wave_type.value,
+                        "last_subwave_extreme_price": elliott_wave.get_last_subwave_extreme_price(),
                         "status": EnumTradingStatus.LOCKED,
                         "error": error,
                     },
@@ -201,8 +202,43 @@ class PgTradingStatusService:
 
         return f"{ method_name } :: unknown error", -1
 
-    def get_current_following_step(id: int):
-        pass
+    #
+    #   获取当前是第几个浪已经赋值
+    #
+    def get_current_following_step(self, id: int) -> Optional[int]:
+        """
+        根据 id 统计当前 TradingStatus 已经赋值到第几个 predicted_subwave
+
+        Returns:
+            int: 0~5，表示目前已赋值的浪编号；None 表示找不到记录
+        """
+        if not TypeUtil.is_int(id) or id <= 0:
+            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid id={ id }"
+            LogUtil.error(msg)
+            raise ValueError(msg)
+
+        sql = text(
+            """
+            SELECT
+                CASE
+                    WHEN predicted_subwave5 IS NOT NULL THEN 5
+                    WHEN predicted_subwave4 IS NOT NULL THEN 4
+                    WHEN predicted_subwave3 IS NOT NULL THEN 3
+                    WHEN predicted_subwave2 IS NOT NULL THEN 2
+                    WHEN predicted_subwave1 IS NOT NULL THEN 1
+                    ELSE 0
+                END AS current_subwave_index
+            FROM trading_status
+            WHERE id = :id
+            """
+        )
+
+        with get_session() as session:
+            row = session.execute(sql, {"id": id}).first()
+            if row:
+                return row[0]
+
+        return None
 
     def complete_trading(self, id: int) -> Optional[int]:
         """

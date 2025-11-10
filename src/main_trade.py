@@ -14,7 +14,7 @@ from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
 from enums.enum_wave_category import to_enum_wave_category
 from enums.enum_wave_result import to_wave_result
-from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type, to_enum_wave_type
+from enums.enum_wave_type import EnumWaveType, get_all_wave_types, is_valid_enum_wave_type, to_enum_wave_type
 from services.data.pg_analysis_result_service import PgAnalysisResultService
 from services.data.pg_trading_status_service import PgTradingStatusService
 from utils.structure_util import StructureUtil
@@ -70,8 +70,8 @@ pg_trading_status_service = PgTradingStatusService()
 def detect_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]]:
     scan_symbol = YmlConfigUtil.load_string("scan.data_frame.symbol", "BTC/USDT")
     scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
-    scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.ONE_WEEK))
-    scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.ONE_HOUR))
+    scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
+    scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.one_hour))
     scan_skip = YmlConfigUtil.load_int("scan.data_frame.skip", 5)
 
     timestamp_start = 0
@@ -79,8 +79,11 @@ def detect_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]]:
         symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe
     )
 
+    #   TODO
+    #   必须是有方向的
+    all_wave_types = get_all_wave_types()
     for market_trend in [EnumMarketTrend.UPTREND, EnumMarketTrend.DOWNTREND]:
-        for wave_type in [EnumWaveType.IMPULSE, EnumWaveType.DIAGONAL_LEADING, EnumWaveType.DIAGONAL_ENDING]:
+        for wave_type in all_wave_types:
 
             if not is_valid_enum_wave_type(wave_type):
                 raise ValueError(f"无法启动，无效的 wave_type={wave_type}")
@@ -162,7 +165,7 @@ def detect_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]]:
                     #
                     return payload, unique_set
                 else:
-                    LogUtil.warning(f"⚠️ dectect error: {err}")
+                    LogUtil.warning(f"⚠️ detect error: {err}")
 
                 #
                 count = pg_price_service.query_previous_count(
@@ -182,7 +185,7 @@ def detect_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]]:
     return None, None
 
 
-def lock_status(
+def lock_trading_status(
     payload: JobPayload,
     elliott_wave: ElliottWave,
 ):
@@ -190,11 +193,27 @@ def lock_status(
     return trading_status_id
 
 
-def wait_for_order_point(
+def complete_trading(
     payload: JobPayload,
     elliott_wave: ElliottWave,
     trading_status_id: int,
 ):
+    pass
+
+
+def is_trading_completed(trading_status_id: int):
+    pass
+
+
+#
+#   子浪预测
+#
+def predict_subwaves(
+    payload: JobPayload,
+    elliott_wave: ElliottWave,
+    trading_status_id: int,
+) -> Optional[ElliottWave]:
+
     child_timeframe = TimeframeUtil.get_child_timeframe(timeframe=payload.timeframe)
     child_timeframe_stop = TimeframeUtil.get_child_timeframe(timeframe=payload.timeframe_stop)
     if child_timeframe_stop is None:
@@ -235,6 +254,166 @@ def wait_for_order_point(
     return None
 
 
+#
+#   查询交易所的订单
+#
+def get_order(
+    payload: JobPayload,
+    elliott_wave: ElliottWave,
+    trading_status_id: int,
+):
+    pass
+
+
+#
+#   在交易所下单
+#
+def place_order(
+    payload: JobPayload,
+    elliott_wave: ElliottWave,
+    trading_status_id: int,
+):
+    pass
+
+
+def complete_order(
+    payload: JobPayload,
+    elliott_wave: ElliottWave,
+    trading_status_id: int,
+):
+    pass
+
+
+#
+#   左侧交易
+#
+def counter_trend_trading(
+    payload: JobPayload,
+    elliott_wave: ElliottWave,
+    trading_status_id: int,
+):
+    method_name = "counter_trend_trading"
+    if not TypeUtil.is_int(trading_status_id) or trading_status_id <= 0:
+        raise ValueError(f"{ method_name } :: invalid trading_status_id={ trading_status_id }")
+
+    #   如果订单被止损
+    complete_trading(
+        payload=payload,
+        elliott_wave=elliott_wave,
+        trading_status_id=trading_status_id,
+    )
+
+    #   1，获取当前的阶段
+    current_following_step: int = pg_trading_status_service.get_current_following_step(id=trading_status_id)
+
+    #
+    if 0 == current_following_step:
+        #   此时，无订单
+        #   1 💎 根据趋势方向下单，设置止损，无法设置止盈
+        place_order(
+            payload=payload,
+            elliott_wave=elliott_wave,
+            trading_status_id=trading_status_id,
+        )
+        #   2 探索第一个子浪
+        child_elliott_wave: ElliottWave = predict_subwaves(
+            payload=payload,
+            elliott_wave=elliott_wave,
+            trading_status_id=trading_status_id,
+        )
+        #   3 探索到第一个子浪后，保存数据库；
+        if child_elliott_wave:
+            pg_trading_status_service.update_followed_subwave(
+                id=trading_status_id,
+                subwave=child_elliott_wave,
+            )
+
+    elif 1 == current_following_step:
+        #   1 此时有订单，✅ 订单结账
+        if get_order():
+            complete_order(
+                payload=payload,
+                elliott_wave=elliott_wave,
+                trading_status_id=trading_status_id,
+            )
+        #   2 探索第二个子浪
+        child_elliott_wave: ElliottWave = predict_subwaves(
+            payload=payload,
+            elliott_wave=elliott_wave,
+            trading_status_id=trading_status_id,
+        )
+        #   2 探索到第二个子浪，保存数据库
+        if child_elliott_wave:
+            pg_trading_status_service.update_followed_subwave(
+                id=trading_status_id,
+                subwave=child_elliott_wave,
+            )
+        #   3 第三子浪开始
+        #     💎 根据趋势方向下单，设置止损，无法设置止盈
+        place_order(
+            payload=payload,
+            elliott_wave=elliott_wave,
+            trading_status_id=trading_status_id,
+        )
+
+    elif 2 == current_following_step:
+        #   此时有单
+        #   1 探索第三个子浪
+        child_elliott_wave: ElliottWave = predict_subwaves(
+            payload=payload,
+            elliott_wave=elliott_wave,
+            trading_status_id=trading_status_id,
+        )
+        #   2 探索到第三个子浪，保存数据库
+        if child_elliott_wave:
+            pg_trading_status_service.update_followed_subwave(
+                id=trading_status_id,
+                subwave=child_elliott_wave,
+            )
+
+    elif 3 == current_following_step:
+        #   此时有订单，✅ 订单结账
+        if get_order():
+            complete_order(
+                payload=payload,
+                elliott_wave=elliott_wave,
+                trading_status_id=trading_status_id,
+            )
+        #   1 探索第四子浪
+        child_elliott_wave: ElliottWave = predict_subwaves(
+            payload=payload,
+            elliott_wave=elliott_wave,
+            trading_status_id=trading_status_id,
+        )
+        #   2 探索到第四个子浪，保存数据库
+        if child_elliott_wave:
+            pg_trading_status_service.update_followed_subwave(
+                id=trading_status_id,
+                subwave=child_elliott_wave,
+            )
+
+    elif 4 == current_following_step:
+        #   此时，无订单
+        #   1 探索第五子浪
+        child_elliott_wave: ElliottWave = predict_subwaves(
+            payload=payload,
+            elliott_wave=elliott_wave,
+            trading_status_id=trading_status_id,
+        )
+        #   2 探索到第五个子浪，保存数据库
+        if child_elliott_wave:
+            pg_trading_status_service.update_followed_subwave(
+                id=trading_status_id,
+                subwave=child_elliott_wave,
+            )
+        #   结束
+        complete_trading(
+            payload=payload,
+            elliott_wave=elliott_wave,
+            trading_status_id=trading_status_id,
+        )
+
+
 def follow_order():
     pass
 
@@ -249,18 +428,16 @@ def main():
     if wave_set is not None and len(wave_set) > 0:
         wave: ElliottWave
         for wave in wave_set:
-            trading_status_id = lock_status(payload=payload, elliott_wave=wave)
+            trading_status_id = lock_trading_status(payload=payload, elliott_wave=wave)
             if TypeUtil.is_int(trading_status_id) and trading_status_id > 0:
                 #
                 while True:
-                    if wait_for_order_point():
+                    if is_trading_completed():
                         break
+                    #
+                    counter_trend_trading()
                     call_sleep()
 
-                #
-                while True:
-                    follow_order()
-                    call_sleep()
     else:
         call_sleep()
 
@@ -286,12 +463,12 @@ def main():
     #   todo
     #   以后从数据库配置中读取
     #    timeframe: "1d" # 开始扫描的timeframe
-    #    : "1H"  # 终止扫描的timeframe
+    #    : "1h"  # 终止扫描的timeframe
     scan_wave_type = YmlConfigUtil.load_string("scan.data_frame.wave_type", None)
     scan_symbol = YmlConfigUtil.load_string("scan.data_frame.symbol", "BTC/USDT")
     scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
-    scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.ONE_WEEK))
-    scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.ONE_HOUR))
+    scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
+    scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.one_hour))
     scan_skip = YmlConfigUtil.load_int("scan.data_frame.skip", 15)
 
     scan_time_start = YmlConfigUtil.load_string("scan.data_frame.time_start", None)  # 允许为空

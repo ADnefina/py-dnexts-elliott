@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Optional, Union
+from typing import List, Optional, Union
 
 
 #
@@ -160,3 +160,10 @@ def to_enum_wave_type(value: str | EnumWaveType) -> Optional[EnumWaveType]:
         return EnumWaveType(value)
     except Exception:
         return None
+
+
+def get_all_wave_types() -> List[str]:
+    """
+    返回所有 EnumWaveType 的值
+    """
+    return [wave_type.value for wave_type in EnumWaveType]

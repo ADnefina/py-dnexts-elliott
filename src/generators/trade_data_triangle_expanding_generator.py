@@ -155,7 +155,7 @@ class TradeDataTriangleExpandingGenerator:
 
     @staticmethod
     def generate_valid_elliott_waves(
-        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.ONE_WEEK.value
+        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.one_week.value
     ) -> Optional[List[ElliottWave]]:
         """
         模拟生成 ElliottWave
@@ -331,7 +331,7 @@ class TradeDataTriangleExpandingGenerator:
     def generate_single_wave(start_price, wave_range, direction, num_candles, start_time, timeframe_sec, timeframe):
         """生成单个波浪的价格序列"""
         # 根据时间框架调整波动率 - 短时间框架波动率更低
-        if timeframe in ["1M", "5M", "15M", "30M", "1H"]:
+        if timeframe in ["1m", "5m", "15m", "30m", "1h"]:
             volatility_factor = 0.03  # 短时间框架波动率更低
         else:
             volatility_factor = 0.05

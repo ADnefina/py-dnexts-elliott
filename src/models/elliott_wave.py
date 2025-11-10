@@ -50,9 +50,6 @@ class ElliottWave(DerivableDataclass):
     #   波浪列表：[ MonoWaveUp, MonoWaveDown, ... ]
     subwaves: List[MonoWave] = None
 
-    #   最后一浪的极限价格，这里一般是指五浪的极限价格
-    last_wave_extreme_price: float
-
     #   错误信息
     err: str = None
 
@@ -145,9 +142,10 @@ class ElliottWave(DerivableDataclass):
         for wave in self.subwaves:
             if not isinstance(wave, MonoWave):
                 return False
+
         return True
 
-    def get_last_wave_extreme_price(self) -> Optional[float]:
+    def get_last_subwave_extreme_price(self) -> Optional[float]:
         if EnumWaveType.IMPULSE == self.wave_type:
             #   推动浪
             #   浪5的价格变动（最高最低价格差绝对值） 不能大于 浪3的价格变动（最高最低价格差绝对值）的 6 倍

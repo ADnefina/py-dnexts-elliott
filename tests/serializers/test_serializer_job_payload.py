@@ -6,8 +6,8 @@ def test_serialize_job_payload_dict():
     payload_org = JobPayload(
         symbol="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.ONE_WEEK,
-        timeframe_stop=EnumTimeframe.ONE_HOUR,
+        timeframe=EnumTimeframe.one_week,
+        timeframe_stop=EnumTimeframe.one_hour,
         skip=15,
     )
     #   serialize
@@ -31,8 +31,8 @@ def test_serialize_job_payload_json():
     payload_org = JobPayload(
         symbol="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.ONE_WEEK,
-        timeframe_stop=EnumTimeframe.ONE_HOUR,
+        timeframe=EnumTimeframe.one_week,
+        timeframe_stop=EnumTimeframe.one_hour,
         skip=15,
     )
     #   serialize

@@ -18,7 +18,7 @@ class TradeDataImpulseGenerator:
 
     @staticmethod
     def generate_valid_elliott_waves(
-        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.ONE_WEEK.value
+        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.one_week.value
     ) -> Optional[List[ElliottWave]]:
         """
         模拟生成 ElliottWave
@@ -176,8 +176,8 @@ class TradeDataImpulseGenerator:
         job_payload = JobPayload(
             symbol="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.ONE_WEEK,
-            timeframe_stop=EnumTimeframe.FOUR_HOURS,
+            timeframe=EnumTimeframe.one_week,
+            timeframe_stop=EnumTimeframe.four_hours,
             skip=9,
             timestamp_start=DatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
             timestamp_end=DatetimeUtil.iso_to_timestamp("2025-00-01 00:00:00"),

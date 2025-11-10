@@ -24,7 +24,7 @@ class TradeDataZigzagGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.ONE_WEEK.value,
+        timeframe=EnumTimeframe.one_week.value,
     ) -> Optional[List[ElliottWave]]:
         """
         模拟生成 ElliottWave

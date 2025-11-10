@@ -62,16 +62,16 @@ class StructureUtil:
 
         # 周期系数（噪音越大 → 需要更多蜡烛确认）
         timeframe_multiplier = {
-            EnumTimeframe.ONE_MINUTES: 2.0,
-            EnumTimeframe.FIVE_MINUTES: 2.0,
-            EnumTimeframe.FIFTEEN_MINUTES: 1.8,
-            EnumTimeframe.THIRTY_MINUTES: 1.5,
-            EnumTimeframe.ONE_HOUR: 1.3,
-            EnumTimeframe.FOUR_HOURS: 1.2,
-            EnumTimeframe.ONE_DAY: 1.1,
-            EnumTimeframe.ONE_WEEK: 1.0,
-            EnumTimeframe.ONE_MONTH: 1.0,
-            EnumTimeframe.ONE_YEAR: 1.0,
+            EnumTimeframe.one_minutes: 2.0,
+            EnumTimeframe.five_minutes: 2.0,
+            EnumTimeframe.fifteen_minutes: 1.8,
+            EnumTimeframe.thirty_minutes: 1.5,
+            EnumTimeframe.one_hour: 1.3,
+            EnumTimeframe.four_hours: 1.2,
+            EnumTimeframe.one_day: 1.1,
+            EnumTimeframe.one_week: 1.0,
+            EnumTimeframe.one_month: 1.0,
+            EnumTimeframe.one_year: 1.0,
         }
 
         # 浪型复杂度系数（最大蜡烛数放大）

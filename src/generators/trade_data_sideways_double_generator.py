@@ -74,7 +74,7 @@ class TradeDataSidewaysDoubleGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.ONE_WEEK.value,
+        timeframe=EnumTimeframe.one_week.value,
     ) -> Optional[List[ElliottWave]]:
         """
         模拟生成 ElliottWave
@@ -166,7 +166,7 @@ class TradeDataSidewaysDoubleGenerator:
 
     @staticmethod
     def generate_valid_wave_df(
-        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.ONE_WEEK
+        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.one_week
     ) -> pd.DataFrame:
         tf_seconds = TIMEFRAME_SECOND_MAP[timeframe]
         tf = EnumTimeframe(timeframe)

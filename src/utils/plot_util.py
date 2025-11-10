@@ -217,22 +217,22 @@ class PlotUtil:
         %p → AM / PM
         """
         if timeframe in {
-            EnumTimeframe.ONE_MINUTES,
-            EnumTimeframe.FIVE_MINUTES,
-            EnumTimeframe.FIFTEEN_MINUTES,
-            EnumTimeframe.THIRTY_MINUTES,
+            EnumTimeframe.one_minutes,
+            EnumTimeframe.five_minutes,
+            EnumTimeframe.fifteen_minutes,
+            EnumTimeframe.thirty_minutes,
         }:
             return "%H:%M"
         elif timeframe in {
-            EnumTimeframe.ONE_HOUR,
-            EnumTimeframe.FOUR_HOURS,
+            EnumTimeframe.one_hour,
+            EnumTimeframe.four_hours,
         }:
             return "%d %H"
-        elif timeframe in {EnumTimeframe.ONE_DAY, EnumTimeframe.ONE_WEEK}:
+        elif timeframe in {EnumTimeframe.one_day, EnumTimeframe.one_week}:
             return "%b %e, %Y"  #   精确到天
-        elif timeframe == EnumTimeframe.ONE_MONTH:
+        elif timeframe == EnumTimeframe.one_month:
             return "%b, %Y"
-        elif timeframe == EnumTimeframe.ONE_YEAR:
+        elif timeframe == EnumTimeframe.one_year:
             return "%Y"
 
         #
@@ -257,21 +257,21 @@ class PlotUtil:
 
         # 根据 timeframe 格式化为合适的字符串
         if timeframe in {
-            EnumTimeframe.ONE_MINUTES,
-            EnumTimeframe.FIVE_MINUTES,
-            EnumTimeframe.FIFTEEN_MINUTES,
-            EnumTimeframe.THIRTY_MINUTES,
-            EnumTimeframe.ONE_HOUR,
-            EnumTimeframe.FOUR_HOURS,
+            EnumTimeframe.one_minutes,
+            EnumTimeframe.five_minutes,
+            EnumTimeframe.fifteen_minutes,
+            EnumTimeframe.thirty_minutes,
+            EnumTimeframe.one_hour,
+            EnumTimeframe.four_hours,
         }:
             return dt_local.strftime("%Y-%m-%d %H:%M")  # 精确到分钟
-        elif timeframe == EnumTimeframe.ONE_DAY:
+        elif timeframe == EnumTimeframe.one_day:
             return dt_local.strftime("%Y-%m-%d")  # 精确到日
-        elif timeframe == EnumTimeframe.ONE_WEEK:
+        elif timeframe == EnumTimeframe.one_week:
             return dt_local.strftime("Wk %W, %Y")  # 第几周
-        elif timeframe == EnumTimeframe.ONE_MONTH:
+        elif timeframe == EnumTimeframe.one_month:
             return dt_local.strftime("%Y-%m")  # 精确到月
-        elif timeframe == EnumTimeframe.ONE_YEAR:
+        elif timeframe == EnumTimeframe.one_year:
             return dt_local.strftime("%Y")  # 精确到年
         else:
             return dt_local.isoformat()  # 默认格式（备选）

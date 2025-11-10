@@ -15,8 +15,8 @@ root_payload = JobPayload(
     wave_type=EnumWaveType.IMPULSE,
     symbol="BTC/USDT",
     exchange="binance",
-    timeframe=EnumTimeframe.ONE_WEEK,
-    timeframe_stop=EnumTimeframe.ONE_HOUR,
+    timeframe=EnumTimeframe.one_week,
+    timeframe_stop=EnumTimeframe.one_hour,
     skip=15,
     timestamp_start=1636329600000,
     timestamp_end=1737619200000,
@@ -48,7 +48,7 @@ def test_update_result():
 
     #   添加子节点
     child_result = result.derive(err="this is the child item")
-    child_payload = root_payload.derive(timeframe=EnumTimeframe.ONE_DAY)
+    child_payload = root_payload.derive(timeframe=EnumTimeframe.one_day)
     child_detect_id = detect_result_service.add_subitem(
         structure_name="TriangleContractingStructure",
         payload=child_payload,
@@ -71,14 +71,14 @@ def test_update_result():
     assert info
     assert isinstance(info.id, int) and info.id > 0
     assert info.id == detect_id
-    assert info.timeframe == EnumTimeframe.ONE_WEEK
+    assert info.timeframe == EnumTimeframe.one_week
     assert info.structure_name == "ImpulseStructure"
 
     child_info = detect_result_service.get_by_id(id=child_detect_id)
     assert child_info
     assert isinstance(child_info.id, int) and child_info.id > 0
     assert child_info.id == child_detect_id
-    assert child_info.timeframe == EnumTimeframe.ONE_DAY
+    assert child_info.timeframe == EnumTimeframe.one_day
     assert child_info.structure_name == "TriangleContractingStructure"
     assert child_info.result.err == child_result.err
 

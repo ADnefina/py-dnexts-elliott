@@ -27,7 +27,7 @@ def test_elliott_wave_duplicates():
             wave_type=EnumWaveType.IMPULSE,
             wave_result=EnumWaveResult.SUCCESSFUL,
             wave_option=wave_option,
-            timeframe=EnumTimeframe.ONE_WEEK,
+            timeframe=EnumTimeframe.one_week,
             wave_timestamp_start=1636329600000,
             wave_timestamp_end=1737619200000,
             subwaves=random_mono_waves,

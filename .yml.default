@@ -64,15 +64,15 @@ brokers:
 pairs:
   binance:
     - symbol: BTC/USDT
-      timeframe: "1D"
+      timeframe: "1d"
       since: 0
       limit: 1000
     - symbol: BTC/USDT
-      timeframe: "4H"
+      timeframe: "4h"
       since: 0
       limit: 1000
     - symbol: BTC/USDT
-      timeframe: "1H"
+      timeframe: "1h"
       since: 0
       limit: 1000
 
@@ -91,8 +91,8 @@ scan:
     skip: 15
     symbol: "BTC/USDT"
     exchange: "binance"
-    timeframe: "1W" # 开始扫描的timeframe
-    timeframe_stop: "1H"  # 终止扫描的timeframe
+    timeframe: "1w" # 开始扫描的timeframe
+    timeframe_stop: "1h"  # 终止扫描的timeframe
     time_start: 2022-11-07 00:00:00 # 开始时间
     time_end: 2025-09-01 00:00:00 # 结束时间
     pivot_timestamps:

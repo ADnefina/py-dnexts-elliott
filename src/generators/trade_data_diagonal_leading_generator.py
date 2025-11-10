@@ -16,30 +16,30 @@ from waves.analyzers.wave_analyzer_motive import WaveAnalyzerMotive
 
 # 按级别定义第1浪振幅比例（Leading Diagonal 第1浪）
 AMP_SCALE = {
-    EnumTimeframe.ONE_MINUTES: 0.08,
-    EnumTimeframe.FIVE_MINUTES: 0.09,
-    EnumTimeframe.FIFTEEN_MINUTES: 0.10,
-    EnumTimeframe.THIRTY_MINUTES: 0.12,
-    EnumTimeframe.ONE_HOUR: 0.15,
-    EnumTimeframe.FOUR_HOURS: 0.18,
-    EnumTimeframe.ONE_DAY: 0.10,
-    EnumTimeframe.ONE_WEEK: 0.20,
-    EnumTimeframe.ONE_MONTH: 0.25,
-    EnumTimeframe.ONE_YEAR: 0.30,
+    EnumTimeframe.one_minutes: 0.08,
+    EnumTimeframe.five_minutes: 0.09,
+    EnumTimeframe.fifteen_minutes: 0.10,
+    EnumTimeframe.thirty_minutes: 0.12,
+    EnumTimeframe.one_hour: 0.15,
+    EnumTimeframe.four_hours: 0.18,
+    EnumTimeframe.one_day: 0.10,
+    EnumTimeframe.one_week: 0.20,
+    EnumTimeframe.one_month: 0.25,
+    EnumTimeframe.one_year: 0.30,
 }
 
 # 按级别定义噪声强度（high/low 抖动比例）
 NOISE_SCALE = {
-    EnumTimeframe.ONE_MINUTES: 0.005,
-    EnumTimeframe.FIVE_MINUTES: 0.004,
-    EnumTimeframe.FIFTEEN_MINUTES: 0.003,
-    EnumTimeframe.THIRTY_MINUTES: 0.002,
-    EnumTimeframe.ONE_HOUR: 0.0015,
-    EnumTimeframe.FOUR_HOURS: 0.0012,
-    EnumTimeframe.ONE_DAY: 0.001,
-    EnumTimeframe.ONE_WEEK: 0.001,
-    EnumTimeframe.ONE_MONTH: 0.0008,
-    EnumTimeframe.ONE_YEAR: 0.0005,
+    EnumTimeframe.one_minutes: 0.005,
+    EnumTimeframe.five_minutes: 0.004,
+    EnumTimeframe.fifteen_minutes: 0.003,
+    EnumTimeframe.thirty_minutes: 0.002,
+    EnumTimeframe.one_hour: 0.0015,
+    EnumTimeframe.four_hours: 0.0012,
+    EnumTimeframe.one_day: 0.001,
+    EnumTimeframe.one_week: 0.001,
+    EnumTimeframe.one_month: 0.0008,
+    EnumTimeframe.one_year: 0.0005,
 }
 
 
@@ -51,7 +51,7 @@ class TradeDataDiagonalLeadingGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.ONE_WEEK.value,
+        timeframe=EnumTimeframe.one_week.value,
     ) -> Optional[List[ElliottWave]]:
         """
         模拟生成 ElliottWave
@@ -137,7 +137,7 @@ class TradeDataDiagonalLeadingGenerator:
         start_price: float = 20000,
         start_time: datetime = datetime(2022, 1, 1),
         max_candle: int = None,
-        timeframe: str = EnumTimeframe.ONE_WEEK,
+        timeframe: str = EnumTimeframe.one_week,
     ) -> pd.DataFrame:
         np.random.seed(42)  # 固定随机，让测试可复现
 

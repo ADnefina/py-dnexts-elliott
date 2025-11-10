@@ -29,7 +29,7 @@ class TradeDataZigzagDoubleGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.ONE_WEEK.value,
+        timeframe=EnumTimeframe.one_week.value,
     ) -> Optional[List[ElliottWave]]:
         """
         模拟生成 ElliottWave
@@ -182,7 +182,7 @@ class TradeDataZigzagDoubleGenerator:
     def generate_valid_wave_df(
         start_price=20000,
         start_time=datetime(2022, 1, 1),
-        timeframe=EnumTimeframe.ONE_WEEK,
+        timeframe=EnumTimeframe.one_week,
         max_candle=None,  # 新增参数，默认 None
     ) -> pd.DataFrame:
 

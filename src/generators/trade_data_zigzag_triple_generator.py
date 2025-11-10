@@ -28,7 +28,7 @@ class TradeDataZigzagTripleGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.ONE_WEEK.value,
+        timeframe=EnumTimeframe.one_week.value,
     ) -> Optional[List[ElliottWave]]:
         """
         模拟生成 ElliottWave
@@ -106,7 +106,7 @@ class TradeDataZigzagTripleGenerator:
 
     @staticmethod
     def generate_valid_wave_df(
-        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.ONE_WEEK
+        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.one_week
     ) -> pd.DataFrame:
 
         # 初步分配：W X Y XX Z 比例为 6:3:6:3:8（和为 26）
@@ -120,13 +120,13 @@ class TradeDataZigzagTripleGenerator:
         # timeframe 对应的时间步长
         def get_time_delta(timeframe: EnumTimeframe):
             return {
-                "1M": timedelta(minutes=1),
-                "5M": timedelta(minutes=5),
-                "15M": timedelta(minutes=15),
-                "1H": timedelta(hours=1),
-                "4H": timedelta(hours=4),
-                "1D": timedelta(days=1),
-                "1W": timedelta(weeks=1),
+                "1m": timedelta(minutes=1),
+                "5m": timedelta(minutes=5),
+                "15m": timedelta(minutes=15),
+                "1h": timedelta(hours=1),
+                "4h": timedelta(hours=4),
+                "1d": timedelta(days=1),
+                "1w": timedelta(weeks=1),
             }[timeframe]
 
         # 计算 gross price movement

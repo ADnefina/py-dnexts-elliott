@@ -60,15 +60,15 @@ def test_geometries():
             wave_type=EnumWaveType.DIAGONAL_ENDING,
             symbol="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.ONE_WEEK,
-            timeframe_stop=EnumTimeframe.ONE_HOUR,
+            timeframe=EnumTimeframe.one_week,
+            timeframe_stop=EnumTimeframe.one_hour,
             skip=15,
             timestamp_start=DatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
             timestamp_end=DatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
         )
 
         elliott_waves = TradeDataDiagonalEndingGenerator.generate_valid_elliott_waves_with_cache(job_payload=job_payload)
-        _timeframe = EnumTimeframe.ONE_DAY
+        _timeframe = EnumTimeframe.one_day
 
         verified_wave_set: Set[ElliottWave] = set()
         wave: ElliottWave
@@ -115,15 +115,15 @@ def test_all_rules():
             wave_type=EnumWaveType.DIAGONAL_ENDING,
             symbol="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.ONE_WEEK,
-            timeframe_stop=EnumTimeframe.ONE_HOUR,
+            timeframe=EnumTimeframe.one_week,
+            timeframe_stop=EnumTimeframe.one_hour,
             skip=15,
             timestamp_start=DatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
             timestamp_end=DatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
         )
 
         elliott_waves = TradeDataDiagonalEndingGenerator.generate_valid_elliott_waves_with_cache(job_payload=job_payload)
-        timeframe = EnumTimeframe.ONE_DAY
+        timeframe = EnumTimeframe.one_day
 
         assert elliott_waves is not None, f"[test_all_rules]failed to generate_valid_elliott_waves for timeframe={timeframe}"
         assert len(elliott_waves) > 0
