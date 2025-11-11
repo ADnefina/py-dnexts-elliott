@@ -17,6 +17,7 @@
         "ndarray",
         "subwave",
         "subwaves",
+        "uidx",
         "wxyxx"
     ]
 }

@@ -1,17 +1,18 @@
 # db_queue.py
-from typing import Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from sqlalchemy import select, text
 
 from database import get_session
 from entities.tradings import Tradings
-from enums.tradings.enum_trading_status import EnumTradingStatus
-from models.detect_result import DetectResult
+from enums.enum_market_trend import is_valid_enum_market_trend, to_enum_market_trend
+from enums.enum_wave_type import is_valid_enum_wave_type, to_enum_wave_type
+from enums.tradings.enum_trading_status import EnumTradingStatus, is_valid_enum_trading_status, to_enum_trading_status
 
-from enums.enum_structure_type import is_valid_structure_class_name
 from enums.enum_timeframe import get_enum_timeframe_value
-from models.elliott_wave import ElliottWave
+from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
+from options.wave_option import WaveOption
 from utils.datetime_util import DatetimeUtil
 from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
@@ -36,39 +37,12 @@ class PgTradingService:
                 return res.rowcount
 
     #
-    #   获取当前任务
-    #
-    def get_active_trading():
-        with get_session() as session:
-            row = (
-                session.execute(
-                    text(
-                        """
-                        SELECT * FROM tradings
-                        WHERE status IN ( :LOCKED, :FOLLOWED )
-                        """
-                    ),
-                    {
-                        "LOCKED": EnumTradingStatus.LOCKED.value,
-                        "FOLLOWED": EnumTradingStatus.FOLLOWED.value,
-                    },
-                )
-                .mappings()
-                .first()
-            )
-            if row:
-                return row
-
-        return None
-
-    #
     #   save trading
     #
-    def save_trading(
+    def lock_trading(
         self,
-        structure_name: str,
         payload: JobPayload,
-        main_wave: ElliottWave,
+        elliott_wave: ElliottWave,
         error: str = None,
     ) -> Optional[int]:
         """
@@ -78,11 +52,6 @@ class PgTradingService:
             id
         """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not is_valid_structure_class_name(structure_name):
-            msg = f"{ method_name } :: invalid structure_name={ structure_name }"
-            LogUtil.error(msg)
-            raise ValueError(msg)
-
         if not isinstance(payload, JobPayload):
             msg = f"{ method_name } :: invalid payload={ payload }"
             LogUtil.error(msg)
@@ -100,8 +69,20 @@ class PgTradingService:
             LogUtil.error(msg)
             raise ValueError(msg)
 
-        if not isinstance(main_wave, ElliottWave):
-            msg = f"{ method_name } :: invalid main_wave={ main_wave }"
+        if not is_valid_elliott_wave(elliott_wave):
+            msg = f"{ method_name } :: invalid elliott_wave={ elliott_wave }"
+            LogUtil.error(msg)
+            raise ValueError(msg)
+        if not isinstance(elliott_wave.wave_option, WaveOption):
+            msg = f"{ method_name } :: invalid elliott_wave.wave_option={ elliott_wave.wave_option }"
+            LogUtil.error(msg)
+            raise ValueError(msg)
+        if not is_valid_enum_market_trend(elliott_wave.market_trend):
+            msg = f"{ method_name } :: invalid elliott_wave.market_trend={ elliott_wave.market_trend }"
+            LogUtil.error(msg)
+            raise ValueError(msg)
+        if not is_valid_enum_wave_type(elliott_wave.wave_type):
+            msg = f"{ method_name } :: invalid elliott_wave.wave_type={ elliott_wave.wave_type }"
             LogUtil.error(msg)
             raise ValueError(msg)
 
@@ -111,18 +92,32 @@ class PgTradingService:
                 LogUtil.error(msg)
                 raise ValueError(msg)
 
+        locked_status = self.get_by_status(status=EnumTradingStatus.LOCKED)
+        followed_status = self.get_by_status(status=EnumTradingStatus.FOLLOWED)
+        if locked_status is not None:
+            msg = f"{ method_name } :: unable to lock, current status is in LOCKED"
+            LogUtil.error(msg)
+            raise ValueError(msg)
+        if followed_status is not None:
+            msg = f"{ method_name } :: unable to lock, current status is in FOLLOWED"
+            LogUtil.error(msg)
+            raise ValueError(msg)
+
         #
+        market_trend = to_enum_market_trend(elliott_wave.market_trend)
+        wave_type = to_enum_wave_type(elliott_wave.wave_type)
+
         with get_session() as session:
             with session.begin():  # 自动事务管理
                 res = session.execute(
                     text(
                         """
                         INSERT INTO tradings 
-                            ( symbol,  exchange,  timeframe,  timeframe_stop,  skip,  timestamp_start,  timestamp_end,  structure_name,  main_wave, status, error)
+                            ( symbol, exchange, timeframe, timestamp_start, timestamp_end,  wave_option,  market_trend, wave_type, last_subwave_extreme_price, status, error)
                         VALUES 
-                            ( :symbol, :exchange, :timeframe, :timeframe_stop, :skip, :timestamp_start, :timestamp_end, :structure_name, CAST(:main_wave AS jsonb), :status, :error )
+                            ( :symbol, :exchange, :timeframe, :timestamp_start, :timestamp_end, :wave_option, :market_trend, :wave_type, :last_subwave_extreme_price, :status, :error )
                         ON CONFLICT 
-                            ( symbol, exchange, timeframe, timeframe_stop, skip, timestamp_start, timestamp_end, structure_name )
+                            ( symbol, exchange, timeframe, timestamp_start, timestamp_end )
                         DO UPDATE SET symbol = EXCLUDED.symbol  -- 💚 并不实际修改数据
                         RETURNING id                            -- 💚 无论是否有冲突，都会返回 id
                         """
@@ -131,12 +126,12 @@ class PgTradingService:
                         "symbol": payload.symbol.strip().lower(),
                         "exchange": payload.exchange.strip().lower(),
                         "timeframe": get_enum_timeframe_value(payload.timeframe),
-                        "timeframe_stop": get_enum_timeframe_value(payload.timeframe_stop),
-                        "skip": int(payload.skip),
                         "timestamp_start": int(payload.timestamp_start),
                         "timestamp_end": int(payload.timestamp_end),
-                        "structure_name": structure_name,
-                        "main_wave": main_wave.to_json() if main_wave is not None else None,  # nullable
+                        "wave_option": elliott_wave.wave_option.string_values,
+                        "market_trend": market_trend.value,
+                        "wave_type": wave_type.value,
+                        "last_subwave_extreme_price": elliott_wave.get_last_subwave_extreme_price(),
                         "status": EnumTradingStatus.LOCKED,
                         "error": error,
                     },
@@ -147,69 +142,141 @@ class PgTradingService:
     #
     #   更新 FOLLOWED 子波浪
     #
-    def update_followed_subwave(self, id: int, subwave: ElliottWave) -> Tuple[Optional[str], int]:
+    def update_followed_subwave(
+        self,
+        id: int,
+        subwave: ElliottWave,
+    ) -> Tuple[Optional[str], int]:
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         if not isinstance(subwave, ElliottWave):
             msg = f"{ method_name } :: invalid subwave={ subwave }"
             raise ValueError(msg)
+
+        #
         trading: Tradings = self.get_by_id(id=id)
         if trading is None:
             msg = f"{ method_name } :: invalid trading={ trading }"
             raise ValueError(msg)
-        if trading.main_wave is None:
-            msg = f"{ method_name } :: invalid trading.main_wave={ trading.main_wave }"
+        if trading.status not in [EnumTradingStatus.LOCKED, EnumTradingStatus.FOLLOWED]:
+            msg = f"{ method_name } :: unable to follow the trading, status not in [ LOCKED, FOLLOWED ], trading.status={ trading.status }"
             raise ValueError(msg)
 
-        sql = ""
-        params = {}
+        # 生成 SQL 与参数
+        field = None
         if trading.predicted_subwave1 is None:
-            sql = """
-                UPDATE tradings
-                SET predicted_subwave1 = CAST(:predicted_subwave1 AS jsonb)
-                WHERE id = :id
-            """
-            params = {"id": id, "predicted_subwave1": subwave.to_json()}
+            field = "predicted_subwave1"
         elif trading.predicted_subwave2 is None:
-            sql = """
-                UPDATE tradings
-                SET predicted_subwave2 = CAST(:predicted_subwave2 AS jsonb)
-                WHERE id = :id
-            """
-            params = {"id": id, "predicted_subwave2": subwave.to_json()}
+            field = "predicted_subwave2"
         elif trading.predicted_subwave3 is None:
-            sql = """
-                UPDATE tradings
-                SET predicted_subwave3 = CAST(:predicted_subwave3 AS jsonb)
-                WHERE id = :id
-            """
-            params = {"id": id, "predicted_subwave3": subwave.to_json()}
+            field = "predicted_subwave3"
         elif trading.predicted_subwave4 is None:
-            sql = """
-                UPDATE tradings
-                SET predicted_subwave4 = CAST(:predicted_subwave4 AS jsonb)
-                WHERE id = :id
-            """
-            params = {"id": id, "predicted_subwave4": subwave.to_json()}
+            field = "predicted_subwave4"
         elif trading.predicted_subwave5 is None:
-            sql = """
-                UPDATE tradings
-                SET predicted_subwave5 = CAST(:predicted_subwave5 AS jsonb)
-                WHERE id = :id
-            """
-            params = {"id": id, "predicted_subwave5": subwave.to_json()}
+            field = "predicted_subwave5"
         else:
-            msg = f"{ method_name } :: all subwaves have been set."
-            return msg, -1
+            return f"{method_name} :: all subwaves have been set", -1
 
+        sql = f"""
+            UPDATE tradings
+            SET status = :followed,
+                {field} = CAST(:subwave AS jsonb)
+            WHERE id = :id
+        """
+        params = (
+            {
+                "followed": EnumTradingStatus.FOLLOWED.value,
+                "subwave": subwave.to_json(),
+                "id": id,
+            },
+        )
+
+        #
         with get_session() as session:
             with session.begin():
                 res = session.execute(
                     text(sql),
                     params,
                 )
-                return None, res.rowcount
+                affected_rows = res.rowcount
+                return None, affected_rows
 
         return f"{ method_name } :: unknown error", -1
+
+    #
+    #   获取当前是第几个浪已经赋值
+    #
+    def get_current_following_step(self, id: int) -> Optional[int]:
+        """
+        根据 id 统计当前 TradingStatus 已经赋值到第几个 predicted_subwave
+
+        Returns:
+            int: 0~5，表示目前已赋值的浪编号；None 表示找不到记录
+        """
+        if not TypeUtil.is_int(id) or id <= 0:
+            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid id={ id }"
+            LogUtil.error(msg)
+            raise ValueError(msg)
+
+        sql = text(
+            """
+            SELECT
+                CASE
+                    WHEN predicted_subwave5 IS NOT NULL THEN 5
+                    WHEN predicted_subwave4 IS NOT NULL THEN 4
+                    WHEN predicted_subwave3 IS NOT NULL THEN 3
+                    WHEN predicted_subwave2 IS NOT NULL THEN 2
+                    WHEN predicted_subwave1 IS NOT NULL THEN 1
+                    ELSE 0
+                END AS current_subwave_index
+            FROM tradings
+            WHERE id = :id
+            """
+        )
+
+        with get_session() as session:
+            row = session.execute(sql, {"id": id}).first()
+            if row:
+                return row[0]
+
+        return None
+
+    def complete_trading(self, id: int) -> Optional[int]:
+        """
+        Returns:
+            更新成功返回 affected_rows
+            失败 None
+        """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        trading: Tradings = self.get_by_id(id=id)
+        if trading is None:
+            msg = f"{ method_name } :: invalid trading={ trading }"
+            raise ValueError(msg)
+        if trading.status not in [EnumTradingStatus.FOLLOWED]:
+            msg = (
+                f"{ method_name } :: unable to complete the trading, status not in FOLLOWED, trading.status={ trading.status }"
+            )
+            raise ValueError(msg)
+
+        #
+        sql = """
+            UPDATE tradings 
+            SET status = :completed 
+            WHERE id = :id
+            """
+        params = {
+            "completed": EnumTradingStatus.COMPLETED.value,
+            "id": id,
+        }
+        with get_session() as session:
+            with session.begin():
+                res = session.execute(
+                    text(sql),
+                    params,
+                )
+                affected_rows = res.rowcount
+                return affected_rows
+
+        return None
 
     #
     #   根据 id 获取完整记录
@@ -222,7 +289,7 @@ class PgTradingService:
             id: 记录 ID
 
         Returns:
-            Tradings 或 None
+            TradingStatus 或 None
         """
         if not TypeUtil.is_int(id) or id <= 0:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid id={ id }"
@@ -257,7 +324,28 @@ class PgTradingService:
             stmt = select(Tradings).where(Tradings.id == id)
             row = session.execute(stmt).scalars().first()  # .scalars() 返回 ORM 映射对象
             if row:
-                # row 已经是 DbAnalysisResultItem 实例，result 会自动映射为 DetectResult
+                # row 会自动映射为 TradingStatus
+                return row
+        #
+        return None
+
+    #
+    #   获取当前任务
+    #
+    def get_by_status(self, status: EnumTradingStatus = None) -> Optional[Tradings]:
+        if status is not None:
+            if not is_valid_enum_trading_status(status):
+                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid status={ status }"
+                LogUtil.error(msg)
+                raise ValueError(msg)
+
+        status = to_enum_trading_status(status)
+        with get_session() as session:
+            # 使用 ORM 查询
+            stmt = select(Tradings).where(Tradings.status == status)
+            row = session.execute(stmt).scalars().first()  # .scalars() 返回 ORM 映射对象
+            if row:
+                # row 会自动映射为 TradingStatus
                 return row
         #
         return None
