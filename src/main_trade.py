@@ -1,5 +1,6 @@
 from __future__ import annotations
 import sys
+import time
 import traceback
 
 import os
@@ -187,21 +188,6 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]
                 LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
     #
     return None, None
-
-
-def complete_trading(
-    trading_id: int,
-):
-    pg_trading_service.complete_trading(id=trading_id)
-
-
-#
-#   交易是否完成
-#
-def is_trading_completed(trading_id: int):
-    if EnumTradingStatus.COMPLETED == pg_trading_service.get_status_by_id(id=trading_id):
-        return True
-    return False
 
 
 #
@@ -424,21 +410,17 @@ def counter_trend_trading(
                 subwave=child_elliott_wave,
             )
         #   结束
-        complete_trading(
-            payload=payload,
-            elliott_wave=elliott_wave,
-            trading_id=trading_id,
-        )
+        pg_trading_service.complete_trading(id=trading_id)
 
 
-def follow_order():
-    pass
+def call_sleep(seconds: float = 5):
+    # 暂停 seconds 秒
+    time.sleep(seconds)
 
 
-def call_sleep():
-    pass
-
-
+#
+#   main
+#
 def main():
     method_name = "main"
     while True:
@@ -453,7 +435,7 @@ def main():
         wave: ElliottWave = list(wave_set)[0]
         trading_id: int = pg_trading_service.lock_trading(payload=payload, elliott_wave=wave)
         if not TypeUtil.is_int(trading_id) or trading_id <= 0:
-            LogUtil.error(f"{ method_name } :: failed to lock_trading ❌")
+            LogUtil.error(f"{ method_name } :: ❌ failed to lock_trading")
             call_sleep()
             continue
 
@@ -461,7 +443,7 @@ def main():
         while True:
             #   如果订单被平仓（止盈/止损/用户手动）
             if is_position_closed(trading_id=trading_id):
-                complete_trading(trading_id=trading_id)
+                pg_trading_service.complete_trading(id=trading_id)
                 break
 
             if EnumTradingStatus.COMPLETED == pg_trading_service.get_status_by_id(id=trading_id):
