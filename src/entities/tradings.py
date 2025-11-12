@@ -56,8 +56,9 @@ class Tradings:
     wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
     last_subwave_extreme_price: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
 
+    #   开仓的 order id
     #   币安交易所是 int，为了普适数据库用 str 类型
-    exchange_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
+    exchange_open_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
 
     #
     predicted_subwave1: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)

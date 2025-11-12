@@ -66,6 +66,33 @@ def test_get_open_orders_stop_market():
         print(order_info)
 
 
+def test_get_order():
+    broker_binance = BrokerBinance()
+    symbol = "BTCUSDT"
+
+    orderId = 790573766547
+    order_info = broker_binance.get_order(symbol=symbol, order_id=orderId)
+    assert order_info
+    assert order_info["orderId"] == orderId
+    assert order_info["orderId"] == symbol
+    print(order_info)
+
+
+def test_get_all_orders1():
+    broker_binance = BrokerBinance()
+    symbol = "BTCUSDT"
+
+    order_id = 790282134598
+    btcusdt_order_list = broker_binance.get_all_orders(
+        symbol=symbol,
+        order_id=order_id,  #   获取此订单后的所有订单
+        exclude_order_id=order_id,
+    )
+    assert btcusdt_order_list
+    assert btcusdt_order_list["orderId"] == symbol
+    print(btcusdt_order_list)
+
+
 def test_get_positions():
     broker_binance = BrokerBinance()
     positions = broker_binance.get_positions()

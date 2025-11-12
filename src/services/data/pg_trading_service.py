@@ -270,6 +270,9 @@ class PgTradingService:
                 f"{ method_name } :: unable to complete the trading, status not in FOLLOWED, trading.status={ trading.status }"
             )
             raise ValueError(msg)
+        if trading.status == EnumTradingStatus.COMPLETED:
+            #   该交易的状态已经是 completed
+            return 100
 
         #
         sql = """
@@ -295,7 +298,7 @@ class PgTradingService:
     def update_exchange_order_id(
         self,
         id: int,
-        exchange_order_id: Optional[str],
+        exchange_open_order_id: Optional[str],
     ) -> Optional[int]:
         """
         Returns:
@@ -305,18 +308,18 @@ class PgTradingService:
         if not TypeUtil.is_int(id) or id <= 0:
             msg = f"{ method_name } :: invalid id={ id }"
             raise ValueError(msg)
-        if exchange_order_id is not None:
-            if not isinstance(exchange_order_id, str):
-                msg = f"{ method_name } :: invalid exchange_order_id={ exchange_order_id }"
+        if exchange_open_order_id is not None:
+            if not isinstance(exchange_open_order_id, str):
+                msg = f"{ method_name } :: invalid exchange_open_order_id={ exchange_open_order_id }"
                 raise ValueError(msg)
         #
         sql = """
             UPDATE tradings 
-            SET exchange_order_id = :exchange_order_id 
+            SET exchange_open_order_id = :exchange_open_order_id 
             WHERE id = :id
             """
         params = {
-            "exchange_order_id": exchange_order_id,
+            "exchange_open_order_id": exchange_open_order_id,
             "id": id,
         }
         with get_session() as session:
@@ -328,6 +331,12 @@ class PgTradingService:
                 affected_rows = res.rowcount
                 return affected_rows
 
+        return None
+
+    def get_status_by_id(self, id: int) -> Optional[EnumTradingStatus]:
+        trading: Tradings = self.get_by_id(id=id)
+        if trading:
+            return trading.status
         return None
 
     #

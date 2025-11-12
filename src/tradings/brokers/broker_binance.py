@@ -501,6 +501,7 @@ class BrokerBinance(IBroker):
         order_type: Optional[EnumOrderType] = None,
     ) -> List[Any]:
         """
+        查看当前全部挂单
         https://developers.binance.com/docs/zh-CN/derivatives/usds-margined-futures/trade/rest-api/Current-All-Open-Orders
 
         现货
@@ -561,6 +562,43 @@ class BrokerBinance(IBroker):
             print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: Exception={ e }")
             return None
 
+    def get_all_orders(
+        self,
+        symbol: Optional[str],
+        order_id: Optional[int] = None,
+        exclude_order_id: Optional[int] = None,
+    ):
+        """
+        查询所有订单(包括历史订单) (USER_DATA)
+        https://developers.binance.com/docs/zh-CN/derivatives/usds-margined-futures/trade/rest-api/All-Orders
+
+        Params:
+            order_id
+                只返回此orderID及之后的订单，缺省返回最近的订单
+        """
+        try:
+            params = {}
+            if TypeUtil.is_int(order_id):
+                params = {
+                    "orderId": order_id,
+                }
+            response = self.send_signed_request(
+                "GET",
+                "/fapi/v1/allOrders",
+                params,
+            )
+            if not isinstance(response, list):
+                return None
+            if TypeUtil.is_non_empty_str(symbol):
+                response = [item for item in response if item["symbol"] == symbol]
+            if TypeUtil.is_int(exclude_order_id):
+                response = [item for item in response if item["orderId"] != exclude_order_id]
+            #
+            return response
+        except Exception as e:
+            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: Exception={ e }")
+            return None
+
     #
     #   查询订单信息
     #
@@ -571,6 +609,43 @@ class BrokerBinance(IBroker):
         U本位合约
             https://fapi.binance.com
             /fapi/v1/order
+
+        Response:
+        {
+            'orderId': 790573766547,
+            'symbol': 'BTCUSDT',
+            'status': 'FILLED',
+            'clientOrderId': 'electron_VPJo8l5fNT093WS1bFWn',
+            'price': '0.00',
+            'avgPrice': '114215.90000',
+            'origQty': '0.068',
+            'executedQty': '0.068',
+            'cumQuote': '7766.68120',
+            'timeInForce': 'GTC',
+            'type': 'MARKET',
+            'reduceOnly': True,
+            'closePosition': True,
+            'side': 'SELL',
+            'positionSide': 'LONG',
+            'stopPrice': '114200.00',
+            'workingType': 'MARK_PRICE',
+            'priceProtect': True,
+            'origType': 'STOP_MARKET',
+            'priceMatch': 'NONE',
+            'selfTradePreventionMode': 'NONE',
+            'goodTillDate': 0,
+            'time': 1760318683220,
+            'updateTime': 1760353544033
+        }
+
+        订单状态 (status):
+            NEW 新建订单
+            PARTIALLY_FILLED 部分成交
+            FILLED 全部成交
+            CANCELED 已撤销
+            REJECTED 订单被拒绝
+            EXPIRED 订单过期(根据timeInForce参数规则)
+            EXPIRED_IN_MATCH 订单被STP过期
         """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         if not TypeUtil.is_non_empty_str(symbol):
@@ -665,6 +740,7 @@ class BrokerBinance(IBroker):
             if TypeUtil.is_non_empty_str(symbol):
                 positions = [item for item in positions if item and "symbol" in item and symbol == item["symbol"]]
             if is_valid_enum_position_side(position_side):
+                #   根据用户指定的方向过滤
                 position_side = to_enum_enum_position_side(position_side)
                 positions = [
                     item
