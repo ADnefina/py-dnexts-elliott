@@ -274,5 +274,36 @@ def test_complete_trading2():
     assert locked_trading.status == EnumTradingStatus.COMPLETED
 
 
+def test_update_exchange_order_id():
+    pg_trading_service.clear_all()
+
+    elliott_wave: ElliottWave = get_empty_elliott_wave()
+    elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
+    elliott_wave.market_trend = EnumMarketTrend.UPTREND
+    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    trading_id = pg_trading_service.lock_trading(
+        payload=root_payload,
+        elliott_wave=elliott_wave,
+        error=None,
+    )
+    assert trading_id is not None
+    assert trading_id > 0
+
+    locked_trading = pg_trading_service.get_by_id(id=trading_id)
+    assert locked_trading
+    assert locked_trading.id == trading_id
+    assert locked_trading.status == EnumTradingStatus.LOCKED
+
+    exchange_order_id = "11111"
+    affected_rows = pg_trading_service.update_exchange_order_id(id=trading_id, exchange_order_id=exchange_order_id)
+    assert affected_rows
+    assert affected_rows > 0
+
+    locked_trading = pg_trading_service.get_by_id(id=trading_id)
+    assert locked_trading
+    assert locked_trading.id == trading_id
+    assert locked_trading.exchange_order_id == exchange_order_id
+
+
 if __name__ == "__main__":
     test_update_followed_subwave3()

@@ -146,7 +146,14 @@ class PgTradingService:
         self,
         id: int,
         subwave: ElliottWave,
+        predicted_subwave_no: int = None,
     ) -> Tuple[Optional[str], int]:
+        """
+        Params:
+            predicted_subwave_no    - 1,2,3,4,5, None
+        Returns:
+            err, affected_rows
+        """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         if not isinstance(subwave, ElliottWave):
             msg = f"{ method_name } :: invalid subwave={ subwave }"
@@ -160,21 +167,28 @@ class PgTradingService:
         if trading.status not in [EnumTradingStatus.LOCKED, EnumTradingStatus.FOLLOWED]:
             msg = f"{ method_name } :: unable to follow the trading, status not in [ LOCKED, FOLLOWED ], trading.status={ trading.status }"
             raise ValueError(msg)
+        if predicted_subwave_no is not None:
+            if predicted_subwave_no not in [1, 2, 3, 4, 5]:
+                msg = f"{ method_name } :: invalid predicted_subwave_no={ predicted_subwave_no }"
+                raise ValueError(msg)
 
         # 生成 SQL 与参数
         field = None
-        if trading.predicted_subwave1 is None:
-            field = "predicted_subwave1"
-        elif trading.predicted_subwave2 is None:
-            field = "predicted_subwave2"
-        elif trading.predicted_subwave3 is None:
-            field = "predicted_subwave3"
-        elif trading.predicted_subwave4 is None:
-            field = "predicted_subwave4"
-        elif trading.predicted_subwave5 is None:
-            field = "predicted_subwave5"
+        if predicted_subwave_no is not None:
+            field = f"predicted_subwave{ predicted_subwave_no }"
         else:
-            return f"{method_name} :: all subwaves have been set", -1
+            if trading.predicted_subwave1 is None:
+                field = "predicted_subwave1"
+            elif trading.predicted_subwave2 is None:
+                field = "predicted_subwave2"
+            elif trading.predicted_subwave3 is None:
+                field = "predicted_subwave3"
+            elif trading.predicted_subwave4 is None:
+                field = "predicted_subwave4"
+            elif trading.predicted_subwave5 is None:
+                field = "predicted_subwave5"
+            else:
+                return f"{method_name} :: all subwaves have been set", -1
 
         sql = f"""
             UPDATE tradings
@@ -265,6 +279,44 @@ class PgTradingService:
             """
         params = {
             "completed": EnumTradingStatus.COMPLETED.value,
+            "id": id,
+        }
+        with get_session() as session:
+            with session.begin():
+                res = session.execute(
+                    text(sql),
+                    params,
+                )
+                affected_rows = res.rowcount
+                return affected_rows
+
+        return None
+
+    def update_exchange_order_id(
+        self,
+        id: int,
+        exchange_order_id: Optional[str],
+    ) -> Optional[int]:
+        """
+        Returns:
+            affected_rows
+        """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        if not TypeUtil.is_int(id) or id <= 0:
+            msg = f"{ method_name } :: invalid id={ id }"
+            raise ValueError(msg)
+        if exchange_order_id is not None:
+            if not isinstance(exchange_order_id, str):
+                msg = f"{ method_name } :: invalid exchange_order_id={ exchange_order_id }"
+                raise ValueError(msg)
+        #
+        sql = """
+            UPDATE tradings 
+            SET exchange_order_id = :exchange_order_id 
+            WHERE id = :id
+            """
+        params = {
+            "exchange_order_id": exchange_order_id,
             "id": id,
         }
         with get_session() as session:

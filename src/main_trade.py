@@ -186,7 +186,7 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]
     return None, None
 
 
-def lock_trading_status(
+def lock_trading(
     payload: JobPayload,
     elliott_wave: ElliottWave,
 ):
@@ -439,7 +439,7 @@ def main():
     if wave_set is not None and len(wave_set) > 0:
         wave: ElliottWave
         for wave in wave_set:
-            trading_id = lock_trading_status(payload=payload, elliott_wave=wave)
+            trading_id = lock_trading(payload=payload, elliott_wave=wave)
             if TypeUtil.is_int(trading_id) and trading_id > 0:
                 #
                 while True:
@@ -451,189 +451,6 @@ def main():
 
     else:
         call_sleep()
-
-
-# @profile
-def main():
-    #
-    #   remove all images in the images folder
-    #
-    SysUtil.delete_all_files("images")
-
-    #
-    pg_price_service = PgPriceService()
-    pg_detect_cache_service = PgAnalysisResultService()
-
-    #   清理缓存
-    deleted = pg_detect_cache_service.clear_all()
-    print(f"❇️ Deleted { deleted } cache records")
-
-    #
-    #   扫描配置
-    #
-    #   todo
-    #   以后从数据库配置中读取
-    #    timeframe: "1d" # 开始扫描的timeframe
-    #    : "1h"  # 终止扫描的timeframe
-    scan_wave_type = YmlConfigUtil.load_string("scan.data_frame.wave_type", None)
-    scan_symbol = YmlConfigUtil.load_string("scan.data_frame.symbol", "BTC/USDT")
-    scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
-    scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
-    scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.one_hour))
-    scan_skip = YmlConfigUtil.load_int("scan.data_frame.skip", 15)
-
-    scan_time_start = YmlConfigUtil.load_string("scan.data_frame.time_start", None)  # 允许为空
-    scan_time_end = YmlConfigUtil.load_string("scan.data_frame.time_end", None)
-
-    #
-    #   解析配置
-    #
-    timestamp_start = 0
-    timestamp_end = 0
-    if DatetimeUtil.is_valid_iso_datetime(scan_time_start):
-        timestamp_start = DatetimeUtil.iso_to_timestamp(scan_time_start)
-
-    if DatetimeUtil.is_valid_iso_datetime(scan_time_end):
-        timestamp_end = DatetimeUtil.iso_to_timestamp(scan_time_end)
-    else:
-        timestamp_end = pg_price_service.query_latest_timestamp(
-            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe
-        )
-    if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
-        raise ValueError(f"无法启动，无效的 latest_timestamp={timestamp_end}")
-
-    #   pivot_timestamps
-    scan_pivot_timestamps = YmlConfigUtil.load_array("scan.data_frame.pivot_timestamps", None)
-
-    if not is_valid_enum_wave_type(scan_wave_type):
-        raise ValueError(f"无法启动，无效的 scan_wave_type={scan_wave_type}")
-    if scan_time_end is None:
-        raise ValueError(f"无法启动，无效的 scan_time_end={scan_time_end}")
-
-    # latest_timestamp = 1752508800000  #   4H | 2025年7月14日 16:00:00
-    # latest_timestamp = 1513526400000  #   2017年12月18日
-    # latest_timestamp = 1736467200000
-    # latest_timestamp = 1651449600000
-
-    # latest_timestamp = 1626652800000
-    # latest_timestamp = 1636329600000  #   2021-11-08
-    # latest_timestamp = 1636905600000  #   2021年11月15日 00:00:00
-    # latest_timestamp = 1643558400000  #   2022年1月31日
-    # latest_timestamp = 1737619200000  #   2025年01月20日
-    # latest_timestamp = 1738348800000  #   2025年02月01日
-
-    # timestamp_start = 1630886400000
-    # latest_timestamp = 1632096000000
-    # timeframe = EnumTimeframe.ONE_DAY
-    # timeframe_stop = EnumTimeframe.ONE_HOUR
-
-    # timeframe = EnumTimeframe.FOUR_HOURS
-    # timeframe_stop = EnumTimeframe.ONE_HOUR
-    # timestamp_start = DatetimeUtil.iso_to_timestamp("2025-09-01 12:00:00")
-    # timestamp_end = DatetimeUtil.iso_to_timestamp("2025-09-19 20:00:00")
-    # structure_type = EnumWaveType.IMPULSE  #   ⭐️
-    # structure_type = EnumWaveType.ZIGZAG_TRIPLE  #   ⭐️
-
-    structure_type = to_enum_wave_type(scan_wave_type)  #   ⭐️
-
-    #
-    payload = JobPayload(
-        symbol=scan_symbol,
-        exchange=scan_exchange,
-        timeframe=scan_timeframe,
-        timeframe_stop=scan_timeframe_stop,
-        skip=scan_skip,
-        timestamp_start=timestamp_start,
-        timestamp_end=timestamp_end,
-    )
-    if scan_pivot_timestamps is not None:
-        #   用户指定 pivot_timestamp_dict
-        scan_pivot_timestamps = DatetimeUtil.iso_to_timestamps(scan_pivot_timestamps)
-        if JobPayload.is_valid_pivot_timestamps(scan_pivot_timestamps):
-            payload = payload.derive(
-                pivot_timestamp_dict={
-                    scan_timeframe: scan_pivot_timestamps,
-                }
-            )
-
-    structure_cls_name = StructureUtil.type_to_class_name(structure_type)
-    structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
-    structure_instance = structure_cls.remote(job_payload=payload)
-
-    #
-    win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=structure_type, timeframe=payload.timeframe)
-    if 0 == win_size_min:
-        raise ValueError(f"invalid timeframe[{scan_timeframe}]")
-
-    #
-    unique_set = set()  #   这个 set 主要是用于除重
-    while True:
-        #
-        LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
-        LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
-
-        dataframe_count = pg_price_service.query_dataframe_count(
-            symbol=scan_symbol,
-            exchange=scan_exchange,
-            timeframe=scan_timeframe,
-            timestamp_start=payload.timestamp_start,
-            timestamp_end=payload.timestamp_end,
-        )
-        if dataframe_count < win_size_max:
-            LogUtil.info(
-                f"💡💡💡 dataframe_count={dataframe_count} is less than win_size_max={win_size_max}, so the constraint on timestamp_start is discarded."
-            )
-            payload.timestamp_start = 0
-
-        #
-        #   verified_waves =
-        #   [
-        #       [MonoWaveUp, MonoWaveDown, MonoWaveUp, MonoWaveDown, MonoWaveUp],
-        #       ...
-        #   ]
-        #
-        err, verified_wave_set = ray.get(structure_instance.detect.remote())
-        if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
-            LogUtil.success("✅ 发现目标")
-            wave: ElliottWave
-            for wave in verified_wave_set:
-                if not wave:
-                    continue
-
-                if wave in unique_set:
-                    LogUtil.warning("🐱 已经存在的波浪，不重复绘制")
-                    continue
-                unique_set.add(wave)
-                #
-                chart_title = (
-                    f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
-                    f"cat: { to_enum_wave_category( wave.wave_category ).value } / "
-                    f"type: { to_enum_wave_type( wave.wave_type ).value } / "
-                    f"tf: { to_enum_timeframe( wave.timeframe ).value } / "
-                    f"res: { to_wave_result( wave.wave_result ).value } / "
-                    f"opt: { wave.wave_option }"
-                )
-                PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
-        else:
-            LogUtil.warning(f"⚠️ dectect error: {err}")
-
-        #   手动垃圾处理
-        # gc.collect()
-
-        #
-        count = pg_price_service.query_previous_count(
-            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
-        )
-        if count is None or count < win_size_min:
-            LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
-            break
-
-        #
-        timestamp_end = pg_price_service.query_previous_timestamp(
-            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
-        )
-
-        LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
 
 
 #
