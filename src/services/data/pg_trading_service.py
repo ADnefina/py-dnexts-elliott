@@ -295,53 +295,6 @@ class PgTradingService:
 
         return None
 
-    def update_exchange_order_id(
-        self,
-        id: int,
-        id_type: Literal["main", "take_profit", "stop_loss"],  #   main, take_profit, stop_loss
-        order_id: Optional[str],
-    ) -> Optional[int]:
-        """
-        exchange_main_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
-        exchange_take_profit_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
-        exchange_stop_loss_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
-
-        Returns:
-            affected_rows
-        """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(id) or id <= 0:
-            msg = f"{ method_name } :: invalid id={ id }"
-            raise ValueError(msg)
-        if id_type not in ["main", "take_profit", "stop_loss"]:
-            msg = f"{ method_name } :: invalid id_type={ id_type }"
-            raise ValueError(msg)
-        if order_id is not None:
-            if not isinstance(order_id, str):
-                msg = f"{ method_name } :: invalid exchange_open_order_id={ order_id }"
-                raise ValueError(msg)
-        #
-        field_name = f"exchange_{ id_type }_order_id"
-        sql = f"""
-            UPDATE tradings 
-            SET { field_name } = :order_id_value
-            WHERE id = :id
-            """
-        params = {
-            "order_id_value": order_id,
-            "id": id,
-        }
-        with get_session() as session:
-            with session.begin():
-                res = session.execute(
-                    text(sql),
-                    params,
-                )
-                affected_rows = res.rowcount
-                return affected_rows
-
-        return None
-
     def get_status_by_id(self, id: int) -> Optional[EnumTradingStatus]:
         trading: Tradings = self.get_by_id(id=id)
         if trading:

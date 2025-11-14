@@ -164,7 +164,12 @@ class ElliottWave(DerivableDataclass):
             #   所以浪5的结构运行总量的极值是：浪3的结构运行总量
             if self.subwave_count < 5:
                 return None
-            return self.subwaves[2].gross_percentage_movement
+            if EnumMarketTrend.UPTREND == self.market_trend:
+                return self.subwaves[2].gross_percentage_movement + self.subwaves[4].gross_price_movement_low
+            elif EnumMarketTrend.DOWNTREND == self.market_trend:
+                return max(0, self.subwaves[4].gross_price_movement_high - self.subwaves[2].gross_percentage_movement)
+
+            return None
 
         elif EnumWaveType.DIAGONAL_ENDING == self.wave_type:
             #   终结楔形

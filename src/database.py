@@ -36,6 +36,7 @@ def get_session():
             )
 
             from entities.analysis_results import AnalysisResults  # noqa: F401
+            from entities.trading_orders import TradingOrders  # noqa: F401
 
             print("database tables:")
             tables = mapper_registry.metadata.tables.keys()
