@@ -1,3 +1,4 @@
+import time
 import pytest
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_timeframe import EnumTimeframe
@@ -333,15 +334,39 @@ def test_update_exchange_order_id():
     assert locked_trading.id == trading_id
     assert locked_trading.status == EnumTradingStatus.LOCKED
 
-    exchange_open_order_id = "11111"
-    affected_rows = pg_trading_service.update_exchange_order_id(id=trading_id, exchange_open_order_id=exchange_open_order_id)
+    exchange_main_order_id = str(int(time.time()))
+    affected_rows = pg_trading_service.update_exchange_order_id(
+        id=trading_id,
+        id_type="main",
+        order_id=exchange_main_order_id,
+    )
+    assert affected_rows
+    assert affected_rows > 0
+
+    exchange_take_profit_order_id = str(int(time.time()) + 1)
+    affected_rows = pg_trading_service.update_exchange_order_id(
+        id=trading_id,
+        id_type="take_profit",
+        order_id=exchange_take_profit_order_id,
+    )
+    assert affected_rows
+    assert affected_rows > 0
+
+    exchange_stop_loss_order_id = str(int(time.time()) + 2)
+    affected_rows = pg_trading_service.update_exchange_order_id(
+        id=trading_id,
+        id_type="stop_loss",
+        order_id=exchange_stop_loss_order_id,
+    )
     assert affected_rows
     assert affected_rows > 0
 
     locked_trading = pg_trading_service.get_by_id(id=trading_id)
     assert locked_trading
     assert locked_trading.id == trading_id
-    assert locked_trading.exchange_open_order_id == exchange_open_order_id
+    assert locked_trading.exchange_main_order_id == exchange_main_order_id
+    assert locked_trading.exchange_take_profit_order_id == exchange_take_profit_order_id
+    assert locked_trading.exchange_stop_loss_order_id == exchange_stop_loss_order_id
 
 
 if __name__ == "__main__":

@@ -58,7 +58,9 @@ class Tradings:
 
     #   开仓的 order id
     #   币安交易所是 int，为了普适数据库用 str 类型
-    exchange_open_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
+    exchange_main_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
+    exchange_take_profit_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
+    exchange_stop_loss_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
 
     #
     predicted_subwave1: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)

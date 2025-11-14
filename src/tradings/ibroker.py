@@ -14,6 +14,12 @@ class IBroker(ABC):
     """
 
     @abstractmethod
+    def get_server_timestamp(self) -> Optional[int]:
+        """
+        返回交易所服务器时间，13位 int 值，毫秒（milliseconds）
+        """
+
+    @abstractmethod
     def get_exchange_name(self) -> Optional[str]:
         """返回交易所名称（如 binance、okx）"""
 
@@ -30,7 +36,7 @@ class IBroker(ABC):
         """最新行情价格等信息"""
 
     @abstractmethod
-    def calculate_position(
+    def calculate_position_sizing(
         self,
         asset: str,  # "USDT",
         symbol: str,  # "BTCUSDT",

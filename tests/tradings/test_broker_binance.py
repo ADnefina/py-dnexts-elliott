@@ -4,6 +4,14 @@ from enums.tradings.enum_position_side import EnumPositionSide
 from tradings.brokers.broker_binance import BrokerBinance
 
 
+def test_get_server_timestamp():
+    broker_binance = BrokerBinance()
+    timestamp = broker_binance.get_server_timestamp()
+    assert timestamp
+    assert timestamp > 0
+    assert 1e12 < timestamp < 2e12
+
+
 def test_query_exchange_info():
     broker_binance = BrokerBinance()
     info = broker_binance.query_exchange_info()
@@ -12,16 +20,19 @@ def test_query_exchange_info():
 
 def test_get_balance():
     broker_binance = BrokerBinance()
-    info = broker_binance.get_balance()
-    print(info)
+    binance = broker_binance.get_balance()
+    assert binance is not None
+    assert binance >= 0
 
 
 def test_calculate_position():
     broker_binance = BrokerBinance()
-    info = broker_binance.calculate_position(
+    info = broker_binance.calculate_position_sizing(
         asset="USDT",
         symbol="BTCUSDT",
         leverage=5,
+        order_type=EnumOrderType.MARKET,
+        price=0,
         stop_loss_price=9000,
         risk_tolerance=0.01,
     )
@@ -66,7 +77,7 @@ def test_get_open_orders_stop_market():
         print(order_info)
 
 
-def test_get_order():
+def test_get_order_reduce_only():
     broker_binance = BrokerBinance()
     symbol = "BTCUSDT"
 
@@ -74,7 +85,8 @@ def test_get_order():
     order_info = broker_binance.get_order(symbol=symbol, order_id=orderId)
     assert order_info
     assert order_info["orderId"] == orderId
-    assert order_info["orderId"] == symbol
+    assert order_info["symbol"] == symbol
+    assert order_info["reduceOnly"] == True  #   平仓订单
     print(order_info)
 
 
@@ -88,9 +100,12 @@ def test_get_all_orders1():
         order_id=order_id,  #   获取此订单后的所有订单
         exclude_order_id=order_id,
     )
-    assert btcusdt_order_list
-    assert btcusdt_order_list["orderId"] == symbol
-    print(btcusdt_order_list)
+    assert isinstance(btcusdt_order_list, list)
+    assert len(btcusdt_order_list) > 0
+    order = btcusdt_order_list[0]
+    assert order["orderId"] == 790573766547
+    assert order["symbol"] == symbol
+    assert order["reduceOnly"] == True
 
 
 def test_get_positions():
@@ -140,14 +155,50 @@ def test_place_strategy_order_limit():
     res = broker_binance.place_otoco_order_by_risk_tolerance(
         asset="USDT",
         symbol="BTCUSDT",
-        leverage=10,
+        leverage=5,
         order_side=EnumOrderSide.BUY,
         order_type=EnumOrderType.LIMIT,
-        price=120000,
+        price=60000,
         take_profit_price=150000.00,
-        stop_loss_price=110000,
-        risk_tolerance=0.01,
+        stop_loss_price=50000,
+        risk_tolerance=0.1,
     )
+    # {
+    # 'main': {
+    #   'symbol': 'BTCUSDT',
+    #   'side': 'BUY',
+    #   'type': 'LIMIT',
+    #   'quantity': '0.002',
+    #   'positionSide': 'LONG',
+    #   'price': '60000',
+    #   'timeInForce': 'GTC',
+    #   'timestamp': 1763113482933,
+    #   'signature': 'da18b18902b09ddbe57b65634d919446b69387a0901a527370b43ca326ab205e',
+    #   'order_id': 821587538890
+    # },
+    # 'take_profit': {
+    #   'symbol': 'BTCUSDT',
+    #   'side': 'SELL',
+    #   'type': 'TAKE_PROFIT_MARKET',
+    #   'stopPrice': '150000.0',
+    #   'closePosition': True,
+    #   'positionSide': 'LONG',
+    #   'timestamp': 1763113491457,
+    #   'signature': 'c103251769c72e5eb20e177c896e012aa9b559634b70cd8c2793c2e54df79298',
+    #   'order_id': 821587631787
+    # },
+    # 'stop_loss': {
+    #   'symbol': 'BTCUSDT',
+    #   'side': 'SELL',
+    #   'type': 'STOP_MARKET',
+    #   'stopPrice': '50000',
+    #   'closePosition': True,
+    #   'positionSide': 'LONG',
+    #   'timestamp': 1763113493871,
+    #   'signature': '47cd2e626ef6e8a7e17ff2c5bba359a00160ce4556388687e9bc9175218b229e',
+    #   'order_id': 821587665851
+    # }
+    # }
     print(res)
 
 
@@ -160,7 +211,7 @@ def test_place_strategy_order_market():
         order_side=EnumOrderSide.BUY,
         order_type=EnumOrderType.MARKET,
         price=0,
-        take_profit_price=150000.00,
+        take_profit_price=150000.00,  #   止盈
         stop_loss_price=110000,
         risk_tolerance=0.01,
     )

@@ -259,7 +259,12 @@ class PgPriceService:
     #   获取最新的 timestamp
     #
     # @profile
-    def query_latest_timestamp(self, symbol: str, exchange: str, timeframe: str) -> Optional[int]:
+    def query_latest_timestamp(
+        self,
+        symbol: str,
+        exchange: str,
+        timeframe: str,
+    ) -> Optional[int]:
         if not _.is_string(symbol) or _.is_empty(symbol):
             raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid symbol: {symbol}")
 

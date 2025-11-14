@@ -1,5 +1,5 @@
 # db_queue.py
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Literal, Optional, Tuple
 
 from sqlalchemy import select, text
 
@@ -298,9 +298,14 @@ class PgTradingService:
     def update_exchange_order_id(
         self,
         id: int,
-        exchange_open_order_id: Optional[str],
+        id_type: Literal["main", "take_profit", "stop_loss"],  #   main, take_profit, stop_loss
+        order_id: Optional[str],
     ) -> Optional[int]:
         """
+        exchange_main_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
+        exchange_take_profit_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
+        exchange_stop_loss_order_id: Mapped[str] = mapped_column(String(64), nullable=True, default=None)
+
         Returns:
             affected_rows
         """
@@ -308,18 +313,22 @@ class PgTradingService:
         if not TypeUtil.is_int(id) or id <= 0:
             msg = f"{ method_name } :: invalid id={ id }"
             raise ValueError(msg)
-        if exchange_open_order_id is not None:
-            if not isinstance(exchange_open_order_id, str):
-                msg = f"{ method_name } :: invalid exchange_open_order_id={ exchange_open_order_id }"
+        if id_type not in ["main", "take_profit", "stop_loss"]:
+            msg = f"{ method_name } :: invalid id_type={ id_type }"
+            raise ValueError(msg)
+        if order_id is not None:
+            if not isinstance(order_id, str):
+                msg = f"{ method_name } :: invalid exchange_open_order_id={ order_id }"
                 raise ValueError(msg)
         #
-        sql = """
+        field_name = f"exchange_{ id_type }_order_id"
+        sql = f"""
             UPDATE tradings 
-            SET exchange_open_order_id = :exchange_open_order_id 
+            SET { field_name } = :order_id_value
             WHERE id = :id
             """
         params = {
-            "exchange_open_order_id": exchange_open_order_id,
+            "order_id_value": order_id,
             "id": id,
         }
         with get_session() as session:

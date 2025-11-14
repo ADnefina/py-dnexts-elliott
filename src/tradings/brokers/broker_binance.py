@@ -6,11 +6,12 @@ from enums.tradings.enum_order_type import EnumOrderType, is_valid_enum_order_ty
 from enums.tradings.enum_position_side import EnumPositionSide, is_valid_enum_position_side, to_enum_enum_position_side
 from enums.tradings.enum_time_in_force import EnumTimeInForce
 from models.tradings.position_sizing_result import PositionSizingResult
-from models.tradings.precision_info import PrecisionInfo
+from models.tradings.symbol_info import SymbolInfo
 from tradings.ibroker import IBroker
 
 from binance.um_futures import UMFutures
 
+from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
 from utils.type_util import TypeUtil
 from utils.yml_config_util import YmlConfigUtil
@@ -43,6 +44,34 @@ class BrokerBinance(IBroker):
         # 创建客户端
         self.client = UMFutures(key=api_key, secret=api_secret, base_url=base_url)
 
+    @staticmethod
+    def to_exchange_symbol(symbol: str) -> Optional[str]:
+        if not TypeUtil.is_non_empty_str(symbol):
+            return None
+        return symbol.replace("/", "").upper()
+
+    def get_server_timestamp(self) -> Optional[int]:
+        """
+        返回交易所服务器时间，13位 int 值，毫秒（milliseconds）
+        """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        try:
+            response = self.client.send_request(
+                "GET",
+                "/fapi/v1/time",
+                None,
+            )
+            if response and "serverTime" in response:
+                ts = int(response["serverTime"])
+                if 1e12 < ts < 2e12:  # 毫秒
+                    return ts
+                elif 1e9 < ts < 2e9:  # 秒
+                    return ts * 1000
+        except Exception as e:
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
+
     def get_exchange_name(self) -> Optional[str]:
         """返回交易所名称（如 binance、okx）"""
         return "binance"
@@ -50,37 +79,75 @@ class BrokerBinance(IBroker):
     #
     #   获取交易所信息
     #
-    def query_exchange_info(self) -> Any:
-        params = {}
-        response = self.client.send_request(
-            "GET",
-            "/fapi/v1/exchangeInfo",
-            None,
-        )
-        return response
+    def query_exchange_info(self) -> Optional[Any]:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        try:
+            response = self.client.send_request(
+                "GET",
+                "/fapi/v1/exchangeInfo",
+                None,
+            )
+            return response
+        except Exception as e:
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   查询精度信息
     #
-    def query_precision_info(self, symbol: str) -> Optional[PrecisionInfo]:
+    def query_symbol_info(self, symbol: str) -> Optional[SymbolInfo]:
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         if not TypeUtil.is_non_empty_str(symbol):
             raise ValueError(f"{ method_name } :: invalid symbol={ symbol }")
+
         try:
             precision_info = None
             info = self.query_exchange_info()
-            if info and "symbols" in info:
-                symbol_info = next(item for item in info["symbols"] if item["symbol"] == symbol)
-                if symbol_info and "pricePrecision" in symbol_info and "quantityPrecision" in symbol_info:
-                    price_precision = int(symbol_info["pricePrecision"])
-                    quantity_precision = int(symbol_info["quantityPrecision"])
-                    precision_info = PrecisionInfo(
+            if info is None or "symbols" not in info:
+                return None
+            #
+            symbol_info = next(item for item in info["symbols"] if item["symbol"] == symbol)
+            if (
+                symbol_info is None
+                or "pricePrecision" not in symbol_info
+                or "quantityPrecision" not in symbol_info
+                or "filters" not in symbol_info
+            ):
+                return None
+
+            price_precision = int(symbol_info["pricePrecision"])
+            quantity_precision = int(symbol_info["quantityPrecision"])
+            if not isinstance(symbol_info["filters"], list):
+                return None
+
+            for filter in symbol_info["filters"]:
+                filter_type = filter.get("filterType", None)
+                max_qty = filter.get("maxQty", None)
+                min_qty = filter.get("minQty", None)
+                step_size = filter.get("stepSize", None)
+                if (
+                    "LOT_SIZE" == filter_type
+                    and TypeUtil.is_non_empty_str(max_qty)
+                    and TypeUtil.is_non_empty_str(min_qty)
+                    and TypeUtil.is_non_empty_str(step_size)
+                ):
+                    max_qty = float(max_qty)
+                    min_qty = float(min_qty)
+                    step_size = float(step_size)
+                    return SymbolInfo(
                         price_precision=price_precision,
                         quantity_precision=quantity_precision,
+                        lot_size_max_qty=max_qty,  #   最大可下单数量
+                        lot_size_min_qty=min_qty,  # 最小可下单数量
+                        lot_size_step_size=step_size,  #   数量增减步长（必须是 stepSize 的整数倍）
                     )
-            return precision_info
-        except Exception:
+            #
             return None
+        except Exception as e:
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   查询账户可用于下单的余额
@@ -96,8 +163,9 @@ class BrokerBinance(IBroker):
         币本位合约 CMFutures
             /dapi/v1/balance
         """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         if not TypeUtil.is_non_empty_str(asset):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid asset={ asset }")
+            raise ValueError(f"{ method_name } :: invalid asset={ asset }")
         #
         try:
             params = {}
@@ -116,15 +184,17 @@ class BrokerBinance(IBroker):
                 if usdt_info:
                     return float(usdt_info["availableBalance"])
         except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: Exception={ e }")
-            return None
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   最新行情价格等信息
     #
     def get_price(self, symbol: str = "BTCUSDT") -> Optional[float]:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         if not TypeUtil.is_non_empty_str(symbol):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid symbol={ symbol }")
+            raise ValueError(f"{ method_name } :: invalid symbol={ symbol }")
 
         try:
             """
@@ -132,13 +202,15 @@ class BrokerBinance(IBroker):
             """
             price_object = self.client.ticker_price(symbol="BTCUSDT")
             return float(price_object["price"])
-        except Exception:
-            return None
+        except Exception as e:
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   计算币安合约可开仓量和保证金
     #
-    def calculate_position(
+    def calculate_position_sizing(
         self,
         asset: str,  # "USDT",
         symbol: str,  # "BTCUSDT",
@@ -147,7 +219,7 @@ class BrokerBinance(IBroker):
         price: float,  #   指定价格
         stop_loss_price: float,
         risk_tolerance: float = 0.01,
-    ) -> PositionSizingResult:
+    ) -> Optional[PositionSizingResult]:
         """
         Params:
             stop_loss_price - 止损价格 (USDT/BTC)
@@ -183,29 +255,34 @@ class BrokerBinance(IBroker):
         if not TypeUtil.is_number(price) or price <= 0:
             raise ValueError(f"{ method_name } :: failed to get ticker price")
 
-        # 可承受亏损
-        risk_amount = account_balance * risk_tolerance
+        try:
+            # 可承受亏损
+            risk_amount = account_balance * risk_tolerance
 
-        # 止损点差
-        price_diff = abs(price - stop_loss_price)
+            # 止损点差
+            price_diff = abs(price - stop_loss_price)
 
-        # 最大可开仓量（BTC）
-        max_quantity = risk_amount / price_diff
+            # 最大可开仓量（BTC）
+            max_quantity = risk_amount / price_diff
 
-        # 仓位价值
-        position_value = max_quantity * price
+            # 仓位价值
+            position_value = max_quantity * price
 
-        # 保证金
-        required_margin = position_value / leverage
+            # 保证金
+            required_margin = position_value / leverage
 
+            #
+            return PositionSizingResult(
+                max_quantity=round(max_quantity, 6),  #   最大可开仓量（BTC）
+                required_margin=round(required_margin, 2),  # 保证金 / 最大可开仓量（USDT）
+                risk_amount=round(risk_amount, 2),  # 可承受亏损
+                price_diff=price_diff,  # 止损点差 (USDT)
+                position_value=round(position_value, 2),  # 仓位价值
+            )
+        except Exception as e:
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
         #
-        return PositionSizingResult(
-            max_quantity=round(max_quantity, 6),  #   最大可开仓量（BTC）
-            required_margin=round(required_margin, 2),  # 保证金 / 最大可开仓量（USDT）
-            risk_amount=round(risk_amount, 2),  # 可承受亏损
-            price_diff=price_diff,  # 止损点差 (USDT)
-            position_value=round(position_value, 2),  # 仓位价值
-        )
+        return None
 
     #
     #   策略单（strategy order），用于一次性挂出带止盈止损的组合订单（即 OCO 或 “双保险” 订单）
@@ -268,15 +345,19 @@ class BrokerBinance(IBroker):
         if pending_below_price >= price:
             raise ValueError(f"{ method_name } :: invalid pending_below_price={ pending_below_price }, price={ price }")
 
-        precision_info = self.query_precision_info(symbol=symbol)
-        if not precision_info:
+        symbol_info = self.query_symbol_info(symbol=symbol)
+        if not symbol_info:
             raise ValueError(f"{ method_name } :: failed to query precision_info")
+        if quantity <= symbol_info.lot_size_min_qty:
+            raise ValueError(
+                f"{ method_name } :: quantity < lot_size_min_qty, quantity={ quantity },lot_size_min_qty={ symbol_info.lot_size_min_qty }"
+            )
 
         # 修正精度
-        price = round(price, precision_info.price_precision)
-        quantity = round(quantity, precision_info.quantity_precision)
-        take_profit_price = round(take_profit_price, precision_info.price_precision)
-        stop_loss_price = round(stop_loss_price, precision_info.price_precision)
+        price = round(price, symbol_info.price_precision)
+        quantity = round(quantity, symbol_info.quantity_precision)
+        take_profit_price = round(take_profit_price, symbol_info.price_precision)
+        stop_loss_price = round(stop_loss_price, symbol_info.price_precision)
 
         #
         #   取消所有止盈止损挂单
@@ -289,7 +370,8 @@ class BrokerBinance(IBroker):
 
         #
         order_type = to_enum_order_type(order_type)
-        main_order = {
+        order_map = {}
+        order_map["main"] = {
             #   主单
             "symbol": symbol,
             "side": order_side.value,
@@ -298,49 +380,52 @@ class BrokerBinance(IBroker):
             "positionSide": "LONG" if order_side.is_buy() else "SHORT",  # 必填，双向模式
         }
         if order_type in [EnumOrderType.LIMIT, EnumOrderType.LIMIT_MAKER]:
-            main_order["price"] = str(price)
+            order_map["main"]["price"] = str(price)
         if order_type in [
             EnumOrderType.LIMIT,
             EnumOrderType.LIMIT_MAKER,
             EnumOrderType.STOP_LOSS_LIMIT,
             EnumOrderType.TAKE_PROFIT_LIMIT,
         ]:
-            main_order["timeInForce"] = EnumTimeInForce.GTC.value
+            order_map["main"]["timeInForce"] = EnumTimeInForce.GTC.value
         #
-        orders = [
-            main_order,
-            {
-                #   止盈单
-                "symbol": symbol,
-                "side": order_side.opposite().value,
-                "type": EnumOrderType.TAKE_PROFIT_MARKET.value,
-                "stopPrice": str(take_profit_price),
-                "closePosition": True,
-                "positionSide": "LONG" if order_side.is_buy() else "SHORT",  # 止盈 / 止损的 positionSide 必须 与主单一致
-            },
-            {
-                #   止损单
-                "symbol": symbol,
-                "side": order_side.opposite().value,
-                "type": EnumOrderType.STOP_MARKET.value,
-                "stopPrice": str(stop_loss_price),
-                "closePosition": True,
-                "positionSide": "LONG" if order_side.is_buy() else "SHORT",  # 止盈 / 止损的 positionSide 必须 与主单一致
-            },
-        ]
-        if test_only:
-            return orders
+        order_map["take_profit"] = {
+            #   止盈单
+            "symbol": symbol,
+            "side": order_side.opposite().value,
+            "type": EnumOrderType.TAKE_PROFIT_MARKET.value,
+            "stopPrice": str(take_profit_price),
+            "closePosition": True,
+            "positionSide": "LONG" if order_side.is_buy() else "SHORT",  # 止盈 / 止损的 positionSide 必须 与主单一致
+        }
+        order_map["stop_loss"] = {
+            #   止损单
+            "symbol": symbol,
+            "side": order_side.opposite().value,
+            "type": EnumOrderType.STOP_MARKET.value,
+            "stopPrice": str(stop_loss_price),
+            "closePosition": True,
+            "positionSide": "LONG" if order_side.is_buy() else "SHORT",  # 止盈 / 止损的 positionSide 必须 与主单一致
+        }
 
-        order_ids = []
-        for order in orders:
-            order_id = self._create_order(payload=order)
-            order_ids.append(order_id)
-        if any(x is None for x in order_ids):
+        if test_only:
+            return order_map
+
+        for order_name, order_value in order_map.items():
+            #   创建订单
+            order_id = self._create_order(payload=order_value)
+            order_map[order_name]["order_id"] = order_id
+
+        #   失败的订单数量
+        failed_count = sum(1 for order in order_map.values() if order.get("order_id") is None)
+        #   成功的订单号
+        created_order_ids = [order["order_id"] for order in order_map.values() if order.get("order_id") is not None]
+        if failed_count > 0:
             #   有一个订单创建失败，撤销所有已创建的订单
-            self.cancel_orders(symbol=symbol, order_ids=[x is not None for x in order_ids])
+            self.cancel_orders(symbol=symbol, order_ids=created_order_ids)
             return None
         #
-        return order_ids
+        return order_map
 
     #
     #   基于风险管理的策略下单
@@ -357,8 +442,8 @@ class BrokerBinance(IBroker):
         stop_loss_price: float,
         risk_tolerance: float = 0.01,
         test_only: bool = False,
-    ):
-        position_result: PositionSizingResult = self.calculate_position(
+    ) -> Optional[PositionSizingResult]:
+        position_result: PositionSizingResult = self.calculate_position_sizing(
             asset=asset,
             symbol=symbol,
             leverage=leverage,
@@ -367,16 +452,19 @@ class BrokerBinance(IBroker):
             stop_loss_price=stop_loss_price,
             risk_tolerance=risk_tolerance,
         )
-        return self.place_otoco_order(
-            symbol=symbol,
-            order_side=order_side,
-            order_type=order_type,
-            price=price,
-            quantity=position_result.max_quantity,
-            take_profit_price=take_profit_price,
-            stop_loss_price=stop_loss_price,
-            test_only=test_only,
-        )
+        if position_result:
+            return self.place_otoco_order(
+                symbol=symbol,
+                order_side=order_side,
+                order_type=order_type,
+                price=price,
+                quantity=position_result.max_quantity,
+                take_profit_price=take_profit_price,
+                stop_loss_price=stop_loss_price,
+                test_only=test_only,
+            )
+
+        return None
 
     #
     #   取消所有未执行的订单
@@ -386,7 +474,7 @@ class BrokerBinance(IBroker):
         symbol: str,
         order_type: Optional[EnumOrderType] = None,
         order_ids: List[int] = None,
-    ) -> bool:
+    ) -> Optional[bool]:
         """
         Params:
             symbol    -
@@ -418,26 +506,31 @@ class BrokerBinance(IBroker):
         if 0 == len(order_ids):
             return True
 
-        #   批量取消订单
-        params = {
-            "symbol": symbol,
-            "orderIdList": json.dumps(order_ids),
-        }
-        response = self.send_signed_request(
-            "DELETE",
-            "/fapi/v1/batchOrders",
-            params,
-        )
-        canceled = False
-        if isinstance(response, list):
-            if len(response) > 0:
-                canceled = all(
-                    "orderId" in item and TypeUtil.is_int(item["orderId"]) and item["orderId"] > 0 for item in response
-                )
-            else:
-                canceled = True
+        try:
+            #   批量取消订单
+            params = {
+                "symbol": symbol,
+                "orderIdList": json.dumps(order_ids),
+            }
+            response = self.send_signed_request(
+                "DELETE",
+                "/fapi/v1/batchOrders",
+                params,
+            )
+            canceled = False
+            if isinstance(response, list):
+                if len(response) > 0:
+                    canceled = all(
+                        "orderId" in item and TypeUtil.is_int(item["orderId"]) and item["orderId"] > 0 for item in response
+                    )
+                else:
+                    canceled = True
+            #
+            return canceled
+        except Exception as e:
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
         #
-        return canceled
+        return None
 
         #         #   取消指定的订单
         #         #
@@ -468,7 +561,7 @@ class BrokerBinance(IBroker):
     #
     #   撤销订单
     #
-    def cancel_order(self, symbol: str, order_id: int) -> bool:
+    def cancel_order(self, symbol: str, order_id: int) -> Optional[bool]:
         """
         https://developers.binance.com/docs/zh-CN/derivatives/usds-margined-futures/trade/rest-api/Cancel-Order
 
@@ -481,16 +574,21 @@ class BrokerBinance(IBroker):
         if not TypeUtil.is_int(order_id) or order_id <= 0:
             raise ValueError(f"{ method_name } :: invalid order_id={ order_id }")
 
-        params = {
-            "symbol": symbol,
-            "orderId": order_id,
-        }
-        response = self.send_signed_request(
-            "DELETE",
-            "/fapi/v1/order",
-            params,
-        )
-        return "orderId" in response and TypeUtil.is_int(response["orderId"]) and response["orderId"] > 0
+        try:
+            params = {
+                "symbol": symbol,
+                "orderId": order_id,
+            }
+            response = self.send_signed_request(
+                "DELETE",
+                "/fapi/v1/order",
+                params,
+            )
+            return "orderId" in response and TypeUtil.is_int(response["orderId"]) and response["orderId"] > 0
+        except Exception as e:
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   查询仅当前挂单，不包含已取消、已成交
@@ -499,7 +597,7 @@ class BrokerBinance(IBroker):
         self,
         symbol: Optional[str] = None,
         order_type: Optional[EnumOrderType] = None,
-    ) -> List[Any]:
+    ) -> Optional[List[Any]]:
         """
         查看当前全部挂单
         https://developers.binance.com/docs/zh-CN/derivatives/usds-margined-futures/trade/rest-api/Current-All-Open-Orders
@@ -542,6 +640,7 @@ class BrokerBinance(IBroker):
                 ...
             ]
         """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         try:
             response = self.send_signed_request(
                 "GET",
@@ -559,15 +658,16 @@ class BrokerBinance(IBroker):
             #
             return response
         except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: Exception={ e }")
-            return None
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     def get_all_orders(
         self,
         symbol: Optional[str],
         order_id: Optional[int] = None,
         exclude_order_id: Optional[int] = None,
-    ):
+    ) -> Optional[List[Any]]:
         """
         查询所有订单(包括历史订单) (USER_DATA)
         https://developers.binance.com/docs/zh-CN/derivatives/usds-margined-futures/trade/rest-api/All-Orders
@@ -576,6 +676,7 @@ class BrokerBinance(IBroker):
             order_id
                 只返回此orderID及之后的订单，缺省返回最近的订单
         """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         try:
             params = {}
             if TypeUtil.is_int(order_id):
@@ -596,8 +697,9 @@ class BrokerBinance(IBroker):
             #
             return response
         except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: Exception={ e }")
-            return None
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   查询订单信息
@@ -665,8 +767,9 @@ class BrokerBinance(IBroker):
             )
             return response
         except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: Exception={ e }")
-            return None
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   查询持仓（合约市场）
@@ -749,8 +852,9 @@ class BrokerBinance(IBroker):
                 ]
             return positions
         except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: Exception={ e }")
-            return None
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   设置仓位止损
@@ -863,8 +967,9 @@ class BrokerBinance(IBroker):
             """
             return response
         except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: exception={ e }")
-            return None
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   设置仓位止盈
@@ -975,8 +1080,9 @@ class BrokerBinance(IBroker):
             """
             return response
         except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: exception={ e }")
-            return None
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
 
     #
     #   校正服务器与本地时间后，发送带有签名的请求
@@ -996,7 +1102,7 @@ class BrokerBinance(IBroker):
         return self.client.send_request(http_method, url_path, payload, special)
 
     def get_synced_timestamp(self) -> Optional[int]:
-        server_time = self.get_server_time()
+        server_time = self.get_server_timestamp()
         if not TypeUtil.is_int(server_time):
             return None
         #
@@ -1004,18 +1110,8 @@ class BrokerBinance(IBroker):
         offset = server_time - local_time
         return int(time.time() * 1000) + offset
 
-    def get_server_time(self) -> Optional[int]:
-        try:
-            response = self.client.send_request("GET", "/fapi/v1/time")
-            server_time = None
-            if response and "serverTime" in response:
-                server_time = int(response["serverTime"])
-            return server_time
-        except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: exception={ e }")
-            return None
-
     def _create_order(self, payload: Any) -> Optional[int]:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         try:
             order_id = None
             response = self.send_signed_request(
@@ -1028,5 +1124,6 @@ class BrokerBinance(IBroker):
             #   787563326277
             return order_id
         except Exception as e:
-            print(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: exception={ e }")
-            return None
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None

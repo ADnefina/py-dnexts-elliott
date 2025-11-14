@@ -1,3 +1,5 @@
+from typing import Optional
+from models.tradings.trading_pair import TradingPair
 from utils.type_util import TypeUtil
 
 
@@ -9,3 +11,26 @@ class BrokerUtil:
     @staticmethod
     def is_valid_leverage(leverage: int):
         return TypeUtil.is_int(leverage) and leverage >= 1
+
+    @staticmethod
+    def get_quote_asset_from_pair(pair_str: str) -> Optional[str]:
+        if not TypeUtil.is_non_empty_str(pair_str):
+            return None
+        trading_pair: TradingPair = BrokerUtil.parse_trading_pair(pair_str=pair_str)
+        if trading_pair:
+            return trading_pair.quote_asset
+        return None
+
+    @staticmethod
+    def parse_trading_pair(pair_str: str) -> Optional[TradingPair]:
+        if not TypeUtil.is_non_empty_str(pair_str):
+            return None
+
+        base_asset, quote_asset = pair_str.split("/")
+        symbol = base_asset + quote_asset
+
+        return TradingPair(
+            base_asset=base_asset.upper(),
+            quote_asset=quote_asset.upper(),
+            symbol=symbol.upper(),
+        )
