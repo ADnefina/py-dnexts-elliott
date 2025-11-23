@@ -113,13 +113,8 @@ class TradeDataDiagonalEndingGenerator:
     @staticmethod
     def load_wave_df_from_db():
 
-        # scan_symbol = YmlConfigUtil.load_string("scan.data_frame.symbol", "")
-        # scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
-        # timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.ONE_WEEK))
-        # timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.ONE_HOUR))
-
         job_payload = JobPayload(
-            symbol="BTC/USDT",
+            pair="BTC/USDT",
             exchange="binance",
             timeframe=EnumTimeframe.one_day,
             timeframe_stop=EnumTimeframe.four_hours,
@@ -129,7 +124,7 @@ class TradeDataDiagonalEndingGenerator:
         )
         price_service = PgPriceService()
         df = price_service.query_dataframe(
-            symbol=job_payload.symbol,
+            pair=job_payload.pair,
             exchange=job_payload.exchange,
             timeframe=job_payload.timeframe,
             timestamp_start=job_payload.timestamp_start,

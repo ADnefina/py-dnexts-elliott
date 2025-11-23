@@ -10,7 +10,7 @@ from models.job_payload import JobPayload
 
 def test_derive():
     root_payload = JobPayload(
-        symbol="BTC/USDT",
+        pair="BTC/USDT",
         exchange="binance",
         timeframe=EnumTimeframe.one_week,
         timeframe_stop=EnumTimeframe.one_hour,
@@ -36,7 +36,7 @@ def test_derive_child():
         market_trend=EnumMarketTrend.UPTREND,
         wave_category=EnumWaveCategory.MOTIVE,
         wave_type=EnumWaveType.IMPULSE,
-        symbol="BTC/USDT",
+        pair="BTC/USDT",
         exchange="binance",
         timeframe=EnumTimeframe.one_week,
         timeframe_stop=EnumTimeframe.one_hour,
@@ -198,7 +198,7 @@ def test_pivot_timestamps():
         market_trend=EnumMarketTrend.UPTREND,
         wave_category=EnumWaveCategory.CORRECTIVE,
         wave_type=EnumWaveType.ZIGZAG,
-        symbol="BTC/USDT",
+        pair="BTC/USDT",
         exchange="binance",
         timeframe=EnumTimeframe.one_week,
         timeframe_stop=EnumTimeframe.one_hour,

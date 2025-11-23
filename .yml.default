@@ -63,15 +63,15 @@ brokers:
 #
 pairs:
   binance:
-    - symbol: BTC/USDT
+    - pair: BTC/USDT
       timeframe: "1d"
       since: 0
       limit: 1000
-    - symbol: BTC/USDT
+    - pair: BTC/USDT
       timeframe: "4h"
       since: 0
       limit: 1000
-    - symbol: BTC/USDT
+    - pair: BTC/USDT
       timeframe: "1h"
       since: 0
       limit: 1000
@@ -89,7 +89,7 @@ scan:
   data_frame:
     wave_type: impulse  # EnumWaveType
     skip: 15
-    symbol: "BTC/USDT"
+    pair: "BTC/USDT"
     exchange: "binance"
     timeframe: "1w" # 开始扫描的timeframe
     timeframe_stop: "1h"  # 终止扫描的timeframe

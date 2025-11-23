@@ -778,8 +778,10 @@ class BrokerBinance(IBroker):
         self,
         symbol: Optional[str] = None,
         position_side: Optional[EnumPositionSide] = None,
-    ) -> List[Dict[str, Any]]:
+    ) -> Optional[List[Dict[str, Any]]]:
         """
+        Params:
+            symbol  - BTCUSDT
         U本位合约
             https://fapi.binance.com
             /fapi/v2/positionRisk
@@ -792,7 +794,7 @@ class BrokerBinance(IBroker):
                 "/fapi/v2/positionRisk",
                 params,
             )
-            if not isinstance(positions, list):
+            if not isinstance(positions, list) or 0 == len(positions):
                 return None
 
             """
@@ -850,6 +852,9 @@ class BrokerBinance(IBroker):
                     for item in positions
                     if item and "positionSide" in item and position_side.value == item["positionSide"]
                 ]
+            if 0 == len(positions):
+                return None
+
             return positions
         except Exception as e:
             LogUtil.error(f"{ method_name } :: exception={ str(e) }")

@@ -1,5 +1,5 @@
 # db_queue.py
-from typing import Any, Dict, Literal, Optional, Tuple
+from typing import Optional, Tuple
 
 from sqlalchemy import select, text
 
@@ -107,23 +107,26 @@ class PgTradingService:
         market_trend = to_enum_market_trend(elliott_wave.market_trend)
         wave_type = to_enum_wave_type(elliott_wave.wave_type)
 
+        # payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)
+        # elliott_wave: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
+
         with get_session() as session:
             with session.begin():  # 自动事务管理
                 res = session.execute(
                     text(
                         """
                         INSERT INTO tradings 
-                            ( symbol, exchange, timeframe, timestamp_start, timestamp_end,  wave_option,  market_trend, wave_type, last_subwave_extreme_price, status, error)
+                            ( pair, exchange, timeframe, timestamp_start, timestamp_end,  wave_option,  market_trend, wave_type, last_subwave_extreme_price, payload, elliott_wave, status, error)
                         VALUES 
-                            ( :symbol, :exchange, :timeframe, :timestamp_start, :timestamp_end, :wave_option, :market_trend, :wave_type, :last_subwave_extreme_price, :status, :error )
+                            ( :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, :wave_option, :market_trend, :wave_type, :last_subwave_extreme_price, CAST(:payload AS jsonb), CAST(:elliott_wave AS jsonb), :status, :error )
                         ON CONFLICT 
-                            ( symbol, exchange, timeframe, timestamp_start, timestamp_end )
-                        DO UPDATE SET symbol = EXCLUDED.symbol  -- 💚 并不实际修改数据
+                            ( pair, exchange, timeframe, timestamp_start, timestamp_end )
+                        DO UPDATE SET pair = EXCLUDED.pair  -- 💚 并不实际修改数据
                         RETURNING id                            -- 💚 无论是否有冲突，都会返回 id
                         """
                     ),
                     {
-                        "symbol": payload.symbol.strip().lower(),
+                        "pair": payload.pair.strip().lower(),
                         "exchange": payload.exchange.strip().lower(),
                         "timeframe": get_enum_timeframe_value(payload.timeframe),
                         "timestamp_start": int(payload.timestamp_start),
@@ -132,6 +135,8 @@ class PgTradingService:
                         "market_trend": market_trend.value,
                         "wave_type": wave_type.value,
                         "last_subwave_extreme_price": elliott_wave.get_last_subwave_extreme_price(),
+                        "payload": payload.to_json(),
+                        "elliott_wave": elliott_wave.to_json(),
                         "status": EnumTradingStatus.LOCKED,
                         "error": error,
                     },
@@ -353,6 +358,16 @@ class PgTradingService:
         return None
 
     #
+    #   获取未完成/进行中的交易
+    #
+    def get_ongoing_trading(self) -> Optional[Tradings]:
+        ongoing_tradings = self.get_all_by_status(status=[EnumTradingStatus.LOCKED, EnumTradingStatus.FOLLOWED])
+        if isinstance(ongoing_tradings, list) and len(ongoing_tradings) > 0:
+            return ongoing_tradings[0]
+        #
+        return None
+
+    #
     #   获取当前任务
     #
     def get_by_status(self, status: EnumTradingStatus = None) -> Optional[Tradings]:
@@ -372,6 +387,54 @@ class PgTradingService:
                 return row
         #
         return None
+
+    #
+    #   获取多个指定状态的记录
+    #
+    def get_all_by_status(
+        self,
+        status: Optional[EnumTradingStatus | list[EnumTradingStatus]] = None,
+        limit: int = 1024,
+    ) -> Optional[list[Tradings]]:
+        """
+        Params:
+            status : EnumTradingStatus 或 List[EnumTradingStatus]
+            limit  : 返回记录数限制（默认 1024）
+
+        Returns:
+            Optional[List[Tradings]]
+        """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        if not TypeUtil.is_int(limit) or limit <= 0:
+            msg = f"{method_name} :: invalid limit={limit}"
+            raise ValueError(msg)
+
+        #
+        enum_status_list = []
+        if isinstance(status, list):
+            if len(status) == 0:
+                msg = f"{method_name} :: status list is empty"
+                raise ValueError(msg)
+            for s in status:
+                if not is_valid_enum_trading_status(s):
+                    msg = f"{method_name} :: invalid status element={s}"
+                    raise ValueError(msg)
+                enum_status_list.append(to_enum_trading_status(s))
+        else:
+            # 单个枚举值
+            if not is_valid_enum_trading_status(status):
+                msg = f"{method_name} :: invalid status={status}"
+                raise ValueError(msg)
+            #
+            enum_status_list.append(to_enum_trading_status(status))
+
+        #
+        # 执行 SQL 查询
+        #
+        with get_session() as session:
+            stmt = select(Tradings).where(Tradings.status.in_(enum_status_list)).limit(limit)
+            rows = session.execute(stmt).scalars().all()
+            return rows if rows else None
 
     #
     #   更新 error

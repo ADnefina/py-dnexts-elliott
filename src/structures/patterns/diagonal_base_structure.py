@@ -33,7 +33,7 @@ class DiagonalBaseStructure(StructureFinder):
         #   将返回 [ [1,2,3,4,5],[1,2,3,4,5],... ]
         err, find_waves = self.find_motive_waves()
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive 12345 wave, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive 12345 wave, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)
             return (msg, None)
 
@@ -48,7 +48,7 @@ class DiagonalBaseStructure(StructureFinder):
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, , symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, , pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -97,7 +97,7 @@ class DiagonalBaseStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: check_diagonals_within_channel={ False }, "
                 f"the structure did not unfold within the two channel lines, or its deviation exceeded 10% of the total price movement range, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
             LogUtil.warning(msg)
             return (msg, False)
@@ -111,7 +111,7 @@ class DiagonalBaseStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: check_channel_lines_converge={ False }, "
                 f"the channel lines of the formation failed to converge, were not inclined in the same direction, or were completely horizontal, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
             LogUtil.warning(msg)
             return (msg, False)
@@ -122,11 +122,11 @@ class DiagonalBaseStructure(StructureFinder):
             #   通道交点是否在浪5之后且不超过4个浪长度
             #   通道上下轨延长线交点是否出现在浪5之后，且不超过4个浪单位的距离
             #
-            #   symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}
+            #   pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: check_intersection_beyond_pattern={ False }, "
                 f"the channel lines of the formation failed to converge, were not inclined in the same direction, or were completely horizontal, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
             LogUtil.warning(msg)
             return (msg, False)
@@ -177,7 +177,7 @@ class DiagonalBaseStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave2, "
-                f"symbol={self.job_payload.symbol}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
+                f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                 f"timestamp_start={wave2_timestamp_start}, timestamp_end={wave2_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -208,7 +208,7 @@ class DiagonalBaseStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave4, "
-                f"symbol={self.job_payload.symbol}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
+                f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                 f"timestamp_start={wave4_timestamp_start}, timestamp_end={wave4_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -243,7 +243,7 @@ class DiagonalBaseStructure(StructureFinder):
                 #   浪5不得为终结楔形（ED）
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave5, "
-                    f"symbol={self.job_payload.symbol}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
+                    f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
                 LogUtil.warning(msg)

@@ -4,7 +4,7 @@ from models.job_payload import JobPayload
 
 def test_serialize_job_payload_dict():
     payload_org = JobPayload(
-        symbol="BTC/USDT",
+        pair="BTC/USDT",
         exchange="binance",
         timeframe=EnumTimeframe.one_week,
         timeframe_stop=EnumTimeframe.one_hour,
@@ -29,7 +29,7 @@ def test_serialize_job_payload_dict():
 
 def test_serialize_job_payload_json():
     payload_org = JobPayload(
-        symbol="BTC/USDT",
+        pair="BTC/USDT",
         exchange="binance",
         timeframe=EnumTimeframe.one_week,
         timeframe_stop=EnumTimeframe.one_hour,

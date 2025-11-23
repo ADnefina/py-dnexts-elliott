@@ -121,7 +121,7 @@ def main():
     #    timeframe: "1d" # 开始扫描的timeframe
     #    : "1h"  # 终止扫描的timeframe
     scan_wave_type = YmlConfigUtil.load_string("scan.data_frame.wave_type", None)
-    scan_symbol = YmlConfigUtil.load_string("scan.data_frame.symbol", "BTC/USDT")
+    scan_pair = YmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
     scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
     scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
     scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.one_hour))
@@ -142,7 +142,7 @@ def main():
         timestamp_end = DatetimeUtil.iso_to_timestamp(scan_time_end)
     else:
         timestamp_end = pg_price_service.query_latest_timestamp(
-            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe
+            pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe
         )
     if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
         raise ValueError(f"无法启动，无效的 latest_timestamp={timestamp_end}")
@@ -183,7 +183,7 @@ def main():
 
     #
     payload = JobPayload(
-        symbol=scan_symbol,
+        pair=scan_pair,
         exchange=scan_exchange,
         timeframe=scan_timeframe,
         timeframe_stop=scan_timeframe_stop,
@@ -218,7 +218,7 @@ def main():
         LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
 
         dataframe_count = pg_price_service.query_dataframe_count(
-            symbol=scan_symbol,
+            pair=scan_pair,
             exchange=scan_exchange,
             timeframe=scan_timeframe,
             timestamp_start=payload.timestamp_start,
@@ -267,7 +267,7 @@ def main():
 
         #
         count = pg_price_service.query_previous_count(
-            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+            pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
         )
         if count is None or count < win_size_min:
             LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
@@ -275,7 +275,7 @@ def main():
 
         #
         timestamp_end = pg_price_service.query_previous_timestamp(
-            symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+            pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
         )
 
         LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")

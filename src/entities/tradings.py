@@ -14,6 +14,7 @@ from enums.tradings.enum_trading_status import EnumTradingStatus
 from sqlalchemy import Enum as SAEnum
 
 from models.elliott_wave import ElliottWave
+from models.job_payload import JobPayload
 
 
 @mapper_registry.mapped_as_dataclass
@@ -25,7 +26,7 @@ class Tradings:
     __tablename__ = "tradings"
     __table_args__ = (
         UniqueConstraint(
-            "symbol",
+            "pair",
             "exchange",
             "timeframe",
             "timestamp_start",
@@ -39,8 +40,8 @@ class Tradings:
         autoincrement=True,
     )
 
-    #       symbol
-    symbol: Mapped[str] = mapped_column(String(16))
+    #       pair
+    pair: Mapped[str] = mapped_column(String(16))
     exchange: Mapped[str] = mapped_column(String(16))
 
     #   锁定的 timeframe
@@ -55,6 +56,10 @@ class Tradings:
     market_trend: Mapped[EnumMarketTrend | None] = mapped_column(SAEnum(EnumMarketTrend), nullable=True, default=None)
     wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
     last_subwave_extreme_price: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+
+    #
+    payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)
+    elliott_wave: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
 
     #
     predicted_subwave1: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)

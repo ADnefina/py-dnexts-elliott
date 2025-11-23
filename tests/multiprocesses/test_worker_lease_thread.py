@@ -7,7 +7,7 @@ from utils.log_util import LogUtil
 
 worker_tag = "worker01"
 root_payload = JobPayload(
-    symbol="BTC/USDT",
+    pair="BTC/USDT",
     exchange="binance",
     timeframe=EnumTimeframe.one_week,
     timeframe_stop=EnumTimeframe.one_hour,

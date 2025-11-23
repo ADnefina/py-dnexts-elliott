@@ -26,8 +26,13 @@ class BrokerUtil:
         if not TypeUtil.is_non_empty_str(pair_str):
             return None
 
-        base_asset, quote_asset = pair_str.split("/")
-        symbol = base_asset + quote_asset
+        if "/" in pair_str:
+            base_asset, quote_asset = pair_str.split("/")
+            symbol = base_asset + quote_asset
+        else:
+            base_asset = None
+            quote_asset = None
+            symbol = pair_str
 
         return TradingPair(
             base_asset=base_asset.upper(),

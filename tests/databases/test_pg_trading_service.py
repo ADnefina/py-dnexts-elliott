@@ -15,7 +15,7 @@ root_payload = JobPayload(
     market_trend=EnumMarketTrend.UPTREND,
     wave_category=EnumWaveCategory.MOTIVE,
     wave_type=EnumWaveType.IMPULSE,
-    symbol="BTC/USDT",
+    pair="BTC/USDT",
     exchange="binance",
     timeframe=EnumTimeframe.one_hour,
     timeframe_stop=EnumTimeframe.fifteen_minutes,
@@ -34,6 +34,66 @@ def test_get_by_status():
     assert locked_status is None
     assert followed_status is None
     assert completed_status is None
+
+
+def test_get_all_by_status():
+
+    pg_trading_service.clear_all()
+
+    elliott_wave: ElliottWave = get_empty_elliott_wave()
+    elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
+    elliott_wave.market_trend = EnumMarketTrend.UPTREND
+    elliott_wave.wave_type = EnumWaveType.IMPULSE
+
+    #   状态变为 EnumTradingStatus.LOCKED
+    trading_id = pg_trading_service.lock_trading(
+        payload=root_payload,
+        elliott_wave=elliott_wave,
+        error=None,
+    )
+    assert trading_id is not None
+    assert trading_id > 0
+
+    locked_tradings = pg_trading_service.get_all_by_status(status=EnumTradingStatus.LOCKED)
+    assert locked_tradings
+    assert len(locked_tradings) > 0
+    for trading in locked_tradings:
+        assert trading.id == trading_id
+        assert trading.status == EnumTradingStatus.LOCKED
+
+    #   状态变为 EnumTradingStatus.FOLLOWED
+    sub_elliott_wave: ElliottWave = get_empty_elliott_wave()
+    err, affected_rows = pg_trading_service.update_followed_subwave(id=trading_id, subwave=sub_elliott_wave)
+    assert err is None
+    assert affected_rows == 1
+
+    #   再次测试 LOCKED 是否存在
+    locked_tradings = pg_trading_service.get_all_by_status(status=[EnumTradingStatus.LOCKED])
+    assert locked_tradings is None
+
+    #   status=EnumTradingStatus.FOLLOWED 测试
+    locked_tradings = pg_trading_service.get_all_by_status(status=EnumTradingStatus.FOLLOWED)
+    assert locked_tradings
+    assert len(locked_tradings) > 0
+    for trading in locked_tradings:
+        assert trading.id == trading_id
+        assert trading.status == EnumTradingStatus.FOLLOWED
+
+    #   status=[EnumTradingStatus.FOLLOWED] 测试
+    locked_tradings = pg_trading_service.get_all_by_status(status=[EnumTradingStatus.FOLLOWED])
+    assert locked_tradings
+    assert len(locked_tradings) > 0
+    for trading in locked_tradings:
+        assert trading.id == trading_id
+        assert trading.status == EnumTradingStatus.FOLLOWED
+
+    #   status=[EnumTradingStatus.LOCKED, EnumTradingStatus.FOLLOWED] 测试
+    locked_tradings = pg_trading_service.get_all_by_status(status=[EnumTradingStatus.LOCKED, EnumTradingStatus.FOLLOWED])
+    assert locked_tradings
+    assert len(locked_tradings) > 0
+    for trading in locked_tradings:
+        assert trading.id == trading_id
+        assert trading.status == EnumTradingStatus.FOLLOWED
 
 
 def test_lock_trading():

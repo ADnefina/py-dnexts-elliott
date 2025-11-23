@@ -69,7 +69,7 @@ class WaveBuilderCorrective5(WaveBuilder):
 
         #   打印波形的起始位置
         # LogUtil.trace(
-        #     f"WaveBuilderUpCorrectiveAbcde.batch_build_waves_with_options :: 🦄 |len_df={len_df}| [{loop_index+1}/{loop_count}] will detect the corrective { 'WXYXXZ' if wxyxxz_wave else 'ABCDE' } wave pattern with {wave_option_gen.number:,} combinations, symbol={symbol}, exchange={exchange}, timeframe={timeframe} : {first_timestamp} ～ {last_timestamp} | {len(df)} rows of data"
+        #     f"WaveBuilderUpCorrectiveAbcde.batch_build_waves_with_options :: 🦄 |len_df={len_df}| [{loop_index+1}/{loop_count}] will detect the corrective { 'WXYXXZ' if wxyxxz_wave else 'ABCDE' } wave pattern with {wave_option_gen.number:,} combinations, pair={pair}, exchange={exchange}, timeframe={timeframe} : {first_timestamp} ～ {last_timestamp} | {len(df)} rows of data"
         # )
         # LogUtil.trace(f"will run up to {waveOptions.number / 1e6}M combinations.")
 
@@ -115,7 +115,7 @@ class WaveBuilderCorrective5(WaveBuilder):
         if pivot_timestamps is None:
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid pivot_timestamps={ pivot_timestamps }, ",
-                f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
+                f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
                 f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}",
             )
 
@@ -126,6 +126,6 @@ class WaveBuilderCorrective5(WaveBuilder):
 
         return (
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: not found, build_wave_with_pivot_timestamps, "
-            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
+            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
             f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}",
         ), None

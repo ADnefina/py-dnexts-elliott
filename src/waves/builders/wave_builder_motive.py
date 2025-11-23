@@ -104,7 +104,7 @@ class WaveBuilderMotive(WaveBuilder):
         if pivot_timestamps is None:
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid pivot_timestamps={ pivot_timestamps }, ",
-                f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
+                f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
                 f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}",
             )
 
@@ -115,6 +115,6 @@ class WaveBuilderMotive(WaveBuilder):
 
         return (
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: not found, build_wave_with_pivot_timestamps, "
-            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
+            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
             f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}",
         ), None

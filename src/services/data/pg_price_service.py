@@ -23,7 +23,7 @@ class PgPriceService:
 
     def query_dataframe_by_latest_timestamp(
         self,
-        symbol: str,
+        pair: str,
         exchange: str,
         wave_type: EnumWaveType,
         timeframe: str | EnumTimeframe,
@@ -32,8 +32,8 @@ class PgPriceService:
         """
         从指定的时间戳开始，向后获取指定数量的数据。
         """
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid symbol: {symbol}")
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -59,7 +59,7 @@ class PgPriceService:
 
         #   返回查询结果
         df = self.query_dataframe(
-            symbol=symbol,
+            pair=pair,
             exchange=exchange,
             timeframe=timeframe.value,
             timestamp_start=0,
@@ -76,7 +76,7 @@ class PgPriceService:
 
     def query_dataframe(
         self,
-        symbol: str,
+        pair: str,
         exchange: str,
         timeframe: str | EnumTimeframe,
         timestamp_start: int = 0,
@@ -89,7 +89,7 @@ class PgPriceService:
         get price list
 
         Args:
-            symbol (str): 交易对，例如：BTC/USDT
+            pair (str): 交易对，例如：BTC/USDT
             exchange 交易所，例如：binance
             timeframe 时间周期，例如：1d, 4h, 1h
             offset 查询结果的开始 offset 便宜值，从 0 开始
@@ -97,8 +97,8 @@ class PgPriceService:
         Returns:
             (pd.DataFrame): 返回按照 timestamp 字段值从小到大排序的 pandas DataFrame 数组
         """
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid symbol: {symbol}")
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -119,12 +119,12 @@ class PgPriceService:
         #
         sql = """
             SELECT * FROM prices
-            WHERE symbol = %(symbol)s
+            WHERE pair = %(pair)s
             AND exchange = %(exchange)s
             AND timeframe = %(timeframe)s
         """
         params = {
-            "symbol": symbol.strip().lower(),
+            "pair": pair.strip().lower(),
             "exchange": exchange.strip().lower(),
             "timeframe": timeframe.value.strip().lower(),
             "limit": int(limit),
@@ -165,14 +165,14 @@ class PgPriceService:
     #   获取 dataframe 数量
     def query_dataframe_count(
         self,
-        symbol: str,
+        pair: str,
         exchange: str,
         timeframe: str | EnumTimeframe,
         timestamp_start: int,
         timestamp_end: int,
     ) -> pd.DataFrame:
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid symbol: {symbol}")
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
@@ -188,13 +188,13 @@ class PgPriceService:
 
         sql = """
             SELECT COUNT(*) AS count FROM prices
-            WHERE symbol = :symbol
+            WHERE pair = :pair
             AND exchange = :exchange
             AND timeframe = :timeframe
             AND timestamp <= :timestamp_end
         """
         params = {
-            "symbol": symbol.strip().lower(),
+            "pair": pair.strip().lower(),
             "exchange": exchange.strip().lower(),
             "timeframe": timeframe.strip().lower(),
             "timestamp_end": int(timestamp_end),
@@ -216,9 +216,9 @@ class PgPriceService:
     #
     #   获取小于 timestamp 的剩余数据的数量
     #
-    def query_previous_count(self, symbol: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid symbol: {symbol}")
+    def query_previous_count(self, pair: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -233,14 +233,14 @@ class PgPriceService:
         sql = text(
             """
             SELECT COUNT(*) AS count FROM prices
-            WHERE symbol = :symbol
+            WHERE pair = :pair
             AND exchange = :exchange
             AND timeframe = :timeframe
             AND timestamp < :timestamp
         """
         )
         params = {
-            "symbol": symbol.strip().lower(),
+            "pair": pair.strip().lower(),
             "exchange": exchange.strip().lower(),
             "timeframe": timeframe.strip().lower(),
             "timestamp": int(timestamp),
@@ -261,12 +261,12 @@ class PgPriceService:
     # @profile
     def query_latest_timestamp(
         self,
-        symbol: str,
+        pair: str,
         exchange: str,
         timeframe: str,
     ) -> Optional[int]:
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid symbol: {symbol}")
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -281,7 +281,7 @@ class PgPriceService:
         sql = text(
             """
             SELECT timestamp FROM prices
-            WHERE symbol = :symbol
+            WHERE pair = :pair
             AND exchange = :exchange
             AND timeframe = :timeframe
             ORDER BY timestamp DESC
@@ -289,7 +289,7 @@ class PgPriceService:
         """
         )
         params = {
-            "symbol": symbol.strip().lower(),
+            "pair": pair.strip().lower(),
             "exchange": exchange.strip().lower(),
             "timeframe": timeframe.strip().lower(),
         }
@@ -309,9 +309,9 @@ class PgPriceService:
     #
     #   获取上一个 timestamp，同一时间窗口内的更小的 timestamp
     #
-    def query_previous_timestamp(self, symbol: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid symbol: {symbol}")
+    def query_previous_timestamp(self, pair: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -326,7 +326,7 @@ class PgPriceService:
         sql = text(
             """
             SELECT timestamp FROM prices
-            WHERE symbol = :symbol
+            WHERE pair = :pair
             AND exchange = :exchange
             AND timeframe = :timeframe
             AND timestamp < :timestamp
@@ -335,7 +335,7 @@ class PgPriceService:
         """
         )
         params = {
-            "symbol": symbol.strip().lower(),
+            "pair": pair.strip().lower(),
             "exchange": exchange.strip().lower(),
             "timeframe": timeframe.strip().lower(),
             "timestamp": int(timestamp),
@@ -353,9 +353,9 @@ class PgPriceService:
     #
     #   获取下一个 timestamp，同一时间窗口内的更大的 timestamp
     #
-    def query_next_timestamp(self, symbol: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid symbol: {symbol}")
+    def query_next_timestamp(self, pair: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -370,7 +370,7 @@ class PgPriceService:
         sql = text(
             """
             SELECT * FROM prices
-            WHERE symbol = :symbol
+            WHERE pair = :pair
             AND exchange = :exchange
             AND timeframe = :timeframe
             AND timestamp > :timestamp
@@ -379,7 +379,7 @@ class PgPriceService:
         """
         )
         params = {
-            "symbol": symbol.strip().lower(),
+            "pair": pair.strip().lower(),
             "exchange": exchange.strip().lower(),
             "timeframe": timeframe.strip().lower(),
             "timestamp": int(timestamp),

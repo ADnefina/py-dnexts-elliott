@@ -36,7 +36,7 @@ class TriangleBaseStructure(StructureFinder):
         #   将返回 [ [1,2,3,4,5],[1,2,3,4,5],... ]
         err, find_waves = self.find_corrective5_waves()
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/TriangleBaseStructure wave : symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/TriangleBaseStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)
             return (msg, None)
 
@@ -53,7 +53,7 @@ class TriangleBaseStructure(StructureFinder):
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -95,7 +95,7 @@ class TriangleBaseStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 the channel lines (A-C and B-D) "
                 f"do not show convergence or divergence; they are already parallel, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
             LogUtil.warning(msg)
             return (msg, False)
@@ -106,7 +106,7 @@ class TriangleBaseStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 waves B, C, and D’s "
                 f"price fluctuations exceed the outer 10% range of the A-C and B-D channel lines, which are based on the length of Wave C, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
             LogUtil.warning(msg)
             return (msg, False)
@@ -117,7 +117,7 @@ class TriangleBaseStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 wave E breaks through the B-D "
                 f"channel line or its price fluctuation exceeds 10% of the length of Wave D, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
             LogUtil.warning(msg)
             return (msg, False)
@@ -130,7 +130,7 @@ class TriangleBaseStructure(StructureFinder):
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 wave A breaks through "
                     f"the A-C channel line or its price fluctuation exceeds 10% of the length of Wave B, "
-                    f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                    f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
                 )
                 LogUtil.warning(msg)
                 return (msg, False)
@@ -141,7 +141,7 @@ class TriangleBaseStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 the intersection of the "
                 f"channel lines fails to occur both beyond the end of a CT and before the beginning of an ET, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
             LogUtil.warning(msg)
             return (msg, False)
@@ -152,7 +152,7 @@ class TriangleBaseStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 the point where the "
                 f"channel lines intersect in the future exceeds six times the length of Wave E, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
             LogUtil.warning(msg)
             return (msg, False)
@@ -195,7 +195,7 @@ class TriangleBaseStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveB, "
-                f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)

@@ -43,13 +43,13 @@ class WaveBuilder(ABC):
         """
         LogUtil.debug(
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🦄[S] | len_df={len(df)} will build waves. "
-            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
         if len(df) < self.win_size_min:
             return (
                 (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: not enough data for computation, len_df={len(df)}, self.win_size_min={ self.win_size_min }. ",
-                    f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}",
+                    f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}",
                 ),
                 [],
             )

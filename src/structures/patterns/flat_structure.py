@@ -51,7 +51,7 @@ class FlatStructure(StructureFinder):
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
         #
         if verified_wave_count > 0:
@@ -113,7 +113,7 @@ class FlatStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveA, "
-                f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveA_timestamp_start}, timestamp_end={waveA_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -143,7 +143,7 @@ class FlatStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveB, "
-                f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -167,7 +167,7 @@ class FlatStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveC, "
-                f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)

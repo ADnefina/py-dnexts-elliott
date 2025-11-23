@@ -82,7 +82,7 @@ def test_geometries():
         job_payload = JobPayload(
             market_trend=market_trend,
             wave_type=EnumWaveType.TRIANGLE_EXPANDING,
-            symbol="BTC/USDT",
+            pair="BTC/USDT",
             exchange="binance",
             timeframe=EnumTimeframe.one_week,
             timeframe_stop=EnumTimeframe.one_hour,
@@ -154,7 +154,7 @@ def test_all_rules():
         job_payload = JobPayload(
             market_trend=market_trend,
             wave_type=EnumWaveType.TRIANGLE_EXPANDING,
-            symbol="BTC/USDT",
+            pair="BTC/USDT",
             exchange="binance",
             timeframe=EnumTimeframe.one_week,
             timeframe_stop=EnumTimeframe.one_hour,

@@ -35,7 +35,7 @@ class ZigzagStructure(StructureFinder):
         #   将返回 [ [1,2,3],[1,2,3],... ]
         err, find_waves = self.find_corrective3_waves()
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective abc wave : symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective abc wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)
             return (msg, None)
 
@@ -52,7 +52,7 @@ class ZigzagStructure(StructureFinder):
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -110,7 +110,7 @@ class ZigzagStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveA, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveA_timestamp_start}, timestamp_end={waveA_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -143,7 +143,7 @@ class ZigzagStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveB, "
-                f"structure_type_list={structure_type_list}, symbol={job_payload.symbol}, exchange={job_payload.exchange}, "
+                f"structure_type_list={structure_type_list}, pair={job_payload.pair}, exchange={job_payload.exchange}, "
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
@@ -156,10 +156,10 @@ class ZigzagStructure(StructureFinder):
         #
         # if len(structure_type_list) > 1:
         #     LogUtil.warning(
-        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveB(multiple structure types), structure_type_list={structure_type_list}, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, child_timeframe={self.child_timeframe}, timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}"
+        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveB(multiple structure types), structure_type_list={structure_type_list}, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, child_timeframe={self.child_timeframe}, timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}"
         #     )
         #     return (
-        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveB(multiple structure types), structure_type_list={structure_type_list}, symbol={seself.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, child_timeframe={self.child_timeframe}, timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme} err={err}",
+        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveB(multiple structure types), structure_type_list={structure_type_list}, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, child_timeframe={self.child_timeframe}, timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme} err={err}",
         #         False,
         #     )
 
@@ -181,7 +181,7 @@ class ZigzagStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveC, "
-                f"structure_type_list={structure_type_list}, symbol={job_payload.symbol}, exchange={job_payload.exchange}, "
+                f"structure_type_list={structure_type_list}, pair={job_payload.pair}, exchange={job_payload.exchange}, "
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
@@ -197,7 +197,7 @@ class ZigzagStructure(StructureFinder):
         if waveA_is_leading_diagonal and waveC_is_ending_diagonal:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveC(UpEndingDiagonal) when waveA(UpLeadingDiagonal), "
-                f"structure_type_list={structure_type_list}, symbol={job_payload.symbol}, exchange={job_payload.exchange}, "
+                f"structure_type_list={structure_type_list}, pair={job_payload.pair}, exchange={job_payload.exchange}, "
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )

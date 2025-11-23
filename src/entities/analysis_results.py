@@ -20,7 +20,7 @@ class AnalysisResults:
     __tablename__ = "analysis_results"
     __table_args__ = (
         UniqueConstraint(
-            "symbol",
+            "pair",
             "exchange",
             "timeframe",
             "timeframe_stop",
@@ -28,7 +28,7 @@ class AnalysisResults:
             "timestamp_start",
             "timestamp_end",
             "structure_name",
-            name="uidx_symbol_exchange_timeframes_skip_ts_stname",
+            name="uidx_pair_exchange_timeframes_skip_ts_stname",
         ),
     )
 
@@ -39,8 +39,8 @@ class AnalysisResults:
     id: Mapped[int] = mapped_column(primary_key=True)
     parent_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
 
-    #       symbol
-    symbol: Mapped[str] = mapped_column(String(16))
+    #       pair
+    pair: Mapped[str] = mapped_column(String(16))
     exchange: Mapped[str] = mapped_column(String(16))
 
     #       1d, 4h, 1h, 30m, 15m, 5m, 1m

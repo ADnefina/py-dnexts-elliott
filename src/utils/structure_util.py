@@ -324,7 +324,7 @@ class StructureUtil:
                 (
                     f"StructureUtil.{ method_name } :: { job_payload.child_label.wave_name }, "
                     f"disallowed child structure, structure_type_list={ structure_type_list }, "
-                    f"symbol={ job_payload.symbol }, exchange={ job_payload.exchange }, child_timeframe={ job_payload.child_timeframe }, err={ err }"
+                    f"pair={ job_payload.pair }, exchange={ job_payload.exchange }, child_timeframe={ job_payload.child_timeframe }, err={ err }"
                 ),
                 structure_type_list,
             )

@@ -64,7 +64,7 @@ def get_session():
 
 #
 #   pandas 从数据库读取数据
-#   df = query_with_pandas("SELECT * FROM your_table WHERE symbol = %(symbol)s", {'symbol': 'BTCUSDT'})
+#   df = query_with_pandas("SELECT * FROM your_table WHERE pair = %(pair)s", {'pair': 'BTCUSDT'})
 #   print(df.head())
 #
 def query_with_pandas(sql: str, params: dict) -> pd.DataFrame:

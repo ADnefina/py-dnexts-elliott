@@ -15,6 +15,7 @@ from enums.enum_wave_type import EnumWaveType, get_subwave_size_by_wave_type, is
 from models.derivable_dataclass import DerivableDataclass
 from enums.enum_timeframe import EnumTimeframe, to_enum_timeframe
 from enums.enum_timeframe import is_valid_enum_timeframe
+from models.tradings.trading_pair import TradingPair
 from utils.sys_util import SysUtil
 from utils.type_util import TypeUtil
 
@@ -28,7 +29,7 @@ class JobPayload(DerivableDataclass):
     wave_type: EnumWaveType = None
 
     #   structure config
-    symbol: str = None
+    pair: str = None  #   其实是 pair : BTC/USDT，真正的 symbol 是 BTCUSDT
     exchange: str = None
     timeframe: EnumTimeframe = None
     timeframe_stop: EnumTimeframe = None
@@ -53,6 +54,17 @@ class JobPayload(DerivableDataclass):
     #   AnalysisResults.id
     id: int = None
     parent_id: int = None
+
+    @property
+    def symbol(self):
+        if not isinstance(self.pair, str) or not bool(self.pair.strip()):
+            return None
+
+        if "/" in self.pair:
+            base_asset, quote_asset = self.pair.split("/")
+            return base_asset + quote_asset
+        else:
+            return self.pair
 
     #
     #   基于当前对象派生子对象
@@ -143,7 +155,7 @@ class JobPayload(DerivableDataclass):
     #   to lower case
     #
     def lower_cases(self):
-        self.symbol = self.symbol.lower() if self.symbol is not None else None
+        self.pair = self.pair.lower() if self.pair is not None else None
         self.exchange = self.exchange.lower() if self.exchange is not None else None
 
     #
@@ -163,8 +175,8 @@ class JobPayload(DerivableDataclass):
         if not is_valid_enum_wave_type(self.wave_type):
             return f"{ full_method_name } :: invalid wave_type, {self.wave_type}"
 
-        if not TypeUtil.is_non_empty_str(self.symbol):
-            return f"{ full_method_name } :: invalid symbol, {self.symbol}"
+        if not TypeUtil.is_non_empty_str(self.pair):
+            return f"{ full_method_name } :: invalid pair, {self.pair}"
         if not TypeUtil.is_non_empty_str(self.exchange):
             return f"{ full_method_name } :: invalid exchange, {self.exchange}"
         if not is_valid_enum_timeframe(self.timeframe):

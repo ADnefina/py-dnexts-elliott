@@ -134,7 +134,7 @@ class StructureBase(ABC):
         #
         #   config
         #
-        self.job_payload = job_payload
+        self.job_payload: JobPayload = job_payload
         self.job_payload.timeframe = self.job_payload.timeframe.strip().lower()
         self.job_payload.timeframe_stop = self.job_payload.timeframe_stop.strip().lower()
 
@@ -200,7 +200,7 @@ class StructureBase(ABC):
             f"market_trend={ self.job_payload.market_trend.value }, "
             f"wave_category={ self.job_payload.wave_category.value }, wave_type={ self.job_payload.wave_type.value }, "
             f"child_label={ self.job_payload.child_label_wave_name }, "
-            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
+            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
             f"timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
         )
 
@@ -265,7 +265,7 @@ class StructureBase(ABC):
         LogUtil.debug(
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: 🌟🌟🌟[E] detect_result={ detect_result }, "
             f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
-            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
         )
         return detect_result.to_tuple()
 
@@ -280,7 +280,7 @@ class StructureBase(ABC):
         find_wave_count = len(elliott_waves)
         LogUtil.trace(
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️⚡️⚡️ will check all {find_wave_count} waves, "
-            f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -288,7 +288,7 @@ class StructureBase(ABC):
         if self.job_payload.child_timeframe is None:
             msg = (
                 f"{self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to get_child_timeframe, "
-                f"symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+                f"pair={ self.job_payload.pair }, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
             )
             return (msg, set())
 
@@ -307,7 +307,7 @@ class StructureBase(ABC):
         elliott_waves = unique_verified_waves
         LogUtil.debug(
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[P] after pre-check, "
-            f"{len(elliott_waves)} waves remain, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -333,7 +333,7 @@ class StructureBase(ABC):
         elliott_waves = verified_waves
         LogUtil.debug(
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[R] after rules-check, "
-            f"{len(elliott_waves)} waves remain, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -360,7 +360,7 @@ class StructureBase(ABC):
             elliott_waves = verified_waves
         LogUtil.debug(
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[G] after geometries-check, "
-            f"{len(elliott_waves)} waves remain, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -423,7 +423,7 @@ class StructureBase(ABC):
         elliott_waves = verified_waves
         LogUtil.debug(
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[C] after children-check, "
-            f"{len(elliott_waves)} waves remain, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -463,7 +463,7 @@ class StructureBase(ABC):
             #   前后都指定时间戳的固定的区域内读取数据
             fixed_range_data = True
             df = self.price_service.query_dataframe(
-                symbol=self.job_payload.symbol,
+                pair=self.job_payload.pair,
                 exchange=self.job_payload.exchange,
                 timeframe=self.job_payload.timeframe,
                 timestamp_start=timestamp_start,
@@ -474,7 +474,7 @@ class StructureBase(ABC):
         elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
             #   从开始的时间戳读取一定量数据
             df = self.price_service.query_dataframe(
-                symbol=self.job_payload.symbol,
+                pair=self.job_payload.pair,
                 exchange=self.job_payload.exchange,
                 timeframe=self.job_payload.timeframe,
                 timestamp_start=timestamp_start,
@@ -485,7 +485,7 @@ class StructureBase(ABC):
         elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
             #   从结束的时间戳向前读取一定量数据
             df = self.price_service.query_dataframe(
-                symbol=self.job_payload.symbol,
+                pair=self.job_payload.pair,
                 exchange=self.job_payload.exchange,
                 timeframe=self.job_payload.timeframe,
                 timestamp_start=0,
@@ -496,7 +496,7 @@ class StructureBase(ABC):
         else:
             #   获取最新数据
             df = self.price_service.query_dataframe(
-                symbol=self.job_payload.symbol,
+                pair=self.job_payload.pair,
                 exchange=self.job_payload.exchange,
                 timeframe=self.job_payload.timeframe,
                 timestamp_start=0,
@@ -508,7 +508,7 @@ class StructureBase(ABC):
         if not isinstance(df, pd.DataFrame):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to query_dataframe, "
-                f"symbol={self.job_payload.symbol}, invalid DataFrame, "
+                f"pair={self.job_payload.pair}, invalid DataFrame, "
                 f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
             LogUtil.warning(msg)
@@ -517,11 +517,11 @@ class StructureBase(ABC):
         df_len = len(df)
         # if df_len >= win_size_min:
         #     LogUtil.debug(
-        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍄💚 result of query_dataframe symbol={self.job_payload.symbol}, df_len={df_len}, win_size_min={win_size_min}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
+        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍄💚 result of query_dataframe pair={self.job_payload.pair}, df_len={df_len}, win_size_min={win_size_min}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
         #     )
         # else:
         #     LogUtil.debug(
-        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍄⚠️ result of query_dataframe symbol={self.job_payload.symbol}, df_len={df_len}, win_size_min={win_size_min}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
+        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍄⚠️ result of query_dataframe pair={self.job_payload.pair}, df_len={df_len}, win_size_min={win_size_min}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
         #     )
 
         #
@@ -530,7 +530,7 @@ class StructureBase(ABC):
             if df_len < self.win_size_min:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to query_dataframe, "
-                    f"symbol={self.job_payload.symbol}, df_len={df_len}, less than win_size_min={self.win_size_min}, "
+                    f"pair={self.job_payload.pair}, df_len={df_len}, less than win_size_min={self.win_size_min}, "
                     f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
                 )
                 LogUtil.warning(msg)

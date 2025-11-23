@@ -40,7 +40,7 @@ class ImpulseStructure(StructureFinder):
         #   查找可能的浪列表
         err, find_waves = self.find_motive_waves()
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive/UpImpulse wave : symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive/UpImpulse wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)
             return msg, None
 
@@ -55,7 +55,7 @@ class ImpulseStructure(StructureFinder):
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -131,7 +131,7 @@ class ImpulseStructure(StructureFinder):
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
                     f"( not ImpulseStructure && not DiagonalLeadingStructure), "
-                    f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, "
+                    f"pair={job_payload.pair}, exchange={job_payload.exchange}, "
                     f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={wave1_timestamp_start}, timestamp_end={wave1_timestamp_extreme}, err={err}"
                 )
@@ -162,7 +162,7 @@ class ImpulseStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave2, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave2_timestamp_start}, timestamp_end={wave2_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -185,7 +185,7 @@ class ImpulseStructure(StructureFinder):
         if not wave2_gross_price_mov_greater_than_wave1_child24:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave2_gross_price_mov_greater_than_wave1_child24={ wave2_gross_price_mov_greater_than_wave1_child24 }, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
             LogUtil.warning(msg)
             return msg, False
@@ -208,7 +208,7 @@ class ImpulseStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
                 f"(not ImpulseStructure), "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, "
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, "
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave3_timestamp_start}, timestamp_end={wave3_timestamp_extreme}, err={err}"
             )
@@ -232,7 +232,7 @@ class ImpulseStructure(StructureFinder):
         if not wave2_gross_price_mov_greater_than_wave3_child24:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave2_gross_price_mov_greater_than_wave3_child24={ wave2_gross_price_mov_greater_than_wave3_child24 }, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
             LogUtil.warning(msg)
             return msg, False
@@ -263,7 +263,7 @@ class ImpulseStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave4, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave4_timestamp_start}, timestamp_end={wave4_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -286,7 +286,7 @@ class ImpulseStructure(StructureFinder):
         if not wave4_gross_price_mov_greater_than_wave3_child24:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave4_gross_price_mov_greater_than_wave3_child24={ wave4_gross_price_mov_greater_than_wave3_child24 }, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
             LogUtil.warning(msg)
             return msg, False
@@ -298,7 +298,7 @@ class ImpulseStructure(StructureFinder):
             #   浪5 未能超过 浪3 的价格，被称为截短的不完整的第五浪
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave5, { WAVE_RESULT_TRUNCATED_FIFTH_LABEL }, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"wave5_timestamp_start={wave5_timestamp_start}, wave5_timestamp_extreme={wave5_timestamp_extreme}"
             )
             LogUtil.warning(msg)
@@ -327,7 +327,7 @@ class ImpulseStructure(StructureFinder):
                 if err is not None:
                     msg = (
                         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
-                        f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, "
+                        f"pair={job_payload.pair}, exchange={job_payload.exchange}, "
                         f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                         f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                     )
@@ -336,7 +336,7 @@ class ImpulseStructure(StructureFinder):
             else:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
-                    f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, "
+                    f"pair={job_payload.pair}, exchange={job_payload.exchange}, "
                     f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
@@ -364,7 +364,7 @@ class ImpulseStructure(StructureFinder):
         if not wave4_gross_price_mov_greater_than_wave5_child24:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave4_gross_price_mov_greater_than_wave5_child24={ wave4_gross_price_mov_greater_than_wave5_child24 }, "
-                f"symbol={job_payload.symbol}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
             LogUtil.warning(msg)
             return msg, False

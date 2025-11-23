@@ -30,7 +30,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
 
         err, super_verified_wave_set = super().detect_waves()
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to call super()->detect, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to call super()->detect, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)
             return msg, super_verified_wave_set
 
@@ -49,7 +49,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -109,7 +109,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
-                    f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                    f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={wave1_timestamp_start}, timestamp_end={wave1_timestamp_extreme}, err={err}"
                 )
                 LogUtil.warning(msg)
@@ -131,7 +131,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
-                f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave3_timestamp_start}, timestamp_end={wave3_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -155,7 +155,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
-                    f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                    f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
                 LogUtil.warning(msg)

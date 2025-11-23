@@ -53,7 +53,7 @@ class SidewaysTripleStructure(StructureFinder):
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, symbol={self.job_payload.symbol}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -109,7 +109,7 @@ class SidewaysTripleStructure(StructureFinder):
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid w-x-y, "
                 f"up_sideways_double_valid_children={up_sideways_double_valid_children}, "
-                f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, err={err}"
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, err={err}"
             )
             LogUtil.warning(msg)
             return msg, False
@@ -142,7 +142,7 @@ class SidewaysTripleStructure(StructureFinder):
         )
         is_wave_y_zigzag = err is None
         # LogUtil.debug(
-        #     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: waveY is_wave_y_zigzag={is_wave_y_zigzag}, symbol={self.job_payload.symbol}, timeframe={self.job_payload.timeframe}, child_timeframe={self.child_timeframe}, timestamp_start={waveY_timestamp_start}, timestamp_end={waveY_timestamp_extreme}"
+        #     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: waveY is_wave_y_zigzag={is_wave_y_zigzag}, pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.child_timeframe}, timestamp_start={waveY_timestamp_start}, timestamp_end={waveY_timestamp_extreme}"
         # )
 
         #
@@ -167,7 +167,7 @@ class SidewaysTripleStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveXX, "
-                f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveXX_timestamp_start}, timestamp_end={waveXX_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
@@ -204,7 +204,7 @@ class SidewaysTripleStructure(StructureFinder):
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveZ, "
-                f"symbol={job_payload.symbol}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveZ_timestamp_start}, timestamp_end={waveZ_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)

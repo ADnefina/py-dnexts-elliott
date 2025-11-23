@@ -98,18 +98,18 @@ class PgAnalysisResultService:
                     text(
                         """
                         INSERT INTO analysis_results 
-                            ( parent_id,  symbol,  exchange,  timeframe,  timeframe_stop,  skip,  timestamp_start,  timestamp_end,  structure_name,  result, error)
+                            ( parent_id,  pair,  exchange,  timeframe,  timeframe_stop,  skip,  timestamp_start,  timestamp_end,  structure_name,  result, error)
                         VALUES 
-                            ( :parent_id, :symbol, :exchange, :timeframe, :timeframe_stop, :skip, :timestamp_start, :timestamp_end, :structure_name, CAST(:result AS jsonb), :error )
+                            ( :parent_id, :pair, :exchange, :timeframe, :timeframe_stop, :skip, :timestamp_start, :timestamp_end, :structure_name, CAST(:result AS jsonb), :error )
                         ON CONFLICT 
-                            ( symbol, exchange, timeframe, timeframe_stop, skip, timestamp_start, timestamp_end, structure_name )
-                        DO UPDATE SET symbol = EXCLUDED.symbol  -- 💚 并不实际修改数据
+                            ( pair, exchange, timeframe, timeframe_stop, skip, timestamp_start, timestamp_end, structure_name )
+                        DO UPDATE SET pair = EXCLUDED.pair  -- 💚 并不实际修改数据
                         RETURNING id                            -- 💚 无论是否有冲突，都会返回 id
                         """
                     ),
                     {
                         "parent_id": parent_id,  # nullable
-                        "symbol": payload.symbol.strip().lower(),
+                        "pair": payload.pair.strip().lower(),
                         "exchange": payload.exchange.strip().lower(),
                         "timeframe": get_enum_timeframe_value(payload.timeframe),
                         "timeframe_stop": get_enum_timeframe_value(payload.timeframe_stop),
@@ -185,7 +185,7 @@ class PgAnalysisResultService:
             #             """
             #         SELECT result FROM analysis_results
             #         WHERE
-            #             symbol = :symbol AND
+            #             pair = :pair AND
             #             exchange = :exchange AND
             #             timeframe = :timeframe AND
             #             timeframe_stop = :timeframe_stop AND
@@ -196,7 +196,7 @@ class PgAnalysisResultService:
             #         """
             #         ),
             #         {
-            #             "symbol": payload.symbol.strip().lower(),
+            #             "pair": payload.pair.strip().lower(),
             #             "exchange": payload.exchange.strip().lower(),
             #             "timeframe": get_enum_timeframe_value(payload.timeframe),
             #             "timeframe_stop": get_enum_timeframe_value(payload.timeframe_stop),
@@ -214,7 +214,7 @@ class PgAnalysisResultService:
             # if row and "result" in row:
             #     return row["result"]
             stmt = select(DbAnalysisResultItem.result).where(
-                DbAnalysisResultItem.symbol == payload.symbol.strip().lower(),
+                DbAnalysisResultItem.pair == payload.pair.strip().lower(),
                 DbAnalysisResultItem.exchange == payload.exchange.strip().lower(),
                 DbAnalysisResultItem.timeframe == get_enum_timeframe_value(payload.timeframe),
                 DbAnalysisResultItem.timeframe_stop == get_enum_timeframe_value(payload.timeframe_stop),

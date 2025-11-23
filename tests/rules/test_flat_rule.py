@@ -14,7 +14,7 @@ def test_all_rules():
     job_payload = JobPayload(
         market_trend=EnumMarketTrend.DOWNTREND,
         wave_type=EnumWaveType.FLAT,
-        symbol="BTC/USDT",
+        pair="BTC/USDT",
         exchange="binance",
         timeframe=EnumTimeframe.one_week,
         timeframe_stop=EnumTimeframe.one_hour,

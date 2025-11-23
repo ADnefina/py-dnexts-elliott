@@ -19,7 +19,7 @@ def test_draw_impulse_chart():
         job_payload = JobPayload(
             market_trend=market_trend,
             wave_type=EnumWaveType.IMPULSE,
-            symbol="BTC/USDT",
+            pair="BTC/USDT",
             exchange="binance",
             timeframe=EnumTimeframe.one_week,
             timeframe_stop=EnumTimeframe.one_hour,
@@ -70,7 +70,7 @@ def test_all_rules():
         job_payload = JobPayload(
             market_trend=market_trend,
             wave_type=EnumWaveType.IMPULSE,
-            symbol="BTC/USDT",
+            pair="BTC/USDT",
             exchange="binance",
             timeframe=EnumTimeframe.one_week,
             timeframe_stop=EnumTimeframe.one_hour,

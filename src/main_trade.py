@@ -8,10 +8,11 @@ import os
 import multiprocessing as mp
 
 import faulthandler
-from typing import Optional, Set
+from typing import Any, Dict, List, Optional, Set
 import ray
 from sqlalchemy import Tuple
 
+from entities.tradings import Tradings
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend, to_enum_market_trend
 from enums.tradings.enum_order_side import EnumOrderSide
 from enums.tradings.enum_order_type import EnumOrderType
@@ -71,24 +72,24 @@ broker_binance = BrokerBinance()
 pg_price_service = PgPriceService()
 pg_trading_service = PgTradingService()
 pg_trading_order_service = PgTradingOrderService()
+const_leverage = 5
+const_risk_tolerance = 0.1
 
 
-def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]]:
+def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[ElliottWave]]:
     method_name = "detect_main_wave"
 
-    scan_symbol = YmlConfigUtil.load_string("scan.data_frame.symbol", "BTC/USDT")
+    scan_pair = YmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
     scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
     scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
     scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.one_hour))
     scan_skip = YmlConfigUtil.load_int("scan.data_frame.skip", 5)
 
     timestamp_start = 0
-    timestamp_end = pg_price_service.query_latest_timestamp(
-        symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe
-    )
+    timestamp_end = pg_price_service.query_latest_timestamp(pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe)
 
     #   必须是有明确方向的波浪
-    all_wave_types = [
+    all_main_wave_types = [
         EnumWaveType.IMPULSE,
         EnumWaveType.DIAGONAL_LEADING,
         EnumWaveType.DIAGONAL_ENDING,
@@ -96,13 +97,13 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]
         EnumWaveType.ZIGZAG_DOUBLE,
         EnumWaveType.ZIGZAG_TRIPLE,
     ]
-    combinations = [
+    main_combinations = [
         (market_trend, wave_type)
         for market_trend in [EnumMarketTrend.UPTREND, EnumMarketTrend.DOWNTREND]  #   两个方向组合
-        for wave_type in all_wave_types
+        for wave_type in all_main_wave_types
     ]
 
-    for market_trend, wave_type in combinations:
+    for market_trend, wave_type in main_combinations:
         if not is_valid_enum_market_trend(market_trend):
             raise ValueError(f"{ method_name } 无法启动，无效的 market_trend={market_trend}")
         if not is_valid_enum_wave_type(wave_type):
@@ -115,7 +116,7 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]
         #
         payload = JobPayload(
             market_trend=market_trend,
-            symbol=scan_symbol,
+            pair=scan_pair,
             exchange=scan_exchange,
             timeframe=scan_timeframe,
             timeframe_stop=scan_timeframe_stop,
@@ -139,7 +140,7 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]
             LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
 
             dataframe_count = pg_price_service.query_dataframe_count(
-                symbol=scan_symbol,
+                pair=scan_pair,
                 exchange=scan_exchange,
                 timeframe=scan_timeframe,
                 timestamp_start=payload.timestamp_start,
@@ -182,13 +183,14 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]
                     # )
                     # PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
                 #
-                return payload, unique_set
+                random_wave = next(iter(unique_set)) if len(unique_set) > 0 else None
+                return payload, random_wave
             else:
                 LogUtil.warning(f"⚠️ detect error: {err}")
 
             #
             count = pg_price_service.query_previous_count(
-                symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
             )
             if count is None or count < win_size_min:
                 LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
@@ -196,7 +198,7 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[Set[ElliottWave]]
 
             #
             timestamp_end = pg_price_service.query_previous_timestamp(
-                symbol=scan_symbol, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
             )
 
             LogUtil.debug(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
@@ -228,7 +230,7 @@ def predict_subwave(
 
     #   查询最新时间
     timestamp_end = pg_price_service.query_latest_timestamp(
-        symbol=payload.symbol,
+        pair=payload.pair,
         exchange=payload.exchange,
         timeframe=child_timeframe,
     )
@@ -255,15 +257,54 @@ def predict_subwave(
     return None
 
 
+def exchange_get_positions(
+    payload: JobPayload,
+) -> Optional[List[Dict[str, Any]]]:
+    method_name = "is_position_closed"
+    if not isinstance(payload, JobPayload):
+        raise RuntimeError(f"{ method_name } :: invalid payload={ payload }")
+    if payload.symbol is None:
+        raise RuntimeError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
+
+    return broker_binance.get_positions(symbol=payload.symbol)
+
+    # main_order = pg_trading_order_service.get_by_order_role(
+    #     trading_id=trading_id,
+    #     subwave_no=subwave_no,
+    #     order_role="main",
+    # )
+    # if main_order is None:
+    #     raise ValueError(f"{ method_name } :: main_order not found, trading_id={ trading_id }, subwave_no={ subwave_no }")
+
+    # main_order_id = int(main_order.order_id)
+    # order_list = broker_binance.get_all_orders(
+    #     symbol=trading_pair.symbol,
+    #     order_id=main_order_id,
+    #     exclude_order_id=main_order_id,
+    # )
+    # if isinstance(order_list, list) and len(order_list) > 0:
+    #     order = order_list[0]
+    #     if order and "reduceOnly" in order and order["reduceOnly"] == True:
+    #         return True
+
+    # return False
+
+
 #
 #   查询交易所的订单
 #
-def exchange_get_orders(
+def exchange_get_open_orders(
     payload: JobPayload,
-    elliott_wave: ElliottWave,
-    trading_id: int,
 ):
-    pass
+    method_name = "exchange_get_open_orders"
+
+    if not isinstance(payload, JobPayload):
+        raise RuntimeError(f"{ method_name } :: invalid payload={ payload }")
+    if payload.symbol is None:
+        raise RuntimeError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
+
+    broker_binance = BrokerBinance()
+    return broker_binance.get_open_orders(symbol=payload.symbol)
 
 
 def exchange_close_orders():
@@ -274,27 +315,31 @@ def exchange_close_orders():
 #   在交易所下单
 #
 def exchange_place_order(
+    payload: JobPayload,
     trading_id: int,
     subwave_no: int,
-    leverage: int,  #   1
     order_side: EnumOrderSide,
     order_type: EnumOrderType,
     price: float,  #   当 order_type = EnumOrderType.MARKET，此值无效
     take_profit_price: float,  #   止盈价格
     stop_loss_price: float,  #   止损
-    risk_tolerance: float = 0.01,  #   奉献容忍度
-    exchange: str = "binance",
-    pair: str = "BTC/USDT",
 ):
-    method_name = "place_order"
+    method_name = "exchange_place_order"
+
+    if not isinstance(payload, JobPayload):
+        raise RuntimeError(f"{ method_name } :: invalid payload={ payload }")
+    if payload.pair is None:
+        raise RuntimeError(f"{ method_name } :: invalid payload.pair={ payload.pair }")
 
     max_allowed_drift_seconds = 5 * 60
-    if not is_timestamp_drift_within_limit(exchange=exchange, pair=pair, max_allowed_drift_seconds=max_allowed_drift_seconds):
+    if not is_timestamp_drift_within_limit(
+        exchange=payload.exchange, pair=payload.pair, max_allowed_drift_seconds=max_allowed_drift_seconds
+    ):
         raise RuntimeError(
-            f"{ method_name } :: timestamp drift between { exchange } server and database latest quote exceeds { max_allowed_drift_seconds } seconds"
+            f"{ method_name } :: timestamp drift between { payload.exchange } server and database latest quote exceeds { max_allowed_drift_seconds } seconds"
         )
 
-    trading_pair: TradingPair = BrokerUtil.parse_trading_pair(pair_str=pair)
+    trading_pair: TradingPair = BrokerUtil.parse_trading_pair(pair_str=payload.pair)
     if trading_pair is None:
         raise RuntimeError(f"{ method_name } :: invalid trading_pair={ trading_pair }")
 
@@ -302,13 +347,13 @@ def exchange_place_order(
     res = broker_binance.place_otoco_order_by_risk_tolerance(
         asset=trading_pair.quote_asset,
         symbol=trading_pair.symbol,
-        leverage=leverage,
+        leverage=const_leverage,
         order_side=order_side,
         order_type=order_type,
         price=price,
         take_profit_price=take_profit_price,
         stop_loss_price=stop_loss_price,
-        risk_tolerance=risk_tolerance,
+        risk_tolerance=const_risk_tolerance,  # 风险承受度
     )
     if res:
         exchange_main_order_id = str(res["main"]["order_id"])
@@ -344,33 +389,6 @@ def exchange_place_order(
     return False
 
 
-def is_position_closed(
-    trading_id: int,
-):
-    method_name = "is_position_closed"
-    trading = pg_trading_service.get_by_id(id=trading_id)
-    if trading is None:
-        raise ValueError(f"{ method_name } :: invalid trading={ trading }")
-    if not TypeUtil.is_non_empty_str(trading.exchange_open_order_id):
-        raise ValueError(f"{ method_name } :: invalid trading.exchange_open_order_id={ trading.exchange_open_order_id }")
-    if not TypeUtil.is_non_empty_str(trading.symbol):
-        raise ValueError(f"{ method_name } :: invalid trading.symbol={ trading.symbol }")
-
-    symbol = trading.symbol.replace("/", "").upper()
-    open_order_id = int(trading.exchange_open_order_id)
-    order_list = broker_binance.get_all_orders(
-        symbol=symbol,
-        order_id=open_order_id,
-        exclude_order_id=open_order_id,
-    )
-    if isinstance(order_list, list) and len(order_list) > 0:
-        order = order_list[0]
-        if order and "reduceOnly" in order and order["reduceOnly"] == True:
-            return True
-
-    return False
-
-
 #
 #   检查「交易所时间」与「报价数据时间」的偏差是否在允许范围内
 #
@@ -385,17 +403,13 @@ def is_timestamp_drift_within_limit(
     if exchange_server_timestamp is None:
         return False
     latest_quote_timestamp = pg_price_service.query_latest_timestamp(
-        symbol=pair, exchange=exchange, timeframe=EnumTimeframe.one_minutes
+        pair=pair, exchange=exchange, timeframe=EnumTimeframe.one_minutes
     )
     if latest_quote_timestamp is None:
         return False
     #
     drift = abs(exchange_server_timestamp - latest_quote_timestamp)
     return drift <= max_allowed_drift_seconds
-
-
-const_leverage = 5
-const_risk_tolerance = 0.1
 
 
 #
@@ -407,49 +421,52 @@ def counter_trend_trading(
     trading_id: int,
 ):
     method_name = "counter_trend_trading"
+
+    if not isinstance(payload, JobPayload):
+        raise RuntimeError(f"{ method_name } :: invalid payload={ payload }")
+    if payload.symbol is None:
+        raise RuntimeError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
+
     if not TypeUtil.is_int(trading_id) or trading_id <= 0:
         raise ValueError(f"{ method_name } :: invalid trading_id={ trading_id }")
 
-    #   payload.symbol = "BTC/USDT"
-    trading_pair: TradingPair = BrokerUtil.parse_trading_pair(payload.symbol)
-    if trading_pair is None:
-        raise ValueError(f"{ method_name } :: failed to parse payload.symbol={ payload.symbol }")
-
     #   1，获取当前的阶段
     current_following_step: int = pg_trading_service.get_current_following_step(id=trading_id)
+
+    #   2，计算止损价格
     last_subwave_extreme_price = elliott_wave.get_last_subwave_extreme_price()
     if last_subwave_extreme_price is None:
         raise ValueError(f"{ method_name } :: failed to get last_subwave_extreme_price={ last_subwave_extreme_price }")
 
-    live_price = BrokerBinance().get_price(symbol=trading_pair.symbol)
+    #   3，获得当前价格
+    live_price = BrokerBinance().get_price(symbol=payload.symbol)
     if live_price is None:
-        raise ValueError(f"{ method_name } :: failed to get live_price={ live_price }, payload.symbol={ payload.symbol }")
+        raise ValueError(f"{ method_name } :: failed to get live_price={ live_price }, payload.symbol={ payload.pair }")
+
+    #   4，计算止盈价格
+    #   所以止盈价格 take_profit_price 就故意设置的无法到达，然后通过检测波浪来出发平仓
+    order_side = EnumOrderSide.BUY if EnumMarketTrend.DOWNTREND == elliott_wave.market_trend else EnumOrderSide.SELL
+    if EnumOrderSide.BUY == order_side:
+        take_profit_price = live_price * 2
+    else:
+        take_profit_price = live_price / 2
 
     #
     if 0 == current_following_step:
         #   此时已经有 0 个已探明子浪
         #   此时，无订单
         #   第一浪与锁定的波浪方向相反
-        #   1 💎 根据趋势方向下单，设置止损，无法设置止盈
-        order_side = EnumOrderSide.BUY if EnumMarketTrend.DOWNTREND == elliott_wave.market_trend else EnumOrderSide.SELL
-        if EnumOrderSide.BUY == order_side:
-            take_profit_price = live_price * 2
-        else:
-            take_profit_price = live_price / 2
-
-        if not exchange_get_orders():
+        #   1 💎 根据趋势方向下单，设置止损，无法设置止盈。
+        if not exchange_get_positions(payload=payload):
             exchange_place_order(
+                payload=payload,
                 trading_id=trading_id,
                 subwave_no=1,
-                leverage=const_leverage,  #   1
                 order_side=order_side,
                 order_type=EnumOrderType.MARKET,
                 price=0,  #   当 order_type = EnumOrderType.MARKET，此值无效
                 take_profit_price=take_profit_price,  #   止盈价格
                 stop_loss_price=last_subwave_extreme_price,  #   止损
-                risk_tolerance=const_risk_tolerance,  #   奉献容忍度
-                exchange=payload.exchange,
-                pair=payload.symbol,  #   payload.symbol 其实就是 pair
             )
 
         #   2 探索第一个子浪
@@ -463,12 +480,13 @@ def counter_trend_trading(
             pg_trading_service.update_followed_subwave(
                 id=trading_id,
                 subwave=child_elliott_wave,
+                predicted_subwave_no=1,
             )
 
     elif 1 == current_following_step:
-        #   此时已经有 1 个已探明子浪
-        #   1 此时有订单，✅ 订单结账
-        if exchange_get_orders():
+        #   一子浪平仓
+        #   此时有仓位，✅ 平仓
+        if exchange_get_positions(payload=payload):
             exchange_close_orders(
                 payload=payload,
                 elliott_wave=elliott_wave,
@@ -485,10 +503,11 @@ def counter_trend_trading(
             pg_trading_service.update_followed_subwave(
                 id=trading_id,
                 subwave=child_elliott_wave,
+                predicted_subwave_no=2,
             )
             #   3 第三子浪开始
             #     💎 根据趋势方向下单，设置止损，无法设置止盈
-            if not exchange_get_orders():
+            if not exchange_get_positions(payload=payload):
                 exchange_place_order(
                     payload=payload,
                     elliott_wave=elliott_wave,
@@ -509,23 +528,26 @@ def counter_trend_trading(
             pg_trading_service.update_followed_subwave(
                 id=trading_id,
                 subwave=child_elliott_wave,
+                predicted_subwave_no=3,
             )
-            #   此时有订单，✅ 订单结账
-            if exchange_get_orders():
+            #   三子浪平仓
+            #   此时有仓位，✅ 平仓
+            if exchange_get_positions(payload=payload):
                 exchange_close_orders(
                     payload=payload,
                     elliott_wave=elliott_wave,
                     trading_id=trading_id,
                 )
+
+            #
+            #   TODO
+            #   三子浪主浪确认
+            #   尝试探索主浪是否符合某种波浪
+            #
+
     elif 3 == current_following_step:
         #   此时已经有 3 个已探明子浪
         #   1 探索第四子浪
-
-        #
-        #   TODO
-        #   尝试探索主浪是否符合某种波浪
-        #
-
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
@@ -536,6 +558,7 @@ def counter_trend_trading(
             pg_trading_service.update_followed_subwave(
                 id=trading_id,
                 subwave=child_elliott_wave,
+                predicted_subwave_no=4,
             )
 
     elif 4 == current_following_step:
@@ -552,9 +575,19 @@ def counter_trend_trading(
             pg_trading_service.update_followed_subwave(
                 id=trading_id,
                 subwave=child_elliott_wave,
+                predicted_subwave_no=5,
             )
-        #   结束
-        pg_trading_service.complete_trading(id=trading_id)
+
+            #
+            #   TODO
+            #   五子浪主浪确认
+            #   尝试探索主浪是否符合某种波浪
+            #
+
+            #   计算成功：锁定主浪；主浪结束位置 移动到此时间
+            #   计算失败：从最新报价时间，开启全新探索
+            #   结束
+            pg_trading_service.complete_trading(id=trading_id)
 
 
 def call_sleep(seconds: float = 5):
@@ -567,37 +600,52 @@ def call_sleep(seconds: float = 5):
 #
 def main():
     method_name = "main"
-    while True:
-        payload: JobPayload
-        payload, wave_set = Set[ElliottWave] = detect_main_wave()
-        if wave_set is None or 0 == len(wave_set):
-            call_sleep()
-            continue
 
-        # for wave in wave_set:
-        # 取第一个元素
-        wave: ElliottWave = list(wave_set)[0]
-        trading_id: int = pg_trading_service.lock_trading(payload=payload, elliott_wave=wave)
-        if not TypeUtil.is_int(trading_id) or trading_id <= 0:
-            LogUtil.error(f"{ method_name } :: ❌ failed to lock_trading")
+    while True:
+        main_payload: JobPayload = None
+        main_wave: ElliottWave = None
+
+        #   查询已经存在的交易
+        ongoing_trading: Tradings = pg_trading_service.get_ongoing_trading()
+        if ongoing_trading is None:
+            main_payload, main_wave = detect_main_wave()
+            if main_wave is not None:
+                LogUtil.debug(f"{ method_name } :: find elliott wave, try to lock it")
+                pg_trading_service.lock_trading(payload=main_payload, elliott_wave=main_wave)
+
+        #   确定是否发现并锁定成功
+        ongoing_trading: Tradings = pg_trading_service.get_ongoing_trading()
+        if ongoing_trading is None:
+            LogUtil.error(f"{ method_name } :: ❌ failed to detect_main_wave and lock_trading")
             call_sleep()
             continue
 
         #
-        while True:
-            #   如果订单被平仓（止盈/止损/用户手动）
-            if is_position_closed(trading_id=trading_id):
-                pg_trading_service.complete_trading(id=trading_id)
-                break
+        main_payload = ongoing_trading.payload
+        main_wave = ongoing_trading.elliott_wave
+        trading_id = ongoing_trading.id
 
-            if EnumTradingStatus.COMPLETED == pg_trading_service.get_status_by_id(id=trading_id):
-                break
+        #   左侧交易
+        counter_trend_trading(
+            payload=main_payload,
+            elliott_wave=main_wave,
+            trading_id=trading_id,
+        )
 
-            #   左侧交易
-            counter_trend_trading()
+        #   休息片刻
+        call_sleep()
 
-            #   休息片刻
-            call_sleep()
+        # #
+        # while True:
+        #     #   如果订单被平仓（止盈/止损/用户手动）
+        #     positions = exchange_get_positions(trading_id=trading_id)
+        #     if not isinstance(positions, list) or 0 == len(positions):
+        #         #   没有仓位了
+        #         pg_trading_service.complete_trading(id=trading_id)
+        #         break
+
+        #     if EnumTradingStatus.COMPLETED == pg_trading_service.get_status_by_id(id=trading_id):
+        #         break
 
 
 #
