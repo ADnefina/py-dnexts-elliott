@@ -1,6 +1,7 @@
 import json
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+
 from enums.tradings.enum_order_side import EnumOrderSide, is_valid_enum_order_side, to_enum_order_side
 from enums.tradings.enum_order_type import EnumOrderType, is_valid_enum_order_type, to_enum_order_type
 from enums.tradings.enum_position_side import EnumPositionSide, is_valid_enum_position_side, to_enum_enum_position_side
@@ -297,11 +298,30 @@ class BrokerBinance(IBroker):
         take_profit_price: float,  #   止盈价格
         stop_loss_price: float,  #   止损价格
         test_only: bool = False,
-    ) -> Optional[List[int]]:
+    ) -> Optional[Dict[str, Any]]:
         #
         #   New Order list - OTOCO (TRADE)
         #   https://developers.binance.com/docs/binance-spot-api-docs/rest-api/trading-endpoints
         #
+        """
+
+        Returns:
+        {
+            "main" : {
+                "err" : None or str,        #   None 并且 order_id 为大于零的 int 值算成功
+                "order_id" : None or int,
+            },
+            take_profit : {
+                "err" : None or str,
+                "order_id" : None or int,
+            },
+            stop_loss : {
+                "err" : None or str,
+                "order_id" : None or int,
+            },
+        }
+        """
+
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         if not TypeUtil.is_non_empty_str(symbol):
             raise ValueError(f"{ method_name } :: invalid symbol={ symbol }")
@@ -413,7 +433,8 @@ class BrokerBinance(IBroker):
 
         for order_name, order_value in order_map.items():
             #   创建订单
-            order_id = self._create_order(payload=order_value)
+            err, order_id = self._create_order(payload=order_value)
+            order_map[order_name]["err"] = err
             order_map[order_name]["order_id"] = order_id
 
         #   失败的订单数量
@@ -423,8 +444,10 @@ class BrokerBinance(IBroker):
         if failed_count > 0:
             #   有一个订单创建失败，撤销所有已创建的订单
             self.cancel_orders(symbol=symbol, order_ids=created_order_ids)
-            return None
         #
+        order_map["success"] = all(
+            v["err"] is None and TypeUtil.is_int(v["order_id"]) and v["order_id"] > 0 for v in order_map.values()
+        )
         return order_map
 
     #
@@ -442,7 +465,7 @@ class BrokerBinance(IBroker):
         stop_loss_price: float,
         risk_tolerance: float = 0.01,
         test_only: bool = False,
-    ) -> Optional[PositionSizingResult]:
+    ) -> Optional[Dict[str, Any]]:
         position_result: PositionSizingResult = self.calculate_position_sizing(
             asset=asset,
             symbol=symbol,
@@ -791,7 +814,7 @@ class BrokerBinance(IBroker):
             params = {}
             positions = self.send_signed_request(
                 "GET",
-                "/fapi/v2/positionRisk",
+                "/fapi/v3/positionRisk",
                 params,
             )
             if not isinstance(positions, list) or 0 == len(positions):
@@ -841,7 +864,9 @@ class BrokerBinance(IBroker):
                 }
             ]
             """
-            positions = [item for item in positions if item and "positionAmt" in item and float(item["positionAmt"]) > 0]
+            #   positionAmt > 0 持有多头
+            #   positionAmt < 0 持有空头
+            positions = [item for item in positions if item and "positionAmt" in item and abs(float(item["positionAmt"])) > 0]
             if TypeUtil.is_non_empty_str(symbol):
                 positions = [item for item in positions if item and "symbol" in item and symbol == item["symbol"]]
             if is_valid_enum_position_side(position_side):
@@ -856,6 +881,134 @@ class BrokerBinance(IBroker):
                 return None
 
             return positions
+        except Exception as e:
+            LogUtil.error(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None
+
+    #
+    #   关闭持仓（合约市场）
+    #
+    def close_full_positions(
+        self,
+        symbol: Optional[str] = None,
+        position_side: Optional[EnumPositionSide] = None,
+    ) -> Optional[List[Dict[str, Any]]]:
+        """
+        批量下单(TRADE)
+        https://developers.binance.com/docs/zh-CN/derivatives/usds-margined-futures/trade/rest-api/Place-Multiple-Orders
+
+        API:
+        POST /fapi/v1/batchOrders
+
+        Returns:
+            []      - 表示当前没有仓位
+            [...]   - 返回关闭了一个或者多个仓位的订单列表
+        """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        try:
+            positions = self.get_positions(symbol=symbol, position_side=position_side)
+            if not isinstance(positions, list) or 0 == len(positions):
+                #
+                return []
+
+            #   关闭所有 open 的 orders
+            self.cancel_orders(symbol=symbol, order_type=EnumOrderType.TAKE_PROFIT_MARKET)
+            self.cancel_orders(symbol=symbol, order_type=EnumOrderType.STOP_MARKET)
+
+            #
+            close_position_orders = []
+            for position in positions:
+                if position and "symbol" in position and "positionAmt" in position:
+                    position_amt = float(position["positionAmt"])
+                    if position_amt > 0:
+                        # 如果 positionAmt > 0（你是多头），要卖出（side=SELL）相应数量以平仓。
+                        close_position_orders.append(
+                            {
+                                "symbol": position["symbol"],
+                                "positionAmt": abs(position_amt),
+                                "side": "SELL",
+                                "positionSide": "LONG",  # Hedge 模式下必填
+                            }
+                        )
+                    elif position_amt < 0:
+                        # 如果 positionAmt < 0（你是空头），要买入（side=BUY）相应数量以平仓。
+                        close_position_orders.append(
+                            {
+                                "symbol": position["symbol"],
+                                "positionAmt": abs(position_amt),
+                                "side": "BUY",
+                                "positionSide": "SHORT",  # Hedge 模式下必填
+                            }
+                        )
+            """
+            batch = [
+                {
+                    "symbol": "BTCUSDT",
+                    "side": "SELL",
+                    "type": "MARKET",
+                    "quantity": "0.001",
+                    "reduceOnly": True,  # 注意布尔类型
+                },
+                {
+                    "symbol": "ETHUSDT",
+                    "side": "BUY",
+                    "type": "MARKET",
+                    "quantity": "0.01",
+                    "reduceOnly": True,
+                },
+            ]
+            """
+            batch_orders = []
+            for order in close_position_orders:
+                batch_orders.append(
+                    {
+                        "symbol": order["symbol"],
+                        "side": order["side"],
+                        "positionSide": order["positionSide"],
+                        "type": "MARKET",
+                        "quantity": str(order["positionAmt"]),
+                        # "reduceOnly": "true",  # 注意布尔类型
+                    }
+                )
+
+            params = {
+                "batchOrders": json.dumps(batch_orders),
+            }
+            response = self.send_signed_request(
+                "POST",
+                "/fapi/v1/batchOrders",
+                params,
+            )
+            """
+            [
+                {
+                    'orderId': 836127885655, 
+                    'symbol': 'BTCUSDT', 
+                    'status': 'NEW', 
+                    'clientOrderId': 'ZtaoePGsBUAHgPbh6DUa72', 
+                    'price': '0.00', 
+                    'avgPrice': '0.00', 
+                    'origQty': '0.002', 
+                    'executedQty': '0.000', 
+                    'cumQty': '0.000', 
+                    'cumQuote': '0.00000', 
+                    'timeInForce': 'GTC', 
+                    'type': 'MARKET', 
+                    'reduceOnly': True, 
+                    'closePosition': False, 
+                    'side': 'BUY', 
+                    'positionSide': 'SHORT', 
+                    'stopPrice': '0.00', 
+                    'workingType': 'CONTRACT_PRICE', 
+                    'priceProtect': False, ...
+                }
+            ]
+            """
+            if not isinstance(response, list) or 0 == len(response):
+                return None
+
+            return response
         except Exception as e:
             LogUtil.error(f"{ method_name } :: exception={ str(e) }")
         #
@@ -1115,7 +1268,10 @@ class BrokerBinance(IBroker):
         offset = server_time - local_time
         return int(time.time() * 1000) + offset
 
-    def _create_order(self, payload: Any) -> Optional[int]:
+    def _create_order(
+        self,
+        payload: Any,
+    ) -> Tuple[Optional[str], Optional[int]]:
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         try:
             order_id = None
@@ -1127,8 +1283,7 @@ class BrokerBinance(IBroker):
             if response and "orderId" in response:
                 order_id = int(response["orderId"])
             #   787563326277
-            return order_id
+            return None, order_id
         except Exception as e:
             LogUtil.error(f"{ method_name } :: exception={ str(e) }")
-        #
-        return None
+            return str(e), None

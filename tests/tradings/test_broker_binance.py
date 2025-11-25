@@ -2,6 +2,7 @@ from enums.tradings.enum_order_side import EnumOrderSide
 from enums.tradings.enum_order_type import EnumOrderType
 from enums.tradings.enum_position_side import EnumPositionSide
 from tradings.brokers.broker_binance import BrokerBinance
+from utils.type_util import TypeUtil
 
 
 def test_get_server_timestamp():
@@ -161,7 +162,7 @@ def test_place_strategy_order_limit():
         price=60000,
         take_profit_price=150000.00,
         stop_loss_price=50000,
-        risk_tolerance=0.1,
+        risk_tolerance=0.2,
     )
     # {
     # 'main': {
@@ -249,5 +250,43 @@ def test_set_position_take_profit_for_buy():
     print(res)
 
 
+def test_close_full_positions():
+
+    symbol = "BTCUSDT"
+    broker_binance = BrokerBinance()
+
+    #   开仓
+    res = broker_binance.place_otoco_order_by_risk_tolerance(
+        asset="USDT",
+        symbol=symbol,
+        leverage=10,
+        order_side=EnumOrderSide.SELL,
+        order_type=EnumOrderType.MARKET,
+        price=0,
+        take_profit_price=80000.00,  #   止盈
+        stop_loss_price=110000,
+        risk_tolerance=0.2,
+    )
+    print(res)
+    assert res
+    assert "success" in res
+    assert res["success"] is True
+
+    #   平仓
+    res = broker_binance.close_full_positions(symbol=symbol)
+    assert res
+    assert isinstance(res, list)
+    assert len(res) > 0
+    assert TypeUtil.is_int(res[0]["orderId"])
+    assert res[0]["orderId"] > 0
+
+
+def test_close_full_positions_close_only():
+    symbol = "BTCUSDT"
+    broker_binance = BrokerBinance()
+    res = broker_binance.close_full_positions(symbol=symbol)
+    assert res
+
+
 if __name__ == "__main__":
-    test_set_position_stop_loss_for_buy()
+    test_close_full_positions_close_only()

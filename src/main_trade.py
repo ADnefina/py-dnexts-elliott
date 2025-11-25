@@ -19,7 +19,13 @@ from enums.tradings.enum_order_type import EnumOrderType
 from enums.tradings.enum_trading_status import EnumTradingStatus
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from enums.enum_wave_category import is_valid_enum_wave_category
-from enums.enum_wave_type import EnumWaveType, get_all_wave_types, is_valid_enum_wave_type, to_enum_wave_type
+from enums.enum_wave_type import (
+    EnumWaveType,
+    get_all_wave_types,
+    get_wave_types_with_wave_count,
+    is_valid_enum_wave_type,
+    to_enum_wave_type,
+)
 from models.tradings.trading_pair import TradingPair
 from services.data.pg_trading_order_service import PgTradingOrderService
 from services.data.pg_trading_service import PgTradingService
@@ -76,7 +82,12 @@ const_leverage = 5
 const_risk_tolerance = 0.1
 
 
-def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[ElliottWave]]:
+def detect_main_wave(
+    timestamp_start: Optional[int] = None,
+    timestamp_end: Optional[int] = None,
+    market_trends: Optional[List[EnumMarketTrend]] = None,
+    wave_types: Optional[List[EnumWaveType]] = None,
+) -> Tuple[Optional[JobPayload], Optional[ElliottWave]]:
     method_name = "detect_main_wave"
 
     scan_pair = YmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
@@ -85,22 +96,42 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[ElliottWave]]:
     scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.one_hour))
     scan_skip = YmlConfigUtil.load_int("scan.data_frame.skip", 5)
 
-    timestamp_start = 0
-    timestamp_end = pg_price_service.query_latest_timestamp(pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe)
+    #   参数组合
+    scan_timestamp_start = timestamp_start if TypeUtil.is_int(timestamp_start) else 0
+    if TypeUtil.is_int(timestamp_end):
+        scan_timestamp_end = timestamp_end
+    else:
+        scan_timestamp_end = pg_price_service.query_latest_timestamp(
+            pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe
+        )
 
-    #   必须是有明确方向的波浪
-    all_main_wave_types = [
-        EnumWaveType.IMPULSE,
-        EnumWaveType.DIAGONAL_LEADING,
-        EnumWaveType.DIAGONAL_ENDING,
-        EnumWaveType.ZIGZAG,
-        EnumWaveType.ZIGZAG_DOUBLE,
-        EnumWaveType.ZIGZAG_TRIPLE,
-    ]
+    if isinstance(market_trends, list):
+        if not all(is_valid_enum_market_trend(mt) for mt in market_trends):
+            raise ValueError(f"{ method_name } invalid market_trends={ market_trends }")
+        scan_all_market_trends = market_trends
+    else:
+        scan_all_market_trends = [EnumMarketTrend.UPTREND, EnumMarketTrend.DOWNTREND]
+
+    if isinstance(wave_types, list):
+        if not all(is_valid_enum_wave_type(wt) for wt in wave_types):
+            raise ValueError(f"{ method_name } invalid wave_types={ wave_types }")
+        scan_all_main_wave_types = wave_types
+    else:
+        #   默认扫描的 必须是有明确方向的波浪
+        scan_all_main_wave_types = [
+            EnumWaveType.IMPULSE,
+            EnumWaveType.DIAGONAL_LEADING,
+            EnumWaveType.DIAGONAL_ENDING,
+            EnumWaveType.ZIGZAG,
+            EnumWaveType.ZIGZAG_DOUBLE,
+            EnumWaveType.ZIGZAG_TRIPLE,
+        ]
+
+    #
     main_combinations = [
         (market_trend, wave_type)
-        for market_trend in [EnumMarketTrend.UPTREND, EnumMarketTrend.DOWNTREND]  #   两个方向组合
-        for wave_type in all_main_wave_types
+        for market_trend in scan_all_market_trends
+        for wave_type in scan_all_main_wave_types  #   两个方向组合
     ]
 
     for market_trend, wave_type in main_combinations:
@@ -121,8 +152,8 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[ElliottWave]]:
             timeframe=scan_timeframe,
             timeframe_stop=scan_timeframe_stop,
             skip=scan_skip,
-            timestamp_start=timestamp_start,
-            timestamp_end=timestamp_end,
+            timestamp_start=scan_timestamp_start,
+            timestamp_end=scan_timestamp_end,
         )
         structure_cls_name = StructureUtil.type_to_class_name(structure_type)
         structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
@@ -137,7 +168,7 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[ElliottWave]]:
         while True:
             #
             LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
-            LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
+            LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={scan_timestamp_end}")
 
             dataframe_count = pg_price_service.query_dataframe_count(
                 pair=scan_pair,
@@ -190,18 +221,18 @@ def detect_main_wave() -> Tuple[Optional[JobPayload], Optional[ElliottWave]]:
 
             #
             count = pg_price_service.query_previous_count(
-                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=scan_timestamp_end
             )
             if count is None or count < win_size_min:
-                LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
+                LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={scan_timestamp_end}")
                 break
 
             #
-            timestamp_end = pg_price_service.query_previous_timestamp(
-                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+            scan_timestamp_end = pg_price_service.query_previous_timestamp(
+                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=scan_timestamp_end
             )
 
-            LogUtil.debug(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
+            LogUtil.debug(f"⚽️ will start the next detection using latest_timestamp={scan_timestamp_end}")
     #
     return None, None
 
@@ -502,6 +533,9 @@ def counter_trend_trading(
     else:
         take_profit_price = live_price / 2
 
+    #   下一个市场趋势
+    next_market_trend = to_enum_market_trend(elliott_wave.market_trend).opposite()
+
     #
     if 0 == current_following_step:
         #
@@ -594,10 +628,18 @@ def counter_trend_trading(
                 )
 
                 #
-                #   TODO
                 #   三子浪主浪确认
                 #   尝试探索主浪是否符合某种波浪
                 #
+                next_payload, next_wave = detect_main_wave(
+                    timestamp_start=elliott_wave.wave_timestamp_end,  #   从上一个主浪结束的位置开始
+                    timestamp_end=child_elliott_wave.wave_timestamp_end,  #   到子浪结束的时间戳
+                    market_trends=[next_market_trend],
+                    wave_types=get_wave_types_with_wave_count(wave_count=3),
+                )
+                if next_wave is not None:
+                    #   结束子浪预测，让程序自己去探索新的主浪
+                    pg_trading_service.complete_trading(id=trading_id)
 
     elif 3 == current_following_step:
         #   探索第四子浪
@@ -630,15 +672,18 @@ def counter_trend_trading(
             )
 
             #
-            #   TODO
             #   五子浪主浪确认
             #   尝试探索主浪是否符合某种波浪
             #
-
-            #   计算成功：锁定主浪；主浪结束位置 移动到此时间
-            #   计算失败：从最新报价时间，开启全新探索
-            #   结束
-            pg_trading_service.complete_trading(id=trading_id)
+            next_payload, next_wave = detect_main_wave(
+                timestamp_start=elliott_wave.wave_timestamp_end,  #   从上一个主浪结束的位置开始
+                timestamp_end=child_elliott_wave.wave_timestamp_end,  #   到子浪结束的时间戳
+                market_trends=[next_market_trend],
+                wave_types=get_wave_types_with_wave_count(wave_count=5),
+            )
+            if next_wave is not None:
+                #   结束子浪预测，让程序自己去探索新的主浪
+                pg_trading_service.complete_trading(id=trading_id)
 
 
 def call_sleep(seconds: float = 5):

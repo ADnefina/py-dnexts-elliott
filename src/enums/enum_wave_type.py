@@ -112,6 +112,17 @@ wave_type_subwave_count = {
 }
 
 
+def get_wave_types_with_wave_count(wave_count: int):
+    """
+    返回所有 value == target 的 key（EnumWaveType）
+    target 只能是 3 或 5
+    """
+    if wave_count not in (3, 5):
+        raise ValueError("get_wave_types_with_wave_count :: target must be either 3 or 5")
+
+    return [k for k, v in wave_type_subwave_count.items() if v == wave_count]
+
+
 def is_valid_enum_wave_type(value: Union[EnumWaveType, str]) -> bool:  #
     try:
         EnumWaveType(value)
