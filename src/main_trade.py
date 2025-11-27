@@ -523,14 +523,17 @@ def counter_trend_trading(
 
     #   1，获取当前的阶段
     current_following_step: int = pg_trading_service.get_current_following_step(id=trading_id)
+    ConsoleUtil.info(f"{ method_name } :: current_following_step={ current_following_step }")
 
     #   2，计算止损价格
     last_subwave_extreme_price = elliott_wave.get_last_subwave_extreme_price()
+    ConsoleUtil.info(f"{ method_name } :: last_subwave_extreme_price={ last_subwave_extreme_price }")
     if last_subwave_extreme_price is None:
         raise ValueError(f"{ method_name } :: failed to get last_subwave_extreme_price={ last_subwave_extreme_price }")
 
     #   3，获得当前价格
     live_price = BrokerBinance().get_price(symbol=payload.symbol)
+    ConsoleUtil.info(f"{ method_name } :: symbol={ payload.symbol }, live_price={ live_price }")
     if live_price is None:
         raise ValueError(f"{ method_name } :: failed to get live_price={ live_price }, payload.pair={ payload.pair }")
 
@@ -544,6 +547,7 @@ def counter_trend_trading(
 
     #   下一个市场趋势
     next_market_trend = to_enum_market_trend(elliott_wave.market_trend).opposite()
+    ConsoleUtil.info(f"{ method_name } :: next_market_trend={ next_market_trend }")
 
     #
     if 0 == current_following_step:
@@ -561,35 +565,54 @@ def counter_trend_trading(
             take_profit_price=take_profit_price,
             stop_loss_price=last_subwave_extreme_price,
         )
+        ConsoleUtil.info(f"{ method_name } :: exchange_open_position_safely={ placed_order }")
         if placed_order:
             #   探索第一个子浪
+            ConsoleUtil.info(f"{ method_name } :: will predict subwave #1")
             child_elliott_wave: ElliottWave = predict_subwave(
                 payload=payload,
                 elliott_wave=elliott_wave,
                 trading_id=trading_id,
             )
             if child_elliott_wave:
+                ConsoleUtil.info(
+                    f"{ method_name } :: found subwave #1 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
+                    f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
+                )
                 #   一子浪平仓
                 #   此时有仓位，✅ 平仓
                 closed_orders = exchange_close_positions_safely(
                     payload=payload,
                 )
+                ConsoleUtil.info(f"{ method_name } :: exchange_close_positions_safely={ closed_orders }")
                 if closed_orders:
                     #   标记第一个子浪 current_following_step = 1
-                    pg_trading_service.update_followed_subwave(
+                    err, affected_rows = pg_trading_service.update_followed_subwave(
                         id=trading_id,
                         subwave=child_elliott_wave,
                         predicted_subwave_no=1,
                     )
+                    ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+                else:
+                    ConsoleUtil.info(f"{ method_name } :: failed to close the position. please check the logs for details")
+            else:
+                ConsoleUtil.info(f"{ method_name } :: no subwave found")
+        else:
+            ConsoleUtil.info(f"{ method_name } :: failed to exchange_open_position_safely. please check the logs for details")
 
     elif 1 == current_following_step:
         #   探索第二个子浪
+        ConsoleUtil.info(f"{ method_name } :: will predict subwave #2")
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
             trading_id=trading_id,
         )
         if child_elliott_wave:
+            ConsoleUtil.info(
+                f"{ method_name } :: found subwave #2 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
+                f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
+            )
             #
             #   🍉 开仓 counter_trend_trading#2
             #
@@ -603,17 +626,26 @@ def counter_trend_trading(
                 take_profit_price=take_profit_price,
                 stop_loss_price=last_subwave_extreme_price,
             )
+            ConsoleUtil.info(f"{ method_name } :: exchange_open_position_safely={ placed_order }")
             if placed_order:
                 #   标记第二个子浪 current_following_step = 2
-                pg_trading_service.update_followed_subwave(
+                err, affected_rows = pg_trading_service.update_followed_subwave(
                     id=trading_id,
                     subwave=child_elliott_wave,
                     predicted_subwave_no=2,
                 )
+                ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+            else:
+                ConsoleUtil.info(
+                    f"{ method_name } :: failed to exchange_open_position_safely. please check the logs for details"
+                )
+        else:
+            ConsoleUtil.info(f"{ method_name } :: no subwave found")
 
     elif 2 == current_following_step:
         #   此时已经有 2 个已探明子浪
         #   此时有仓位，探索第三个子浪
+        ConsoleUtil.info(f"{ method_name } :: will predict subwave #3")
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
@@ -621,23 +653,34 @@ def counter_trend_trading(
         )
         #   2 探索到第三个子浪，保存数据库（ current_following_step = 3 ）
         if child_elliott_wave:
+            ConsoleUtil.info(
+                f"{ method_name } :: found subwave #3 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
+                f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
+            )
             #   三子浪平仓
             #   此时有仓位，✅ 平仓
             closed_orders = exchange_close_positions_safely(
                 payload=payload,
             )
+            ConsoleUtil.info(f"{ method_name } :: exchange_close_positions_safely={ closed_orders }")
             if closed_orders:
                 #   标记第三个子浪 current_following_step = 3
-                pg_trading_service.update_followed_subwave(
+                err, affected_rows = pg_trading_service.update_followed_subwave(
                     id=trading_id,
                     subwave=child_elliott_wave,
                     predicted_subwave_no=3,
                 )
+                ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
 
                 #
                 #   三子浪主浪确认
                 #   尝试探索主浪是否符合某种波浪
                 #
+                ConsoleUtil.info(
+                    f"{ method_name } :: will detect_main_wave #wave_count=3 timestamp_start={ elliott_wave.wave_timestamp_end }, "
+                    f"timestamp_end={ child_elliott_wave.wave_timestamp_end }"
+                    f"market_trends={ next_market_trend.value }"
+                )
                 next_payload, next_wave = detect_main_wave(
                     timestamp_start=elliott_wave.wave_timestamp_end,  #   从上一个主浪结束的位置开始
                     timestamp_end=child_elliott_wave.wave_timestamp_end,  #   到子浪结束的时间戳
@@ -645,39 +688,63 @@ def counter_trend_trading(
                     wave_types=get_wave_types_with_wave_count(wave_count=3),
                 )
                 if next_wave is not None:
+                    ConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=3 successfully")
                     #   结束子浪预测，让程序自己去探索新的主浪
                     pg_trading_service.complete_trading(id=trading_id)
+                else:
+                    ConsoleUtil.info(f"{ method_name } :: ❌ detect_main_wave #wave_count=3 failed")
+        else:
+            ConsoleUtil.info(f"{ method_name } :: subwave #3 not found")
 
     elif 3 == current_following_step:
         #   探索第四子浪
+        ConsoleUtil.info(f"{ method_name } :: will predict subwave #4")
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
             trading_id=trading_id,
         )
         if child_elliott_wave:
+            ConsoleUtil.info(
+                f"{ method_name } :: found subwave #4 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
+                f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
+            )
             #   标记第四个子浪 current_following_step = 4
-            pg_trading_service.update_followed_subwave(
+            err, affected_rows = pg_trading_service.update_followed_subwave(
                 id=trading_id,
                 subwave=child_elliott_wave,
                 predicted_subwave_no=4,
             )
+            ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+        else:
+            ConsoleUtil.info(f"{ method_name } :: subwave #4 not found")
 
     elif 4 == current_following_step:
         #   探索第五子浪
+        ConsoleUtil.info(f"{ method_name } :: will predict subwave #5")
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
             trading_id=trading_id,
         )
         if child_elliott_wave:
+            ConsoleUtil.info(
+                f"{ method_name } :: found subwave #5 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
+                f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
+            )
             #   标记第五个子浪 current_following_step = 5
-            pg_trading_service.update_followed_subwave(
+            err, affected_rows = pg_trading_service.update_followed_subwave(
                 id=trading_id,
                 subwave=child_elliott_wave,
                 predicted_subwave_no=5,
             )
+            ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
 
+            ConsoleUtil.info(
+                f"{ method_name } :: will detect_main_wave #wave_count=5 timestamp_start={ elliott_wave.wave_timestamp_end }, "
+                f"timestamp_end={ child_elliott_wave.wave_timestamp_end }"
+                f"market_trends={ next_market_trend.value }"
+            )
             #
             #   五子浪主浪确认
             #   尝试探索主浪是否符合某种波浪
@@ -689,8 +756,13 @@ def counter_trend_trading(
                 wave_types=get_wave_types_with_wave_count(wave_count=5),
             )
             if next_wave is not None:
+                ConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=5 successfully")
                 #   结束子浪预测，让程序自己去探索新的主浪
                 pg_trading_service.complete_trading(id=trading_id)
+            else:
+                ConsoleUtil.info(f"{ method_name } :: ❌ detect_main_wave #wave_count=5 failed")
+        else:
+            ConsoleUtil.info(f"{ method_name } :: subwave #5 not found")
 
 
 def call_sleep(seconds: float = 5):
@@ -713,7 +785,7 @@ def main_trade():
             if ongoing_trading is None:
                 payload: JobPayload
                 detected_wave: ElliottWave
-                ConsoleUtil.info(f"{ method_name } :: will detect the main wave")
+                ConsoleUtil.info(f"{ method_name } :: detecting the main wave")
                 payload, detected_wave = detect_main_wave()
                 if detected_wave is not None:
                     ConsoleUtil.info(f"{ method_name } :: find the main elliott wave, try to lock it")
@@ -731,11 +803,13 @@ def main_trade():
             #
             #   左侧交易
             #
+            ConsoleUtil.info(f"{ method_name } :: will take a counter-trend trade")
             counter_trend_trading(
                 payload=ongoing_trading.payload,
                 elliott_wave=ongoing_trading.elliott_wave,
                 trading_id=ongoing_trading.id,
             )
+            ConsoleUtil.info(f"{ method_name } :: completed the counter-trend trade")
 
             #   休息片刻
             call_sleep()

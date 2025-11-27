@@ -63,6 +63,9 @@ class LogUtil:
     支持多进程安全写日志
     """
 
+    logger = logging.getLogger("multiprocess")
+    logger.propagate = False
+
     _is_configured: bool = False
     _log_dir: str = "logs"
     _log_level: str = "DEBUG"
@@ -118,12 +121,9 @@ class LogUtil:
             LogUtil._listener.start()
 
         # 根 logger 用 QueueHandler（把子进程日志丢进队列）
-        root_logger = logging.getLogger()
         log_level_value = getattr(logging, LogUtil._log_level.upper(), logging.DEBUG)
-        root_logger.setLevel(log_level_value)
-
-        # root_logger.addHandler(QueueHandler(LogUtil._queue))
-        root_logger.addHandler(SafeQueueHandler(LogUtil._queue))
+        LogUtil.logger.setLevel(log_level_value)
+        LogUtil.logger.addHandler(SafeQueueHandler(LogUtil._queue))
 
         #
         LogUtil._is_configured = True
@@ -139,40 +139,40 @@ class LogUtil:
     @staticmethod
     def trace(msg, *args, **kwargs):
         LogUtil._configure()
-        logging.getLogger().log(LogUtil.TRACE_LEVEL_NUM, msg, *args, **kwargs)
+        LogUtil.logger.log(LogUtil.TRACE_LEVEL_NUM, msg, *args, **kwargs)
 
     @staticmethod
     def debug(msg, *args, **kwargs):
         LogUtil._configure()
-        logging.getLogger().debug(msg, *args, **kwargs)
+        LogUtil.logger.debug(msg, *args, **kwargs)
 
     @staticmethod
     def info(msg, *args, **kwargs):
         LogUtil._configure()
-        logging.getLogger().info(msg, *args, **kwargs)
+        LogUtil.logger.info(msg, *args, **kwargs)
 
     @staticmethod
     def success(msg, *args, **kwargs):
         LogUtil._configure()
-        logging.getLogger().log(LogUtil.SUCCESS_LEVEL_NUM, msg, *args, **kwargs)
+        LogUtil.logger.log(LogUtil.SUCCESS_LEVEL_NUM, msg, *args, **kwargs)
 
     @staticmethod
     def warning(msg, *args, **kwargs):
         LogUtil._configure()
-        logging.getLogger().warning(msg, *args, **kwargs)
+        LogUtil.logger.warning(msg, *args, **kwargs)
 
     @staticmethod
     def error(msg, *args, **kwargs):
         LogUtil._configure()
-        logging.getLogger().error(msg, *args, **kwargs)
+        LogUtil.logger.error(msg, *args, **kwargs)
 
     @staticmethod
     def exception(msg, *args, **kwargs):
         """自动记录堆栈"""
         LogUtil._configure()
-        logging.getLogger().exception(msg, *args, **kwargs)
+        LogUtil.logger.exception(msg, *args, **kwargs)
 
     @staticmethod
     def critical(msg, *args, **kwargs):
         LogUtil._configure()
-        logging.getLogger().critical(msg, *args, **kwargs)
+        LogUtil.logger.critical(msg, *args, **kwargs)

@@ -32,6 +32,9 @@ class ConsoleUtil:
     单进程日志工具：终端 + 每日滚动文件日志
     """
 
+    logger = logging.getLogger("console")
+    logger.propagate = False
+
     _is_configured: bool = False
     _console_dir: str = "consoles"
     _console_level: str = "DEBUG"
@@ -66,20 +69,19 @@ class ConsoleUtil:
         )
 
         # 根 logger
-        root_logger = logging.getLogger()
         log_level_value = getattr(logging, ConsoleUtil._console_level.upper(), logging.DEBUG)
-        root_logger.setLevel(log_level_value)
+        ConsoleUtil.logger.setLevel(log_level_value)
 
         # 文件 handler（每日滚动）
         file_handler = LogDailyFileHandler(log_dir=ConsoleUtil._console_dir)
         file_handler.setFormatter(formatter)
-        root_logger.addHandler(file_handler)
+        ConsoleUtil.logger.addHandler(file_handler)
 
         # 终端 handler
         if ConsoleUtil._console_console:
             console_handler = logging.StreamHandler(sys.stdout)
             console_handler.setFormatter(formatter)
-            root_logger.addHandler(console_handler)
+            ConsoleUtil.logger.addHandler(console_handler)
 
         ConsoleUtil._is_configured = True
 
@@ -87,39 +89,39 @@ class ConsoleUtil:
     @staticmethod
     def trace(msg, *args, **kwargs):
         ConsoleUtil._configure()
-        logging.getLogger().log(ConsoleUtil.TRACE_LEVEL_NUM, msg, *args, **kwargs)
+        ConsoleUtil.logger.log(ConsoleUtil.TRACE_LEVEL_NUM, msg, *args, **kwargs)
 
     @staticmethod
     def debug(msg, *args, **kwargs):
         ConsoleUtil._configure()
-        logging.getLogger().debug(msg, *args, **kwargs)
+        ConsoleUtil.logger.debug(msg, *args, **kwargs)
 
     @staticmethod
     def info(msg, *args, **kwargs):
         ConsoleUtil._configure()
-        logging.getLogger().info(msg, *args, **kwargs)
+        ConsoleUtil.logger.info(msg, *args, **kwargs)
 
     @staticmethod
     def success(msg, *args, **kwargs):
         ConsoleUtil._configure()
-        logging.getLogger().log(ConsoleUtil.SUCCESS_LEVEL_NUM, msg, *args, **kwargs)
+        ConsoleUtil.logger.log(ConsoleUtil.SUCCESS_LEVEL_NUM, msg, *args, **kwargs)
 
     @staticmethod
     def warning(msg, *args, **kwargs):
         ConsoleUtil._configure()
-        logging.getLogger().warning(msg, *args, **kwargs)
+        ConsoleUtil.logger.warning(msg, *args, **kwargs)
 
     @staticmethod
     def error(msg, *args, **kwargs):
         ConsoleUtil._configure()
-        logging.getLogger().error(msg, *args, **kwargs)
+        ConsoleUtil.logger.error(msg, *args, **kwargs)
 
     @staticmethod
     def exception(msg, *args, **kwargs):
         ConsoleUtil._configure()
-        logging.getLogger().exception(msg, *args, **kwargs)
+        ConsoleUtil.logger.exception(msg, *args, **kwargs)
 
     @staticmethod
     def critical(msg, *args, **kwargs):
         ConsoleUtil._configure()
-        logging.getLogger().critical(msg, *args, **kwargs)
+        ConsoleUtil.logger.critical(msg, *args, **kwargs)
