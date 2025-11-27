@@ -1,0 +1,56 @@
+[2025-11-27 18:05:29.794] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:05:30.116] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:05:35.122] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:05:35.135] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:05:40.140] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:05:40.147] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:05:45.151] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:05:45.160] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:05:50.165] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:05:50.173] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:05:55.175] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:05:55.184] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:06:37.534] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:06:37.681] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:06:42.688] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:06:42.705] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:06:47.711] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:06:47.720] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:06:52.724] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:06:52.731] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:06:57.737] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:06:57.742] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:02.748] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:02.757] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:07.758] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:07.761] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:12.765] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:12.773] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:17.778] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:17.795] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:22.799] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:22.807] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:27.808] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:27.812] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:32.818] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:32.827] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:37.830] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:37.837] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:42.840] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:42.844] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:47.849] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:47.853] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:52.861] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:52.871] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:07:57.877] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:07:57.884] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:08:02.889] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:08:02.895] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:08:07.900] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:08:07.909] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:08:12.915] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:08:12.920] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:09:27.095] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:09:27.212] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None
+[2025-11-27 18:09:32.218] [INFO] root: main_trade :: will query ongoing trading
+[2025-11-27 18:09:32.229] [ERROR] root: main_trade :: ⚠️ exception=counter_trend_trading :: failed to get last_subwave_extreme_price=None

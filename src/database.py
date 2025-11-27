@@ -38,9 +38,9 @@ def get_session():
             from entities.analysis_results import AnalysisResults  # noqa: F401
             from entities.trading_orders import TradingOrders  # noqa: F401
 
-            print("database tables:")
             tables = mapper_registry.metadata.tables.keys()
-            print(tables)  # 这里应该包含 'analysis_results'
+            # print("database tables:")
+            # print(tables)  # 这里应该包含 'analysis_results'
             mapper_registry.metadata.create_all(bind=engine)
 
             # 使用 scoped_session 确保每个线程独立 session

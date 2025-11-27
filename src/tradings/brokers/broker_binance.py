@@ -889,10 +889,11 @@ class BrokerBinance(IBroker):
     #
     #   关闭持仓（合约市场）
     #
-    def close_full_positions(
+    def close_positions(
         self,
         symbol: Optional[str] = None,
         position_side: Optional[EnumPositionSide] = None,
+        close_ratio: float = 1.0,
     ) -> Optional[List[Dict[str, Any]]]:
         """
         批量下单(TRADE)
@@ -907,6 +908,10 @@ class BrokerBinance(IBroker):
         """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         try:
+            if not isinstance(close_ratio, float) or close_ratio > 1.0 or close_ratio <= 0:
+                raise ValueError(f"{ method_name } :: invalid close_ratio={ close_ratio }")
+
+            #
             positions = self.get_positions(symbol=symbol, position_side=position_side)
             if not isinstance(positions, list) or 0 == len(positions):
                 #
@@ -921,12 +926,13 @@ class BrokerBinance(IBroker):
             for position in positions:
                 if position and "symbol" in position and "positionAmt" in position:
                     position_amt = float(position["positionAmt"])
+                    position_amt_abs = abs(position_amt) * close_ratio
                     if position_amt > 0:
                         # 如果 positionAmt > 0（你是多头），要卖出（side=SELL）相应数量以平仓。
                         close_position_orders.append(
                             {
                                 "symbol": position["symbol"],
-                                "positionAmt": abs(position_amt),
+                                "positionAmt": position_amt_abs,
                                 "side": "SELL",
                                 "positionSide": "LONG",  # Hedge 模式下必填
                             }
@@ -936,7 +942,7 @@ class BrokerBinance(IBroker):
                         close_position_orders.append(
                             {
                                 "symbol": position["symbol"],
-                                "positionAmt": abs(position_amt),
+                                "positionAmt": position_amt_abs,
                                 "side": "BUY",
                                 "positionSide": "SHORT",  # Hedge 模式下必填
                             }

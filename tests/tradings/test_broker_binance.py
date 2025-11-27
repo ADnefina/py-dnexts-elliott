@@ -250,7 +250,7 @@ def test_set_position_take_profit_for_buy():
     print(res)
 
 
-def test_close_full_positions():
+def test_close_positions():
 
     symbol = "BTCUSDT"
     broker_binance = BrokerBinance()
@@ -273,7 +273,7 @@ def test_close_full_positions():
     assert res["success"] is True
 
     #   平仓
-    res = broker_binance.close_full_positions(symbol=symbol)
+    res = broker_binance.close_positions(symbol=symbol)
     assert res
     assert isinstance(res, list)
     assert len(res) > 0
@@ -281,12 +281,43 @@ def test_close_full_positions():
     assert res[0]["orderId"] > 0
 
 
-def test_close_full_positions_close_only():
+def test_close_positions_close_only():
     symbol = "BTCUSDT"
     broker_binance = BrokerBinance()
-    res = broker_binance.close_full_positions(symbol=symbol)
+    res = broker_binance.close_positions(symbol=symbol)
     assert res
 
 
+def test_close_positions_half():
+
+    symbol = "BTCUSDT"
+    broker_binance = BrokerBinance()
+
+    #   开仓
+    res = broker_binance.place_otoco_order_by_risk_tolerance(
+        asset="USDT",
+        symbol=symbol,
+        leverage=10,
+        order_side=EnumOrderSide.SELL,
+        order_type=EnumOrderType.MARKET,
+        price=0,
+        take_profit_price=80000.00,  #   止盈
+        stop_loss_price=110000,
+        risk_tolerance=0.2,
+    )
+    print(res)
+    assert res
+    assert "success" in res
+    assert res["success"] is True
+
+    #   平仓
+    res = broker_binance.close_positions(symbol=symbol, close_ratio=0.5)
+    assert res
+    assert isinstance(res, list)
+    assert len(res) > 0
+    assert TypeUtil.is_int(res[0]["orderId"])
+    assert res[0]["orderId"] > 0
+
+
 if __name__ == "__main__":
-    test_close_full_positions_close_only()
+    test_close_positions_close_only()

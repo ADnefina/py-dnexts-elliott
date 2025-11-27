@@ -34,6 +34,12 @@ log:
   level: "DEBUG"
   console: False
 
+console:
+  dir: "consoles"
+  level: "TRACE"
+  console: True
+
+
 # profiler
 profiler:
   enable: False

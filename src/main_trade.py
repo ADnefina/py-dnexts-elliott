@@ -31,6 +31,7 @@ from services.data.pg_trading_order_service import PgTradingOrderService
 from services.data.pg_trading_service import PgTradingService
 from tradings.brokers.broker_binance import BrokerBinance
 from utils.broker_util import BrokerUtil
+from utils.console_util import ConsoleUtil
 from utils.structure_util import StructureUtil
 
 
@@ -338,8 +339,18 @@ def exchange_get_open_orders(
     return broker_binance.get_open_orders(symbol=payload.symbol)
 
 
-def exchange_close_orders() -> bool:
-    pass
+def exchange_close_positions(
+    payload: JobPayload,
+) -> bool:
+    method_name = "exchange_get_open_orders"
+
+    if not isinstance(payload, JobPayload):
+        raise RuntimeError(f"{ method_name } :: invalid payload={ payload }")
+    if payload.symbol is None:
+        raise RuntimeError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
+
+    broker_binance = BrokerBinance()
+    return broker_binance.close_positions(symbol=payload.symbol)
 
 
 #
@@ -458,16 +469,14 @@ def exchange_open_position_safely(
 #
 #   安全平仓
 #
-def exchange_close_position_safely(
+def exchange_close_positions_safely(
     payload: JobPayload,
-    trading_id: int,
 ) -> bool:
     if not exchange_get_positions(payload=payload):
         return True
 
-    return exchange_close_orders(
+    return exchange_close_positions(
         payload=payload,
-        trading_id=trading_id,
     )
 
 
@@ -562,9 +571,8 @@ def counter_trend_trading(
             if child_elliott_wave:
                 #   一子浪平仓
                 #   此时有仓位，✅ 平仓
-                closed_orders = exchange_close_position_safely(
+                closed_orders = exchange_close_positions_safely(
                     payload=payload,
-                    trading_id=trading_id,
                 )
                 if closed_orders:
                     #   标记第一个子浪 current_following_step = 1
@@ -615,9 +623,8 @@ def counter_trend_trading(
         if child_elliott_wave:
             #   三子浪平仓
             #   此时有仓位，✅ 平仓
-            closed_orders = exchange_close_position_safely(
+            closed_orders = exchange_close_positions_safely(
                 payload=payload,
-                trading_id=trading_id,
             )
             if closed_orders:
                 #   标记第三个子浪 current_following_step = 3
@@ -694,25 +701,29 @@ def call_sleep(seconds: float = 5):
 #
 #   main
 #
-def main():
-    method_name = "main"
+def main_trade():
+    method_name = "main_trade"
 
     while True:
 
         try:
+            ConsoleUtil.info(f"{ method_name } :: will query ongoing trading")
             #   查询已经存在的交易
             ongoing_trading: Tradings = pg_trading_service.get_ongoing_trading()
             if ongoing_trading is None:
                 payload: JobPayload
                 detected_wave: ElliottWave
+                ConsoleUtil.info(f"{ method_name } :: will detect the main wave")
                 payload, detected_wave = detect_main_wave()
                 if detected_wave is not None:
-                    LogUtil.debug(f"{ method_name } :: find elliott wave, try to lock it")
+                    ConsoleUtil.info(f"{ method_name } :: find the main elliott wave, try to lock it")
+                    LogUtil.debug(f"{ method_name } :: find the main elliott wave, try to lock it")
                     pg_trading_service.lock_trading(payload=payload, elliott_wave=detected_wave)
 
             #   确定是否发现并锁定成功
             ongoing_trading: Tradings = pg_trading_service.get_ongoing_trading()
             if ongoing_trading is None:
+                ConsoleUtil.error(f"{ method_name } :: failed to detect_main_wave and lock_trading")
                 LogUtil.error(f"{ method_name } :: ⚠️ failed to detect_main_wave and lock_trading")
                 call_sleep()
                 continue
@@ -750,7 +761,7 @@ def main():
 #
 if __name__ == "__main__":
     try:
-        main()
+        main_trade()
 
         # 确保释放资源
         ray.shutdown()
