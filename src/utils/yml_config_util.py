@@ -39,6 +39,15 @@ class YmlConfigUtil:
             return defaultVal
 
     @staticmethod
+    def load_float(keyPath: str, defaultVal: float = 0.0) -> int:
+        try:
+            data = YmlConfigUtil.load()
+            value = YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
+            return ConvertUtil.to_float(value, defaultVal)
+        except Exception:
+            return defaultVal
+
+    @staticmethod
     def load_bool(keyPath: str, defaultVal: bool = False) -> bool:
         try:
             data = YmlConfigUtil.load()

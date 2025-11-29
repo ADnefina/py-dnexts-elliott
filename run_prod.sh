@@ -1,4 +1,4 @@
 # 确保 logs 目录存在
 mkdir -p logs
 
-nohup python -u -O src/main_analyzer.py > logs/run-$(date +%Y%m%d).run.log 2>&1 &
+nohup python -u -O src/main_trade.py > logs/run-$(date +%Y%m%d).run.log 2>&1 &

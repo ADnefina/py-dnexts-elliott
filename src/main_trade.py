@@ -8,7 +8,7 @@ import os
 import multiprocessing as mp
 
 import faulthandler
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional
 import ray
 from sqlalchemy import Tuple
 
@@ -16,7 +16,6 @@ from entities.tradings import Tradings
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend, to_enum_market_trend
 from enums.tradings.enum_order_side import EnumOrderSide
 from enums.tradings.enum_order_type import EnumOrderType
-from enums.tradings.enum_trading_status import EnumTradingStatus
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from enums.enum_wave_category import is_valid_enum_wave_category
 from enums.enum_wave_type import (
@@ -61,26 +60,31 @@ def is_vscode_debugging():
 
 
 if is_vscode_debugging():
-    print("🐞 正在调试模式（可能是 VSCode 或其他 IDE）")
-    ray.init(local_mode=True)
-else:
-    print("🌼 正常运行")
+    ConsoleUtil.info("🐞 正在调试模式（可能是 VSCode 或其他 IDE）")
     ray.init(
-        num_cpus=config_max_processes
+        local_mode=True,
+        _system_config={"metrics_report_interval_ms": 0},
+    )
+else:
+    ConsoleUtil.info("🌼 正常运行")
+    ray.init(
+        num_cpus=config_max_processes,
+        _system_config={"metrics_report_interval_ms": 0},
         # address="auto",
         # runtime_env={
         #     "working_dir": "/Users/de/dewww/dnexts/py-dnexts-elliott-analyzer/src/",
         # },
     )  # 没有 Head 节点，也能启动本机计算
-    print(ray.nodes())  # 查看 Ray cluster 节点和 worker 状态
+    ConsoleUtil.info(ray.nodes())  # 查看 Ray cluster 节点和 worker 状态
 
 
 broker_binance = BrokerBinance()
 pg_price_service = PgPriceService()
 pg_trading_service = PgTradingService()
 pg_trading_order_service = PgTradingOrderService()
-const_leverage = 5
-const_risk_tolerance = 0.1
+
+const_leverage = YmlConfigUtil.load_int("brokers.binance.leverage", 5)
+const_risk_tolerance = YmlConfigUtil.load_float("brokers.binance.risk_tolerance", 0.1)
 
 
 def detect_main_wave(
@@ -294,9 +298,9 @@ def exchange_get_positions(
 ) -> Optional[List[Dict[str, Any]]]:
     method_name = "is_position_closed"
     if not isinstance(payload, JobPayload):
-        raise RuntimeError(f"{ method_name } :: invalid payload={ payload }")
+        raise ValueError(f"{ method_name } :: invalid payload={ payload }")
     if payload.symbol is None:
-        raise RuntimeError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
+        raise ValueError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
 
     return broker_binance.get_positions(symbol=payload.symbol)
 
@@ -331,9 +335,9 @@ def exchange_get_open_orders(
     method_name = "exchange_get_open_orders"
 
     if not isinstance(payload, JobPayload):
-        raise RuntimeError(f"{ method_name } :: invalid payload={ payload }")
+        raise ValueError(f"{ method_name } :: invalid payload={ payload }")
     if payload.symbol is None:
-        raise RuntimeError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
+        raise ValueError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
 
     broker_binance = BrokerBinance()
     return broker_binance.get_open_orders(symbol=payload.symbol)
@@ -345,9 +349,9 @@ def exchange_close_positions(
     method_name = "exchange_get_open_orders"
 
     if not isinstance(payload, JobPayload):
-        raise RuntimeError(f"{ method_name } :: invalid payload={ payload }")
+        raise ValueError(f"{ method_name } :: invalid payload={ payload }")
     if payload.symbol is None:
-        raise RuntimeError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
+        raise ValueError(f"{ method_name } :: invalid payload.symbol={ payload.symbol }")
 
     broker_binance = BrokerBinance()
     return broker_binance.close_positions(symbol=payload.symbol)

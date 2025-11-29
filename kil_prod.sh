@@ -3,7 +3,7 @@
 # 要杀掉的 Python 文件路径数组
 targets=(
     "src/main_analyzer.py"
-    "src/analyzer_main.py"
+    "src/main_trade.py"
 )
 
 echo "==== 开始清理进程 ===="
