@@ -322,7 +322,7 @@ def test_complete_trading1():
     assert trading_id > 0
 
     with pytest.raises(ValueError, match=".*unable to complete the trading, status not in FOLLOWED"):
-        affected_rows = pg_trading_service.complete_trading(id=trading_id)
+        _affected_rows = pg_trading_service.complete_trading(id=trading_id)
 
 
 def test_complete_trading2():

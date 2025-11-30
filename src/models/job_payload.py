@@ -15,7 +15,6 @@ from enums.enum_wave_type import EnumWaveType, get_subwave_size_by_wave_type, is
 from models.derivable_dataclass import DerivableDataclass
 from enums.enum_timeframe import EnumTimeframe, to_enum_timeframe
 from enums.enum_timeframe import is_valid_enum_timeframe
-from models.tradings.trading_pair import TradingPair
 from utils.sys_util import SysUtil
 from utils.type_util import TypeUtil
 

@@ -87,7 +87,7 @@ def test_get_order_reduce_only():
     assert order_info
     assert order_info["orderId"] == orderId
     assert order_info["symbol"] == symbol
-    assert order_info["reduceOnly"] == True  #   平仓订单
+    assert order_info["reduceOnly"]  #   平仓订单
     print(order_info)
 
 
@@ -106,7 +106,7 @@ def test_get_all_orders1():
     order = btcusdt_order_list[0]
     assert order["orderId"] == 790573766547
     assert order["symbol"] == symbol
-    assert order["reduceOnly"] == True
+    assert order["reduceOnly"]
 
 
 def test_get_positions():

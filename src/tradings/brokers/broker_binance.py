@@ -103,7 +103,7 @@ class BrokerBinance(IBroker):
             raise ValueError(f"{ method_name } :: invalid symbol={ symbol }")
 
         try:
-            precision_info = None
+            # precision_info = None
             info = self.query_exchange_info()
             if info is None or "symbols" not in info:
                 return None
@@ -348,13 +348,13 @@ class BrokerBinance(IBroker):
         order_side = to_enum_order_side(order_side)
         order_type = to_enum_order_type(order_type)
         if EnumOrderSide.BUY == order_side:
-            pending_above_type = EnumOrderType.TAKE_PROFIT_LIMIT
-            pending_below_type = EnumOrderType.STOP_LOSS_LIMIT
+            # pending_above_type = EnumOrderType.TAKE_PROFIT_LIMIT
+            # pending_below_type = EnumOrderType.STOP_LOSS_LIMIT
             pending_above_price = take_profit_price  #   止盈
             pending_below_price = stop_loss_price  #   止损
         elif EnumOrderSide.SELL == order_side:
-            pending_above_type = EnumOrderType.STOP_LOSS_LIMIT
-            pending_below_type = EnumOrderType.TAKE_PROFIT_LIMIT
+            # pending_above_type = EnumOrderType.STOP_LOSS_LIMIT
+            # pending_below_type = EnumOrderType.TAKE_PROFIT_LIMIT
             pending_above_price = stop_loss_price  #   止损
             pending_below_price = take_profit_price  #   止盈
         else:

@@ -78,7 +78,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
     ) -> Tuple[Optional[str], bool]:
 
         #
-        from structures.impulse_structure import ImpulseStructure
+        from structures.patterns.impulse_structure import ImpulseStructure
 
         job_payload = self.job_payload
         subwaves = elliott_wave.subwaves

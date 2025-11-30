@@ -744,27 +744,30 @@ def counter_trend_trading(
             )
             ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
 
-            ConsoleUtil.info(
-                f"{ method_name } :: will detect_main_wave #wave_count=5 timestamp_start={ elliott_wave.wave_timestamp_end }, "
-                f"timestamp_end={ child_elliott_wave.wave_timestamp_end }"
-                f"market_trends={ next_market_trend.value }"
-            )
-            #
-            #   五子浪主浪确认
-            #   尝试探索主浪是否符合某种波浪
-            #
-            next_payload, next_wave = detect_main_wave(
-                timestamp_start=elliott_wave.wave_timestamp_end,  #   从上一个主浪结束的位置开始
-                timestamp_end=child_elliott_wave.wave_timestamp_end,  #   到子浪结束的时间戳
-                market_trends=[next_market_trend],
-                wave_types=get_wave_types_with_wave_count(wave_count=5),
-            )
-            if next_wave is not None:
-                ConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=5 successfully")
-                #   结束子浪预测，让程序自己去探索新的主浪
-                pg_trading_service.complete_trading(id=trading_id)
-            else:
-                ConsoleUtil.info(f"{ method_name } :: ❌ detect_main_wave #wave_count=5 failed")
+            #   结束子浪预测，让程序自己去探索新的主浪
+            pg_trading_service.complete_trading(id=trading_id)
+
+            # ConsoleUtil.info(
+            #     f"{ method_name } :: will detect_main_wave #wave_count=5 timestamp_start={ elliott_wave.wave_timestamp_end }, "
+            #     f"timestamp_end={ child_elliott_wave.wave_timestamp_end }"
+            #     f"market_trends={ next_market_trend.value }"
+            # )
+            # #
+            # #   五子浪主浪确认
+            # #   尝试探索主浪是否符合某种波浪
+            # #
+            # next_payload, next_wave = detect_main_wave(
+            #     timestamp_start=elliott_wave.wave_timestamp_end,  #   从上一个主浪结束的位置开始
+            #     timestamp_end=child_elliott_wave.wave_timestamp_end,  #   到子浪结束的时间戳
+            #     market_trends=[next_market_trend],
+            #     wave_types=get_wave_types_with_wave_count(wave_count=5),
+            # )
+            # if next_wave is not None:
+            #     ConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=5 successfully")
+            #     #   结束子浪预测，让程序自己去探索新的主浪
+            #     pg_trading_service.complete_trading(id=trading_id)
+            # else:
+            #     ConsoleUtil.info(f"{ method_name } :: ❌ detect_main_wave #wave_count=5 failed")
         else:
             ConsoleUtil.info(f"{ method_name } :: subwave #5 not found")
 

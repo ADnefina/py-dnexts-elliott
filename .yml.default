@@ -1,10 +1,9 @@
 # node
 node:
-  worker_tag : "worker-1"
-  lease_sec : 30
-  batch_size : 4
-  max_idle_secs : 10
-
+  worker_tag: "worker-1"
+  lease_sec: 30
+  batch_size: 4
+  max_idle_secs: 10
 
 #
 # log logs
@@ -38,7 +37,6 @@ console:
   dir: "consoles"
   level: "TRACE"
   console: True
-
 
 # profiler
 profiler:
@@ -84,26 +82,25 @@ pairs:
       since: 0
       limit: 1000
 
-
 #
 # 扫描配置
-# 
+#
 scan:
   config:
     max_processes: 16 # 最大 cpu 是用核心数
     head_trimming_search: True # 开启逐个缩短头部进行搜索
     check_geometries: True # 几何规则校验
-    min_candles: 3  # 单个波浪的最小蜡烛数量
+    min_candles: 3 # 单个波浪的最小蜡烛数量
   data_frame:
-    wave_type: impulse  # EnumWaveType 暂时不用
-    skip: 15
+    wave_type: impulse # EnumWaveType 暂时不用
+    skip: 15 # 计算难度，一般在 5（易） ～ 15（难） 之间
     pair: "BTC/USDT"
     exchange: "binance"
     timeframe: "1w" # 开始扫描的timeframe
-    timeframe_stop: "1h"  # 终止扫描的timeframe
+    timeframe_stop: "1h" # 终止扫描的timeframe
     time_start: 2022-11-07 00:00:00 # 开始时间 暂时不用
     time_end: 2025-09-01 00:00:00 # 结束时间 暂时不用
-    pivot_timestamps: 
+    pivot_timestamps:
       - 2024-03-11 00:00:00
       - 2024-08-05 00:00:00
       - 2025-01-20 00:00:00

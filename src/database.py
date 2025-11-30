@@ -38,7 +38,7 @@ def get_session():
             from entities.analysis_results import AnalysisResults  # noqa: F401
             from entities.trading_orders import TradingOrders  # noqa: F401
 
-            tables = mapper_registry.metadata.tables.keys()
+            # tables = mapper_registry.metadata.tables.keys()
             # print("database tables:")
             # print(tables)  # 这里应该包含 'analysis_results'
             mapper_registry.metadata.create_all(bind=engine)

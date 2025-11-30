@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import List, Optional, Tuple
+from typing import Optional, Tuple
 import numpy as np
 from enums.enum_subwave_label import EnumSubwaveLabel
 from models.candle import Candle
