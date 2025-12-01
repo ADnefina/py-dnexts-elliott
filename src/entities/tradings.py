@@ -31,7 +31,7 @@ class Tradings:
             "timeframe",
             "timestamp_start",
             "timestamp_end",
-            name="trading_status_uidx_symbol_exchange_timeframe_ts",
+            name="trading_uidx_symbol_exchange_timeframe_ts",
         ),
     )
     id: Mapped[int] = mapped_column(
