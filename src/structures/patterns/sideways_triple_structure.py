@@ -12,7 +12,7 @@ from rules.rule_validator import RuleValidator
 from rules.conditions.sideways_double_rule import SidewaysDoubleRule
 from rules.conditions.sideways_triple_rule import SidewaysTripleRule
 from structures.patterns.sideways_double_structure import SidewaysDoubleStructure
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from utils.log_util import LogUtil
 from utils.structure_util import StructureUtil
 from utils.sys_util import SysUtil
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 #   三重横向整理 W-X-Y-XX-Z
 #
 @ray.remote
-class SidewaysTripleStructure(StructureFinder):
+class SidewaysTripleStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -34,7 +34,7 @@ class SidewaysTripleStructure(StructureFinder):
 
         #   查找可能的调整
         #   将返回 [ [waveW,waveX,waveY,waveXX,waveZ],[waveW,waveX,waveY,waveXX,waveZ],... ]
-        err, find_waves = self.find_corrective5_waves(wxyxxz_wave=True)
+        err, find_waves = self.build_corrective5_waves(wxyxxz_wave=True)
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/SidewaysTripleStructure wave : err={err}"
             LogUtil.warning(msg)

@@ -10,7 +10,7 @@ from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.sideways_double_rule import SidewaysDoubleRule
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
 from utils.structure_util import StructureUtil
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 #   双重横向结构 W-X-Y
 #
 @ray.remote
-class SidewaysDoubleStructure(StructureFinder):
+class SidewaysDoubleStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -31,7 +31,7 @@ class SidewaysDoubleStructure(StructureFinder):
     def detect_waves(self) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
 
         #   查找可能的调整
-        err, find_waves = self.find_corrective3_waves(wxy_wave=True)
+        err, find_waves = self.build_corrective3_waves(wxy_wave=True)
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/SidewaysDoubleStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)

@@ -9,7 +9,7 @@ from models.job_payload import JobPayload
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
 from utils.structure_util import StructureUtil
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 #
 #   楔形（LD，TD）的基础类
 #
-class DiagonalBaseStructure(StructureFinder):
+class DiagonalBaseStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -31,7 +31,7 @@ class DiagonalBaseStructure(StructureFinder):
 
         #   查找可能的浪列表
         #   将返回 [ [1,2,3,4,5],[1,2,3,4,5],... ]
-        err, find_waves = self.find_motive_waves()
+        err, find_waves = self.build_motive_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive 12345 wave, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)

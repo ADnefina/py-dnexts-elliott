@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 #
 #   class
 #
-class StructureFinder(StructureBase):
+class StructureBuilder(StructureBase):
 
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
@@ -48,7 +48,7 @@ class StructureFinder(StructureBase):
     #   detect motive wave
     #   @protected
     #
-    def find_motive_waves(self) -> Tuple[Optional[str], Optional[List[ElliottWave]]]:
+    def build_motive_waves(self) -> Tuple[Optional[str], Optional[List[ElliottWave]]]:
         """
         检测驱动浪列表
 
@@ -85,10 +85,10 @@ class StructureFinder(StructureBase):
             return f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no motive waves were found", None
 
     #
-    #   detect corretive abc wave
+    #   detect corrective abc wave
     #   @protected
     #
-    def find_corrective3_waves(
+    def build_corrective3_waves(
         self,
         wxy_wave: bool = False,
     ) -> Tuple[Optional[str], Optional[List[ElliottWave]]]:
@@ -131,10 +131,10 @@ class StructureFinder(StructureBase):
             return f"{ self.__class__.__name__ } :: no corrective abc wave were found", None
 
     #
-    #   detect corretive abcde wave
+    #   detect corrective abcde wave
     #   @protected
     #
-    def find_corrective5_waves(
+    def build_corrective5_waves(
         self,
         wxyxxz_wave: bool = False,
     ) -> Tuple[Optional[str], Optional[List[ElliottWave]]]:

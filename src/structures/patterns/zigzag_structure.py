@@ -10,7 +10,7 @@ from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.zigzag_rule import ZigzagRule
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
 from utils.structure_util import StructureUtil
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 #   锯齿形 A-B-C
 #
 @ray.remote
-class ZigzagStructure(StructureFinder):
+class ZigzagStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -33,7 +33,7 @@ class ZigzagStructure(StructureFinder):
 
         #   查找可能的调整
         #   将返回 [ [1,2,3],[1,2,3],... ]
-        err, find_waves = self.find_corrective3_waves()
+        err, find_waves = self.build_corrective3_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective abc wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)

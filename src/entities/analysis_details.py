@@ -4,10 +4,10 @@ from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 
 from entities.commons.registry import mapper_registry
-from enums.databases.enum_analysis_detail_type import EnumAnalysisDetailType
+from enums.enum_check_type import EnumCheckType
 from sqlalchemy import Enum as SAEnum
 
 
@@ -40,8 +40,8 @@ class AnalysisDetails:
     ana_candidate_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("analysis_candidates.id"), nullable=False, index=True)
 
     #   结果类型
-    detail_type: Mapped[EnumAnalysisDetailType] = mapped_column(SAEnum(EnumAnalysisDetailType), nullable=False)
-    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    check_type: Mapped[EnumCheckType] = mapped_column(SAEnum(EnumCheckType), nullable=False)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     error: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
 
     #

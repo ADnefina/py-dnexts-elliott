@@ -4,7 +4,7 @@ from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 
-from sqlalchemy import BigInteger, DateTime, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 
 from entities.commons.json_encoded_object import JSONEncodedObject
 from entities.commons.registry import mapper_registry
@@ -38,10 +38,17 @@ class AnalysisJobs:
             name="analysis_jobs_uidx_symbol_exchange_timeframe_ts",
         ),
     )
+
     id: Mapped[int] = mapped_column(
         BigInteger,
         primary_key=True,
         autoincrement=True,
+    )
+    parent_candidate_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("analysis_candidates.id", on_update_on_delete="CASCADE"),
+        nullable=True,
+        index=True,
     )
 
     #       pair

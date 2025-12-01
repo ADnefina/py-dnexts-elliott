@@ -16,7 +16,9 @@ class DetectResult(DerivableDataclass):
         if self.elliott_wave_set is None:
             self.elliott_wave_set = set()
         elif isinstance(self.elliott_wave_set, list):
-            self.elliott_wave_set = set(self.elliott_wave_set)
+            # self.elliott_wave_set = set(self.elliott_wave_set)
+            # 将 list[dict] => ElliottWave 对象集合
+            self.elliott_wave_set = {w if isinstance(w, ElliottWave) else ElliottWave(**w) for w in self.elliott_wave_set}
 
     #
     #   to tuple

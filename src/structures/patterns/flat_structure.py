@@ -11,7 +11,7 @@ from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.flat_rule import FlatRule
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
 from utils.structure_util import StructureUtil
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 #   平台型波浪 A-B-C
 #
 @ray.remote
-class FlatStructure(StructureFinder):
+class FlatStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -32,7 +32,7 @@ class FlatStructure(StructureFinder):
     def detect_waves(self) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
 
         #   查找可能的浪列表
-        err, find_waves = self.find_corrective3_waves()
+        err, find_waves = self.build_corrective3_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect FlatStructure wave : err={err}"
             LogUtil.warning(msg)

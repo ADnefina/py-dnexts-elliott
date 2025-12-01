@@ -2,6 +2,7 @@ from typing import Generator, List, Optional, Tuple
 from typing import TYPE_CHECKING
 import importlib
 import ray
+from enums.enum_check_type import EnumCheckType
 from enums.enum_structure_type import STRUCTURE_CLASS_NAME_TYPE_MAP, is_valid_structure_class_name
 
 from enums.enum_timeframe import EnumTimeframe, is_valid_enum_timeframe
@@ -11,6 +12,7 @@ from models.job_payload import JobPayload
 
 from utils.sys_util import SysUtil
 from utils.timeframe_util import TimeframeUtil
+from utils.type_util import TypeUtil
 
 
 if TYPE_CHECKING:
@@ -351,3 +353,15 @@ class StructureUtil:
             for idx_start in range(0, n, batch_size):
                 idx_end = min(idx_start + batch_size, n)  # 左闭右开
                 yield idx_start, idx_end - 1, data_list[idx_start:idx_end]
+
+    @staticmethod
+    def get_check_type_by_err(err: str) -> Optional[EnumCheckType]:
+        if not TypeUtil.is_non_empty_str(err):
+            return None
+
+        for item in EnumCheckType:
+            prefix = f"{ item.value }::"
+            if err.startswith(prefix):
+                return item
+
+        return None

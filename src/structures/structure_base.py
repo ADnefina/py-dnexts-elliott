@@ -7,6 +7,7 @@ from typing import List, Optional, Tuple
 
 import pandas as pd
 import ray
+from enums.enum_check_type import EnumCheckType
 from models.detect_result import DetectResult
 from enums.enum_wave_result import WAVE_RESULT_TRUNCATED_FIFTH_LABEL, EnumWaveResult
 from models.job_payload import JobPayload
@@ -46,8 +47,9 @@ def check_rules_chunk(
 
     #
     for elliott_wave in elliott_waves:
-        err, valid_rules = structure_ins.check_rules(elliott_wave=elliott_wave)
-        elliott_wave.err = None if valid_rules else err
+        if elliott_wave.err is None:
+            err, valid_rules = structure_ins.check_rules(elliott_wave=elliott_wave)
+            elliott_wave.err = None if valid_rules else f"{ EnumCheckType.rules.value }::{ err }"
     #
     return elliott_waves
 
@@ -72,10 +74,11 @@ def check_geometries_chunk(
 
     #
     for elliott_wave in elliott_waves:
-        err, valid_rules = structure_ins.check_geometries(
-            elliott_wave=elliott_wave,
-        )
-        elliott_wave.err = None if valid_rules else err
+        if elliott_wave.err is None:
+            err, valid_rules = structure_ins.check_geometries(
+                elliott_wave=elliott_wave,
+            )
+            elliott_wave.err = None if valid_rules else f"{ EnumCheckType.geometries.value }::{ err }"
     #
     return elliott_waves
 
@@ -105,11 +108,11 @@ def check_children_chunk(
             timestamp_start=elliott_wave.wave_timestamp_start,
             timestamp_end=elliott_wave.wave_timestamp_end,
         )
-        err, valid_children = structure_ins.check_children(
-            elliott_wave=elliott_wave,
-        )
-        elliott_wave.err = None if valid_children else err
-
+        if elliott_wave.err is None:
+            err, valid_children = structure_ins.check_children(
+                elliott_wave=elliott_wave,
+            )
+            elliott_wave.err = None if valid_children else f"{ EnumCheckType.children.value }::{ err }"
     #
     return elliott_waves
 
@@ -325,9 +328,8 @@ class StructureBase(ABC):
             )
             v_waves: List[ElliottWave] = ray.get(future)
             for wave in v_waves:
-                if wave.err is None:
-                    verified_waves.append(wave)
-                elif TypeUtil.is_non_empty_str(wave.err):
+                verified_waves.append(wave)
+                if TypeUtil.is_non_empty_str(wave.err):
                     violated_rule_key_set.add(wave.err)
         #
         elliott_waves = verified_waves
@@ -352,9 +354,8 @@ class StructureBase(ABC):
                 )
                 v_waves: List[ElliottWave] = ray.get(future)
                 for wave in v_waves:
-                    if wave.err is None:
-                        verified_waves.append(wave)
-                    elif TypeUtil.is_non_empty_str(wave.err):
+                    verified_waves.append(wave)
+                    if TypeUtil.is_non_empty_str(wave.err):
                         geometries_error_set.add(wave.err)
             #
             elliott_waves = verified_waves
@@ -410,15 +411,18 @@ class StructureBase(ABC):
                 elliott_waves=chunk,
             )
             v_waves: List[ElliottWave] = ray.get(future)
+            wave: ElliottWave
             for wave in v_waves:
                 if wave.err is None:
-                    verified_waves.append(wave.derive(wave_result=EnumWaveResult.SUCCESSFUL))
+                    wave.wave_result = EnumWaveResult.SUCCESSFUL
                 elif TypeUtil.is_non_empty_str(wave.err):
                     if WAVE_RESULT_TRUNCATED_FIFTH_LABEL in wave.err:
                         #   截断的第五浪
-                        verified_waves.append(wave.derive(wave_result=EnumWaveResult.TRUNCATED))
+                        wave.wave_result = EnumWaveResult.TRUNCATED
                     else:
                         children_error_set.add(wave.err)
+                #
+                verified_waves.append(wave)
         #
         elliott_waves = verified_waves
         LogUtil.debug(
@@ -427,11 +431,15 @@ class StructureBase(ABC):
         )
 
         #
-        #   返回 set
+        #   将检测的详细信息保存到数据库
+        #
+
+        #
+        #   返回不重复的，没有 err 的正确的波浪 set
         #
         verified_wave_set: Set[ElliottWave] = set()
         for elliott_wave in elliott_waves:
-            if elliott_wave not in verified_wave_set:
+            if elliott_wave.err is None and elliott_wave not in verified_wave_set:
                 verified_wave_set.add(elliott_wave)
 
         #

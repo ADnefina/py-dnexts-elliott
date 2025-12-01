@@ -12,7 +12,7 @@ from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.zigzag_double_rule import ZigzagDoubleRule
 from rules.conditions.zigzag_triple_rule import ZigzagTripleRule
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from structures.patterns.zigzag_double_structure import ZigzagDoubleStructure
 from utils.log_util import LogUtil
 from utils.structure_util import StructureUtil
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 #   三锯齿形 W-X-Y-XX-Z
 #
 @ray.remote
-class ZigzagTripleStructure(StructureFinder):
+class ZigzagTripleStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -35,7 +35,7 @@ class ZigzagTripleStructure(StructureFinder):
 
         #   查找可能的调整
         #   将返回 [ [waveW,waveX,waveY,waveXX,waveZ],[waveW,waveX,waveY,waveXX,waveZ],... ]
-        err, find_waves = self.find_corrective5_waves(wxyxxz_wave=True)
+        err, find_waves = self.build_corrective5_waves(wxyxxz_wave=True)
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective wxyxxz wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)

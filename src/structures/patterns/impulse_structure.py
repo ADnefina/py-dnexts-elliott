@@ -14,7 +14,7 @@ from rules.rule_validator import RuleValidator
 from rules.conditions.impulse_rule import ImpulseRule
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
 from structures.patterns.diagonal_leading_structure import DiagonalLeadingStructure
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
 from utils.type_util import TypeUtil
@@ -30,7 +30,7 @@ from models.elliott_wave import ElliottWave
 #   1-2-3-4-5
 #
 @ray.remote
-class ImpulseStructure(StructureFinder):
+class ImpulseStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -38,7 +38,7 @@ class ImpulseStructure(StructureFinder):
     def detect_waves(self) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
 
         #   查找可能的浪列表
-        err, find_waves = self.find_motive_waves()
+        err, find_waves = self.build_motive_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive/UpImpulse wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)

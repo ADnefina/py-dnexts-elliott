@@ -10,7 +10,7 @@ from models.job_payload import JobPayload
 from rules.geometries.triangle_geometry_base_checker_v2 import TriangleGeometryBaseCheckerV2
 from rules.rule_validator import RuleValidator
 from rules.conditions.triangle_base_rule import TriangleBaseRule
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
 from utils.structure_util import StructureUtil
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 #   三角形结构运行在两条通道线之间，这两条通道线分别连接 浪A 与 浪C，以及 浪B 与 浪D。
 #   A-B-C-D-E
 #
-class TriangleBaseStructure(StructureFinder):
+class TriangleBaseStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -34,7 +34,7 @@ class TriangleBaseStructure(StructureFinder):
 
         #   查找可能的调整
         #   将返回 [ [1,2,3,4,5],[1,2,3,4,5],... ]
-        err, find_waves = self.find_corrective5_waves()
+        err, find_waves = self.build_corrective5_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/TriangleBaseStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)

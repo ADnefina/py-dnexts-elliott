@@ -10,7 +10,7 @@ from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.zigzag_double_rule import ZigzagDoubleRule
-from structures.structure_finder import StructureFinder
+from structures.structure_builder import StructureBuilder
 from utils.log_util import LogUtil
 from utils.sys_util import SysUtil
 from utils.structure_util import StructureUtil
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 #   双锯齿形 W-X-Y
 #
 @ray.remote
-class ZigzagDoubleStructure(StructureFinder):
+class ZigzagDoubleStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
 
@@ -32,7 +32,7 @@ class ZigzagDoubleStructure(StructureFinder):
 
         #   查找可能的调整
         #   将返回 [ [1,2,3],[1,2,3],... ]
-        err, find_waves = self.find_corrective3_waves(wxy_wave=True)
+        err, find_waves = self.build_corrective3_waves(wxy_wave=True)
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/wxy wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
             LogUtil.warning(msg)
