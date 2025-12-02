@@ -50,9 +50,8 @@ class JobPayload(DerivableDataclass):
     child_timeframe: EnumTimeframe = None  #   相对于父浪自身的 timeframe
     child_label: EnumSubwaveLabel = None  #   相对于父浪的自身的 label
 
-    #   AnalysisResults.id
-    id: int = None
-    parent_id: int = None
+    job_id: int = None  #   analysis_jobs.id
+    parent_id: int = None  #   analysis_candidates.id
 
     @property
     def symbol(self):
@@ -110,6 +109,12 @@ class JobPayload(DerivableDataclass):
         result = {}
         for field_name in self.__dataclass_fields__:
             val = getattr(self, field_name)
+
+            if isinstance(val, (np.integer,)):
+                val = int(val)
+            if isinstance(val, (np.floating,)):
+                val = float(val)
+
             result[field_name] = val
         return result
 

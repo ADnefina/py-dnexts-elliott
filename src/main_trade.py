@@ -282,6 +282,7 @@ def predict_subwave(
 
     allowed_structures = get_all_wave_types()
     err, structure_type_list = StructureUtil.any_allowed_child_structure(
+        elliott_wave=elliott_wave,
         job_payload=child_payload,
         allowed_structures=allowed_structures,
     )

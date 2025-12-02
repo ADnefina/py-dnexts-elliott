@@ -165,5 +165,48 @@ def test_update_candidate_results():
     assert analysis_candidate.error_desc == error_desc
 
 
+def test_save_candidate_item():
+    pg_analysis_service.clear_all()
+
+    err, analysis_job_id = pg_analysis_service.create_job_placeholder(
+        parent_candidate_id=None,
+        payload=root_payload,
+    )
+    assert err is None
+    assert analysis_job_id > 0
+
+    error = "error message"
+    err, affected_rows = pg_analysis_service.update_job_error(id=analysis_job_id, error=error)
+    assert err is None
+    assert affected_rows > 0
+
+    ana_job: AnalysisJobs = pg_analysis_service.get_job_by_id(id=analysis_job_id)
+    assert ana_job
+    assert ana_job.id == analysis_job_id
+    assert ana_job.error == error
+
+    wave_option = WaveOption(1, 0, 0, None, None)
+    elliott_wave = get_empty_elliott_wave()
+    error_type = EnumCheckType.rules
+    error_desc = "error_desc message"
+    err, analysis_candidate_id = pg_analysis_service.save_candidate_item(
+        ana_job_id=analysis_job_id,
+        wave_option=wave_option,
+        elliott_wave=elliott_wave,
+        error_type=error_type,
+        error_desc=error_desc,
+    )
+    assert err is None
+    assert analysis_candidate_id > 0
+
+    analysis_candidate: AnalysisCandidates = pg_analysis_service.get_candidate_by_id(id=analysis_candidate_id)
+    assert analysis_candidate
+    assert analysis_candidate.wave_option
+    assert analysis_candidate.elliott_wave
+    assert analysis_candidate.id == analysis_candidate_id
+    assert analysis_candidate.error_type == EnumCheckType.rules
+    assert analysis_candidate.error_desc == error_desc
+
+
 if __name__ == "__main__":
-    test_create_job_placeholder()
+    test_save_candidate_item()

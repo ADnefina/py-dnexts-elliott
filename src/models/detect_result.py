@@ -15,10 +15,16 @@ class DetectResult(DerivableDataclass):
     def __post_init__(self):
         if self.elliott_wave_set is None:
             self.elliott_wave_set = set()
-        elif isinstance(self.elliott_wave_set, list):
-            # self.elliott_wave_set = set(self.elliott_wave_set)
-            # 将 list[dict] => ElliottWave 对象集合
-            self.elliott_wave_set = {w if isinstance(w, ElliottWave) else ElliottWave(**w) for w in self.elliott_wave_set}
+        else:
+            new_set = set()
+            for w in self.elliott_wave_set:
+                if isinstance(w, ElliottWave):
+                    new_set.add(w)
+                elif isinstance(w, dict):
+                    new_set.add(ElliottWave.from_dict(w))
+                else:
+                    raise TypeError(f"Unexpected type in elliott_wave_set: {type(w)}")
+            self.elliott_wave_set = new_set
 
     #
     #   to tuple

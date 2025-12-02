@@ -17,7 +17,7 @@ from models.elliott_wave import ElliottWave
 from enums.enum_wave_category import to_enum_wave_category
 from enums.enum_wave_result import to_wave_result
 from enums.enum_wave_type import is_valid_enum_wave_type, to_enum_wave_type
-from services.data.pg_analysis_result_service import PgAnalysisResultService
+from services.data.pg_analysis_service import PgAnalysisService
 from utils.structure_util import StructureUtil
 
 
@@ -103,14 +103,15 @@ def main():
     #
     #   remove all images in the images folder
     #
+    SysUtil.delete_all_files("logs")
     SysUtil.delete_all_files("images")
 
     #
     pg_price_service = PgPriceService()
-    pg_detect_cache_service = PgAnalysisResultService()
+    pg_analysis_service = PgAnalysisService()
 
     #   清理缓存
-    deleted = pg_detect_cache_service.clear_all()
+    deleted = pg_analysis_service.clear_all()
     print(f"❇️ Deleted { deleted } cache records")
 
     #

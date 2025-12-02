@@ -94,6 +94,7 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
         #   ♦️终结楔形（ED）中的 浪1 必须属于锯齿形类别（Zigzag family）结构
         #
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE1,
                 timestamp_start=wave1_timestamp_start,
@@ -118,6 +119,7 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
         #   ♦️终结楔形（ED）中的 浪3 必须属于锯齿形类别（Zigzag family）结构
         #
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE3,
                 timestamp_start=wave3_timestamp_start,
@@ -142,6 +144,7 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
         #   ♦️终结楔形（ED）中的浪5必须属于锯齿形类别（Zigzag family）结构
         #
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE5,
                 timestamp_start=wave5_timestamp_start,

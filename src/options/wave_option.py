@@ -21,12 +21,12 @@ class WaveOption:
     #
     #   构造函数
     #
-    def __init__(self, ix: int, jx: int = None, kx: int = None, lx: int = None, mx: int = None):
-        self.i = ix
-        self.j = jx
-        self.k = kx
-        self.l = lx
-        self.m = mx
+    def __init__(self, i: int, j: int = None, k: int = None, l: int = None, m: int = None):
+        self.i = i
+        self.j = j
+        self.k = k
+        self.l = l
+        self.m = m
 
     def __repr__(self):
         return f"[{self.i}, {self.j}, {self.k}, {self.l}, {self.m}]"

@@ -9,6 +9,7 @@ from entities.analysis_jobs import AnalysisJobs
 
 from enums.enum_check_type import EnumCheckType, is_valid_enum_check_type, to_enum_check_type
 from enums.enum_timeframe import get_enum_timeframe_value
+from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type, to_enum_wave_type
 from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
@@ -69,15 +70,19 @@ class PgAnalysisService:
             msg = f"{ method_name } :: invalid payload.timestamp_end={ payload.timestamp_end }"
             return msg, -1
 
+        #   格式化成 UTC 时区的字符串形式
+        timestamp_start_str = DatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_start)
+        timestamp_end_str = DatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_end)
+
         with get_session() as session:
             with session.begin():  # 自动事务管理
                 res = session.execute(
                     text(
                         """
                         INSERT INTO analysis_jobs 
-                            ( parent_candidate_id,   pair,  exchange,  timeframe,  timestamp_start,  timestamp_end, payload )
+                            ( parent_candidate_id,   pair,  exchange,  timeframe,  timestamp_start,  timestamp_end,  timestamp_start_str,  timestamp_end_str, payload )
                         VALUES 
-                            ( :parent_candidate_id, :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, CAST(:payload AS jsonb) )
+                            ( :parent_candidate_id, :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, :timestamp_start_str, :timestamp_end_str, CAST(:payload AS jsonb) )
                         ON CONFLICT 
                             ( pair, exchange, timeframe, timestamp_start, timestamp_end )
                         DO UPDATE SET pair = EXCLUDED.pair  -- 💚 并不实际修改数据
@@ -91,6 +96,8 @@ class PgAnalysisService:
                         "timeframe": get_enum_timeframe_value(payload.timeframe),
                         "timestamp_start": int(payload.timestamp_start),
                         "timestamp_end": int(payload.timestamp_end),
+                        "timestamp_start_str": timestamp_start_str,
+                        "timestamp_end_str": timestamp_end_str,
                         "payload": payload.to_json(),
                     },
                 )
@@ -116,6 +123,19 @@ class PgAnalysisService:
                 return msg, -1
 
         #
+        #   从 result 中提取 wave_type、wave_count
+        #
+        wave_type: EnumWaveType = None
+        wave_count: int = 0
+        if isinstance(result, DetectResult) and isinstance(result.elliott_wave_set, set):
+            elliott_wave: ElliottWave
+            for elliott_wave in result.elliott_wave_set:
+                if is_valid_enum_wave_type(elliott_wave.wave_type):
+                    wave_type = to_enum_wave_type(elliott_wave.wave_type)
+                    break
+            wave_count = len(result.elliott_wave_set)
+
+        #
         analysis_job: AnalysisJobs = self.get_job_by_id(id=id)
         if analysis_job is None:
             msg = f"{ method_name } :: analysis_job not found by id={ id }"
@@ -128,12 +148,16 @@ class PgAnalysisService:
                     text(
                         """
                         UPDATE analysis_jobs
-                        SET result = CAST(:result AS jsonb)
+                        SET result = CAST(:result AS jsonb),
+                            wave_type = :wave_type,
+                            wave_count = :wave_count
                         WHERE id = :id
                         """
                     ),
                     {
                         "result": result.to_json() if result is not None else None,  # nullable
+                        "wave_type": wave_type,
+                        "wave_count": wave_count,
                         "id": id,
                     },
                 )
@@ -292,6 +316,71 @@ class PgAnalysisService:
                 )
                 affected_rows = res.rowcount
                 return None, affected_rows
+
+        return f"{ method_name } :: unknown error", -1
+
+    #
+    #   完整地保存 candidate_item
+    #
+    def save_candidate_item(
+        self,
+        ana_job_id: int,
+        wave_option: WaveOption,
+        elliott_wave: ElliottWave = None,
+        error_type: EnumCheckType = None,
+        error_desc: str = None,
+    ) -> Tuple[Optional[str], int]:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        if not TypeUtil.is_int(ana_job_id):
+            msg = f"{ method_name } :: invalid ana_job_id={ ana_job_id }"
+            return msg, -1
+        if not isinstance(wave_option, WaveOption):
+            msg = f"{ method_name } :: invalid wave_option={ wave_option }"
+            return msg, -1
+        if not TypeUtil.is_non_empty_str(wave_option.string_values):
+            msg = f"{ method_name } :: empty wave_option={ wave_option }"
+            return msg, -1
+
+        if elliott_wave is not None:
+            if not isinstance(elliott_wave, ElliottWave):
+                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid elliott_wave"
+                return msg, -1
+        if error_type is not None:
+            if not is_valid_enum_check_type(error_type):
+                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid error_type={ error_type }"
+                return msg, -1
+        if error_desc is not None:
+            if not isinstance(error_desc, str):
+                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid error_desc={ error_desc }"
+                return msg, -1
+
+        error_type = to_enum_check_type(error_type)
+        with get_session() as session:
+            with session.begin():  # 自动事务管理
+                res = session.execute(
+                    text(
+                        """
+                        INSERT INTO analysis_candidates 
+                            ( ana_job_id,   wave_option, elliott_wave,                  error_type, error_desc )
+                        VALUES 
+                            ( :ana_job_id, :wave_option, CAST(:elliott_wave AS jsonb), :error_type, :error_desc )
+                        ON CONFLICT 
+                            ( ana_job_id, wave_option )
+                        DO UPDATE SET ana_job_id = EXCLUDED.ana_job_id  -- 💚 并不实际修改数据
+                        RETURNING id                            -- 💚 无论是否有冲突，都会返回 id
+                        """
+                    ),
+                    {
+                        "ana_job_id": ana_job_id,
+                        "wave_option": wave_option.string_values,
+                        "elliott_wave": elliott_wave.to_json() if elliott_wave is not None else None,  # nullable
+                        "error_type": error_type,
+                        "error_desc": error_desc,
+                    },
+                )
+                row = res.first()
+                if row:
+                    return None, row[0]
 
         return f"{ method_name } :: unknown error", -1
 

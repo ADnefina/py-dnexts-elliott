@@ -4,7 +4,7 @@ from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func, text
 
 from entities.commons.json_encoded_object import JSONEncodedObject
 from entities.commons.registry import mapper_registry
@@ -44,12 +44,6 @@ class AnalysisJobs:
         primary_key=True,
         autoincrement=True,
     )
-    parent_candidate_id: Mapped[int] = mapped_column(
-        BigInteger,
-        ForeignKey("analysis_candidates.id", on_update_on_delete="CASCADE"),
-        nullable=True,
-        index=True,
-    )
 
     #       pair
     pair: Mapped[str] = mapped_column(String(16))
@@ -61,10 +55,21 @@ class AnalysisJobs:
     # timestamp
     timestamp_start: Mapped[int] = mapped_column(BigInteger)
     timestamp_end: Mapped[int] = mapped_column(BigInteger)
+    timestamp_start_str: Mapped[str] = mapped_column(String(32), nullable=True, default=None)  #   timestamp_start UTC 字符串
+    timestamp_end_str: Mapped[str] = mapped_column(String(32), nullable=True, default=None)  #   timestamp_end UTC 字符串
+
+    #   父 analysis_candidates.id
+    parent_candidate_id: Mapped[int] = mapped_column(BigInteger, index=True, nullable=True, default=None)
 
     # 市场趋势：牛市（向上）、熊市（向下）
     market_trend: Mapped[EnumMarketTrend | None] = mapped_column(SAEnum(EnumMarketTrend), nullable=True, default=None)
     wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
+    wave_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,  # Python 层默认
+        server_default=text("0"),  # 数据库层默认
+    )
 
     #
     payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)

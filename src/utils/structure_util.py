@@ -8,6 +8,7 @@ from enums.enum_structure_type import STRUCTURE_CLASS_NAME_TYPE_MAP, is_valid_st
 from enums.enum_timeframe import EnumTimeframe, is_valid_enum_timeframe
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_type import EnumWaveType, is_corrective_structure, is_motive_structure, is_valid_enum_wave_type
+from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
 
 from utils.sys_util import SysUtil
@@ -247,17 +248,25 @@ class StructureUtil:
     #
     @staticmethod
     def any_allowed_child_structure(
+        elliott_wave: ElliottWave,
         job_payload: JobPayload,
         allowed_structures: List[EnumWaveType | str],
     ) -> Tuple[Optional[str], List[EnumWaveType]]:
         """
         只要满足 allowed_structure_names 中的其中一种浪，就返回 True
 
+        Parameters:
+            elliott_wave        - 父浪
+            job_payload         - 父浪的 payload
+            allowed_structures  - 允许的子浪类型列表
+
         Return:
             err     None 表示成功，否则返回错误描述（调用者主要是判断这个参数）
             list    0个或者多个结构类型
         """
         method_name = SysUtil.current_method_name()
+        if not is_valid_elliott_wave(elliott_wave):
+            raise ValueError(f"StructureUtil.{ method_name } :: invalid elliott_wave={ elliott_wave }")
         if not isinstance(job_payload, JobPayload):
             raise ValueError(f"StructureUtil.{ method_name } :: invalid job_payload")
         err = job_payload.validate()
@@ -296,7 +305,7 @@ class StructureUtil:
         for structure_cls_name in normalized_allowed_class_names:
             #   转发 parent_id
             child_tf_job_payload = job_payload.derive(
-                parent_id=job_payload.id,
+                parent_id=elliott_wave.candidate_id,  # analysis_candidates.id
                 timeframe=job_payload.child_timeframe,
                 child_timeframe=None,
             )
@@ -363,5 +372,17 @@ class StructureUtil:
             prefix = f"{ item.value }::"
             if err.startswith(prefix):
                 return item
+
+        return None
+
+    @staticmethod
+    def get_desc_by_err(err: str) -> Optional[str]:
+        if not TypeUtil.is_non_empty_str(err):
+            return None
+
+        for item in EnumCheckType:
+            prefix = f"{ item.value }::"
+            if err.startswith(prefix):
+                return err.removeprefix(prefix)
 
         return None

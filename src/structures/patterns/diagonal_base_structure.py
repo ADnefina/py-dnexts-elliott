@@ -160,6 +160,7 @@ class DiagonalBaseStructure(StructureBuilder):
         #   不能的修正结构：收敛三角形、扩张三角形
         #
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=self.job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE2,
                 timestamp_start=wave2_timestamp_start,
@@ -189,6 +190,7 @@ class DiagonalBaseStructure(StructureBuilder):
         #   不能的修正结构：
         #
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=self.job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE4,
                 timestamp_start=wave4_timestamp_start,
@@ -218,6 +220,7 @@ class DiagonalBaseStructure(StructureBuilder):
         #   💎 如果浪1是引导楔形（LD），则浪5不得为终结楔形（ED）
         #
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=self.job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE1,
                 timestamp_start=wave1_timestamp_start,
@@ -230,6 +233,7 @@ class DiagonalBaseStructure(StructureBuilder):
         if err is None and isinstance(structure_type_list, list):
             #   经检测：浪1是 引导楔形（LD）
             err, structure_type_list = StructureUtil.any_allowed_child_structure(
+                elliott_wave=elliott_wave,
                 job_payload=self.job_payload.derive_child(
                     child_label=EnumSubwaveLabel.WAVE5,
                     timestamp_start=wave5_timestamp_start,

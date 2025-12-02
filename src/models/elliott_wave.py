@@ -42,16 +42,29 @@ class ElliottWave(DerivableDataclass):
     wave_timestamp_start: int = None
     wave_timestamp_end: int = None
 
+    #   波浪列表：[ MonoWaveUp, MonoWaveDown, ... ]
+    subwaves: List[MonoWave] = None
+
+    #   analysis_candidates.id
+    candidate_id: int = None
+
+    #   错误信息
+    err: str = None
+
     #   子浪数量：3、5
     @property
     def subwave_count(self) -> int:
         return len(self.subwaves)
 
-    #   波浪列表：[ MonoWaveUp, MonoWaveDown, ... ]
-    subwaves: List[MonoWave] = None
-
-    #   错误信息
-    err: str = None
+    def __post_init__(self):
+        if self.subwaves:
+            new_subwaves = []
+            for sw in self.subwaves:
+                if isinstance(sw, dict):
+                    new_subwaves.append(ElliottWave.from_dict(sw))
+                else:
+                    new_subwaves.append(sw)
+            self.subwaves = new_subwaves
 
     #
     #   相等比较
@@ -385,16 +398,32 @@ class ElliottWave(DerivableDataclass):
             MonoWaveUp = None
             MonoWaveDown = None
 
+        # wave_option 反序列化
         if "wave_option" in data and data["wave_option"]:
             data["wave_option"] = WaveOption.from_dict(data["wave_option"])
+
+        # subwaves 反序列化
         if "subwaves" in data and data["subwaves"]:
             wave_list = []
             for w in data["subwaves"]:
-                if "MonoWaveUp" == w["mono_type"]:
-                    wave_list.append(MonoWaveUp.from_dict(w))
-                elif "MonoWaveDown" == w["mono_type"]:
-                    wave_list.append(MonoWaveDown.from_dict(w))
+                # 已经是 MonoWave 对象则直接添加
+                if isinstance(w, (MonoWaveUp, MonoWaveDown)):
+                    wave_list.append(w)
+                # dict => MonoWave 对象
+                elif isinstance(w, dict):
+                    if w.get("mono_type") == "MonoWaveUp":
+                        wave_list.append(MonoWaveUp.from_dict(w))
+                    elif w.get("mono_type") == "MonoWaveDown":
+                        wave_list.append(MonoWaveDown.from_dict(w))
+                    else:
+                        raise TypeError(f"Unknown subwave type: {w.get('mono_type')}")
+                else:
+                    raise TypeError(f"Unexpected type in subwaves: {type(w)}")
             data["subwaves"] = wave_list
+        else:
+            data["subwaves"] = []
+
+        # 构造 ElliottWave
         return cls(**{field_name: data.get(field_name) for field_name in cls.__dataclass_fields__})
 
     #

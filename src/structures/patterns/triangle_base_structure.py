@@ -185,6 +185,7 @@ class TriangleBaseStructure(StructureBuilder):
             timestamp_end=waveB_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
                 EnumWaveType.ZIGZAG,

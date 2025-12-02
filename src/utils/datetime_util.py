@@ -73,6 +73,10 @@ class DatetimeUtil:
         return dt_local.strftime(fmt)
 
     @staticmethod
+    def format_utc_timestamp(timestamp, fmt="%Y-%m-%d %H:%M:%S") -> str:
+        return DatetimeUtil.format_timestamp(timestamp=timestamp, timezone_str="UTC", fmt=fmt)
+
+    @staticmethod
     def iso_to_timestamps(
         src_times: List[Union[str, datetime]],
         timezone_str="UTC",

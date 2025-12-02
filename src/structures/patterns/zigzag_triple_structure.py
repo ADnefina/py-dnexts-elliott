@@ -132,6 +132,7 @@ class ZigzagTripleStructure(StructureBuilder):
             timestamp_end=waveXX_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
                 EnumWaveType.FLAT,
@@ -162,6 +163,7 @@ class ZigzagTripleStructure(StructureBuilder):
             timestamp_end=waveZ_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
                 EnumWaveType.ZIGZAG,

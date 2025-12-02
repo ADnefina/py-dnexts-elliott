@@ -97,7 +97,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE1,
-            parent_id=job_payload.id,
+            parent_id=job_payload.job_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave1_timestamp_start,
@@ -121,7 +121,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE3,
-            parent_id=job_payload.id,
+            parent_id=job_payload.job_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave3_timestamp_start,
@@ -143,7 +143,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE5,
-            parent_id=job_payload.id,
+            parent_id=job_payload.job_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave5_timestamp_start,

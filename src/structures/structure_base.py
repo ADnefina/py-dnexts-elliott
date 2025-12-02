@@ -16,7 +16,7 @@ from models.elliott_wave import ElliottWave
 from enums.enum_wave_type import (
     get_subwave_size_by_wave_type,
 )
-from services.data.pg_analysis_result_service import PgAnalysisResultService
+from services.data.pg_analysis_service import PgAnalysisService
 from services.data.pg_price_service import PgPriceService
 from utils.datetime_util import DatetimeUtil
 from utils.structure_util import StructureUtil
@@ -162,8 +162,9 @@ class StructureBase(ABC):
         self.is_termination_child_timeframe = None
 
         #   单子模式的数据库实例
+        #
         self.price_service = PgPriceService()
-        self.ana_result_service = PgAnalysisResultService()
+        self.pg_analysis_service = PgAnalysisService()
 
     #
     def detect_waves(self) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
@@ -194,11 +195,12 @@ class StructureBase(ABC):
         """
         调用子实现 detect_waves，以实现完整的逻辑
         """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
 
         #   自动修补 job_payload.timestamp_start
         self.auto_fix_timestamps()
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: 🌟🌟🌟[S] will start detecting, "
+            f"{ method_name } :: 🌟🌟🌟[S] will start detecting, "
             f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
             f"market_trend={ self.job_payload.market_trend.value }, "
             f"wave_category={ self.job_payload.wave_category.value }, wave_type={ self.job_payload.wave_type.value }, "
@@ -209,24 +211,20 @@ class StructureBase(ABC):
 
         #
         if not DatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_start):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: invalid self.job_payload.timestamp_start"
-            )
+            raise ValueError(f"{ method_name } :: invalid self.job_payload.timestamp_start")
         if not DatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_end):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: invalid self.job_payload.timestamp_end"
-            )
+            raise ValueError(f"{ method_name } :: invalid self.job_payload.timestamp_end")
 
-        #   🩵 先占个位置
-        self.job_payload.id = self.ana_result_service.save_item(
-            structure_name=self.__class__.__name__,
+        #
+        #   🚀 create_job_placeholder
+        #
+        err, self.job_payload.job_id = self.pg_analysis_service.create_job_placeholder(
+            parent_candidate_id=self.job_payload.parent_id,
             payload=self.job_payload,
-            parent_id=self.job_payload.parent_id,
         )
-        if not TypeUtil.is_int(self.job_payload.id):
+        if err or not TypeUtil.is_int(self.job_payload.job_id):
             raise RuntimeError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failded to save_item, "
-                f"self.job_payload.id={ self.job_payload.id }"
+                f"{ method_name } :: failed to create_job_placeholder, job_id={ self.job_payload.job_id }, err={ err }"
             )
 
         #
@@ -236,10 +234,7 @@ class StructureBase(ABC):
         if self.is_termination_timeframe:
             #   是否是有效的可以终止计算的 timeframe
             #   此时，可以成功终止递归计算
-            LogUtil.trace(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: is already in the terminated state, "
-                f"timeframe[{self.job_payload.timeframe}]"
-            )
+            LogUtil.trace(f"{ method_name } :: is already in the terminated state, timeframe[{self.job_payload.timeframe}]")
             normal_error = "already in the terminated state"
             detect_result = DetectResult(
                 err=None,
@@ -261,12 +256,12 @@ class StructureBase(ABC):
         err_c, self.is_termination_child_timeframe = StructureUtil.is_valid_termination_timeframe(child_payload)
 
         #
-        #   save the result
+        #   🚀 save the job result
         #
-        self.ana_result_service.update_result(self.job_payload.id, detect_result)
-        self.ana_result_service.update_error(self.job_payload.id, normal_error)
+        self.pg_analysis_service.update_job_result(id=self.job_payload.job_id, result=detect_result)
+        self.pg_analysis_service.update_job_error(id=self.job_payload.job_id, error=normal_error)
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: 🌟🌟🌟[E] detect_result={ detect_result }, "
+            f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
             f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
         )
@@ -280,9 +275,10 @@ class StructureBase(ABC):
         Return
             err, Set[ElliottWave]
         """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
         find_wave_count = len(elliott_waves)
         LogUtil.trace(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️⚡️⚡️ will check all {find_wave_count} waves, "
+            f"{ method_name } :: ⚡️⚡️⚡️ will check all {find_wave_count} waves, "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
@@ -290,7 +286,7 @@ class StructureBase(ABC):
         self.job_payload.child_timeframe = TimeframeUtil.get_child_timeframe(self.job_payload.timeframe)
         if self.job_payload.child_timeframe is None:
             msg = (
-                f"{self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to get_child_timeframe, "
+                f"{ method_name } :: failed to get_child_timeframe, "
                 f"pair={ self.job_payload.pair }, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
             )
             return (msg, set())
@@ -309,9 +305,23 @@ class StructureBase(ABC):
         unique_verified_waves = list(set(verified_waves))  # 自动去重
         elliott_waves = unique_verified_waves
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[P] after pre-check, "
+            f"{ method_name } :: ⚡️🐟🐟[P] after pre-check, "
             f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
+
+        #
+        #   🚀 create_candidate_placeholder
+        #
+        elliott_wave: ElliottWave
+        for elliott_wave in elliott_waves:
+            err, elliott_wave.candidate_id = self.pg_analysis_service.create_candidate_placeholder(
+                ana_job_id=self.job_payload.job_id,
+                wave_option=elliott_wave.wave_option,
+            )
+            if err or elliott_wave.candidate_id <= 0:
+                raise RuntimeError(
+                    f"{ method_name } :: failed to create_candidate_placeholder, job_id={ self.job_payload.job_id }, elliott_wave.candidate_id={ elliott_wave.candidate_id }, err={ err }"
+                )
 
         #
         #   第一步：
@@ -334,7 +344,7 @@ class StructureBase(ABC):
         #
         elliott_waves = verified_waves
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[R] after rules-check, "
+            f"{ method_name } :: ⚡️🐟🐟[R] after rules-check, "
             f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
@@ -360,7 +370,7 @@ class StructureBase(ABC):
             #
             elliott_waves = verified_waves
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[G] after geometries-check, "
+            f"{ method_name } :: ⚡️🐟🐟[G] after geometries-check, "
             f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
@@ -426,13 +436,27 @@ class StructureBase(ABC):
         #
         elliott_waves = verified_waves
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: ⚡️🐟🐟[C] after children-check, "
+            f"{ method_name } :: ⚡️🐟🐟[C] after children-check, "
             f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
-        #   将检测的详细信息保存到数据库
+        #   🚀 update candidate results
         #
+        elliott_wave: ElliottWave
+        for elliott_wave in elliott_waves:
+            error_type = StructureUtil.get_check_type_by_err(err=elliott_wave.err)
+            error_desc = StructureUtil.get_desc_by_err(err=elliott_wave.err)
+            err, affected_rows = self.pg_analysis_service.update_candidate_results(
+                id=elliott_wave.candidate_id,
+                elliott_wave=elliott_wave,
+                error_type=error_type,
+                error_desc=error_desc,
+            )
+            if err:
+                raise RuntimeError(
+                    f"{ method_name } :: failed to update_candidate_results, job_id={ self.job_payload.job_id }, elliott_wave.candidate_id={ elliott_wave.candidate_id }, err={ err }"
+                )
 
         #
         #   返回不重复的，没有 err 的正确的波浪 set
@@ -461,9 +485,10 @@ class StructureBase(ABC):
         """
         从数据库读取数据
         Returns
-            None, pd.DataFrame  - successfull
+            None, pd.DataFrame  - successful
             Error desc, None    - failed
         """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
         timestamp_start = self.job_payload.timestamp_start
         timestamp_end = self.job_payload.timestamp_end
         fixed_range_data = False
@@ -515,7 +540,7 @@ class StructureBase(ABC):
 
         if not isinstance(df, pd.DataFrame):
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to query_dataframe, "
+                f"{ method_name } :: failed to query_dataframe, "
                 f"pair={self.job_payload.pair}, invalid DataFrame, "
                 f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
@@ -537,7 +562,7 @@ class StructureBase(ABC):
             #   仅对非固定时间区间检查
             if df_len < self.win_size_min:
                 msg = (
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: failed to query_dataframe, "
+                    f"{ method_name } :: failed to query_dataframe, "
                     f"pair={self.job_payload.pair}, df_len={df_len}, less than win_size_min={self.win_size_min}, "
                     f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
                 )
@@ -550,6 +575,7 @@ class StructureBase(ABC):
     #   自动修补 job_payload.timestamp_start
     #
     def auto_fix_timestamps(self) -> bool:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
         if 0 != self.job_payload.timestamp_start:
             #   只有为 0 的时候才自动修补
             return True
@@ -557,13 +583,9 @@ class StructureBase(ABC):
         #   自动修补 job_payload.timestamp_start
         err, df = self.safe_query_dataframe()
         if not isinstance(df, pd.DataFrame) or 0 == len(df):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: invalid job_payload.timestamp_start, invalid DataFrame"
-            )
+            raise ValueError(f"{ method_name } :: invalid job_payload.timestamp_start, invalid DataFrame")
         first_timestamp = df.loc[0, "timestamp"]
         if not DatetimeUtil.is_valid_millisecond_timestamp(first_timestamp):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) }) :: invalid job_payload.timestamp_start, invalid first_timestamp"
-            )
+            raise ValueError(f"{ method_name } :: invalid job_payload.timestamp_start, invalid first_timestamp")
         self.job_payload.timestamp_start = int(first_timestamp)
         return True

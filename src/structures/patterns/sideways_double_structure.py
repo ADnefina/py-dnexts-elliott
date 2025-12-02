@@ -102,6 +102,7 @@ class SidewaysDoubleStructure(StructureBuilder):
             timestamp_end=waveW_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
                 EnumWaveType.FLAT,
@@ -141,6 +142,7 @@ class SidewaysDoubleStructure(StructureBuilder):
             timestamp_end=waveX_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
                 EnumWaveType.FLAT,
@@ -180,6 +182,7 @@ class SidewaysDoubleStructure(StructureBuilder):
             timestamp_end=waveY_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=allowed_structures,
         )
@@ -201,6 +204,7 @@ class SidewaysDoubleStructure(StructureBuilder):
             timestamp_end=waveY_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
                 EnumWaveType.TRIANGLE_CONTRACTING,

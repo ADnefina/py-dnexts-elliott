@@ -43,7 +43,7 @@ class AnalysisCandidates:
     )
     ana_job_id: Mapped[int] = mapped_column(
         BigInteger,
-        ForeignKey("analysis_jobs.id", on_update_on_delete="CASCADE"),
+        ForeignKey("analysis_jobs.id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

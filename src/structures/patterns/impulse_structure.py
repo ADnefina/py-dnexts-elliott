@@ -116,7 +116,7 @@ class ImpulseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE1,
-            parent_id=job_payload.id,
+            parent_id=job_payload.job_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave1_timestamp_start,
@@ -149,6 +149,7 @@ class ImpulseStructure(StructureBuilder):
             timestamp_end=wave2_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
                 EnumWaveType.FLAT,
@@ -196,7 +197,7 @@ class ImpulseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE3,
-            parent_id=job_payload.id,
+            parent_id=job_payload.job_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave3_timestamp_start,
@@ -248,6 +249,7 @@ class ImpulseStructure(StructureBuilder):
             timestamp_end=wave4_timestamp_extreme,
         )
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
+            elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
                 EnumWaveType.FLAT,
@@ -310,7 +312,7 @@ class ImpulseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE5,
-            parent_id=job_payload.id,
+            parent_id=job_payload.job_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave5_timestamp_start,
