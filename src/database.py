@@ -35,7 +35,8 @@ def get_session():
                 pool_pre_ping=True,
             )
 
-            from entities.analysis_results import AnalysisResults  # noqa: F401
+            from entities.analysis_candidates import AnalysisCandidates  # noqa: F401
+            from entities.analysis_jobs import AnalysisJobs  # noqa: F401
             from entities.trading_orders import TradingOrders  # noqa: F401
 
             # tables = mapper_registry.metadata.tables.keys()

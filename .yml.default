@@ -92,7 +92,9 @@ scan:
     check_geometries: True # 几何规则校验
     min_candles: 3 # 单个波浪的最小蜡烛数量
   data_frame:
-    wave_type: impulse # EnumWaveType 暂时不用
+    wave_types:
+      - ZIGZAG
+      - IMPULSE
     skip: 15 # 计算难度，一般在 5（易） ～ 15（难） 之间
     pair: "BTC/USDT"
     exchange: "binance"

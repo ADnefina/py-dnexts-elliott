@@ -121,7 +121,14 @@ def main():
     #   以后从数据库配置中读取
     #    timeframe: "1d" # 开始扫描的timeframe
     #    : "1h"  # 终止扫描的timeframe
-    scan_wave_type = YmlConfigUtil.load_string("scan.data_frame.wave_type", None)
+    scan_wave_types = YmlConfigUtil.load_array("scan.data_frame.wave_types", None)
+    if not isinstance(scan_wave_types, list):
+        raise ValueError(f"invalid scan_wave_types={ scan_wave_types }")
+    for scan_wave_type in scan_wave_types:
+        if not is_valid_enum_wave_type(scan_wave_type):
+            raise ValueError(f"invalid scan_wave_types.scan_wave_type={ scan_wave_type }")
+
+    #
     scan_pair = YmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
     scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
     scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
@@ -180,8 +187,6 @@ def main():
     # structure_type = EnumWaveType.IMPULSE  #   ⭐️
     # structure_type = EnumWaveType.ZIGZAG_TRIPLE  #   ⭐️
 
-    structure_type = to_enum_wave_type(scan_wave_type)  #   ⭐️
-
     #
     payload = JobPayload(
         pair=scan_pair,
@@ -202,84 +207,89 @@ def main():
                 }
             )
 
-    structure_cls_name = StructureUtil.type_to_class_name(structure_type)
-    structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
-    structure_instance = structure_cls.remote(job_payload=payload)
-
     #
-    win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=structure_type, timeframe=payload.timeframe)
-    if 0 == win_size_min:
-        raise ValueError(f"invalid timeframe[{scan_timeframe}]")
-
+    #   扫描每一种可能的波浪类型
     #
-    unique_set = set()  #   这个 set 主要是用于除重
-    while True:
+    for scan_wave_type in scan_wave_types:
+        structure_type = to_enum_wave_type(scan_wave_type)  #   ⭐️
+        structure_cls_name = StructureUtil.type_to_class_name(structure_type)
+        structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
+        structure_instance = structure_cls.remote(job_payload=payload)
+
         #
-        LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
-        LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
+        win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=structure_type, timeframe=payload.timeframe)
+        if 0 == win_size_min:
+            raise ValueError(f"invalid timeframe[{scan_timeframe}]")
 
-        dataframe_count = pg_price_service.query_dataframe_count(
-            pair=scan_pair,
-            exchange=scan_exchange,
-            timeframe=scan_timeframe,
-            timestamp_start=payload.timestamp_start,
-            timestamp_end=payload.timestamp_end,
-        )
-        if dataframe_count < win_size_max:
-            LogUtil.info(
-                f"💡💡💡 dataframe_count={dataframe_count} is less than win_size_max={win_size_max}, so the constraint on timestamp_start is discarded."
+        #
+        unique_set = set()  #   这个 set 主要是用于除重
+        while True:
+            #
+            LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
+            LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
+
+            dataframe_count = pg_price_service.query_dataframe_count(
+                pair=scan_pair,
+                exchange=scan_exchange,
+                timeframe=scan_timeframe,
+                timestamp_start=payload.timestamp_start,
+                timestamp_end=payload.timestamp_end,
             )
-            payload.timestamp_start = 0
-
-        #
-        #   verified_waves =
-        #   [
-        #       [MonoWaveUp, MonoWaveDown, MonoWaveUp, MonoWaveDown, MonoWaveUp],
-        #       ...
-        #   ]
-        #
-        err, verified_wave_set = ray.get(structure_instance.detect.remote())
-        if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
-            LogUtil.success("✅ 发现目标")
-            wave: ElliottWave
-            for wave in verified_wave_set:
-                if not wave:
-                    continue
-
-                if wave in unique_set:
-                    LogUtil.warning("🐱 已经存在的波浪，不重复绘制")
-                    continue
-                unique_set.add(wave)
-                #
-                chart_title = (
-                    f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
-                    f"cat: { to_enum_wave_category( wave.wave_category ).value } / "
-                    f"type: { to_enum_wave_type( wave.wave_type ).value } / "
-                    f"tf: { to_enum_timeframe( wave.timeframe ).value } / "
-                    f"res: { to_wave_result( wave.wave_result ).value } / "
-                    f"opt: { wave.wave_option }"
+            if dataframe_count < win_size_max:
+                LogUtil.info(
+                    f"💡💡💡 dataframe_count={dataframe_count} is less than win_size_max={win_size_max}, so the constraint on timestamp_start is discarded."
                 )
-                PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
-        else:
-            LogUtil.warning(f"⚠️ dectect error: {err}")
+                payload.timestamp_start = 0
 
-        #   手动垃圾处理
-        # gc.collect()
+            #
+            #   verified_waves =
+            #   [
+            #       [MonoWaveUp, MonoWaveDown, MonoWaveUp, MonoWaveDown, MonoWaveUp],
+            #       ...
+            #   ]
+            #
+            err, verified_wave_set = ray.get(structure_instance.detect.remote())
+            if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
+                LogUtil.success("✅ 发现目标")
+                wave: ElliottWave
+                for wave in verified_wave_set:
+                    if not wave:
+                        continue
 
-        #
-        count = pg_price_service.query_previous_count(
-            pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
-        )
-        if count is None or count < win_size_min:
-            LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
-            break
+                    if wave in unique_set:
+                        LogUtil.warning("🐱 已经存在的波浪，不重复绘制")
+                        continue
+                    unique_set.add(wave)
+                    #
+                    chart_title = (
+                        f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
+                        f"cat: { to_enum_wave_category( wave.wave_category ).value } / "
+                        f"type: { to_enum_wave_type( wave.wave_type ).value } / "
+                        f"tf: { to_enum_timeframe( wave.timeframe ).value } / "
+                        f"res: { to_wave_result( wave.wave_result ).value } / "
+                        f"opt: { wave.wave_option }"
+                    )
+                    PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
+            else:
+                LogUtil.warning(f"⚠️ dectect error: {err}")
 
-        #
-        timestamp_end = pg_price_service.query_previous_timestamp(
-            pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
-        )
+            #   手动垃圾处理
+            # gc.collect()
 
-        LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
+            #
+            count = pg_price_service.query_previous_count(
+                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+            )
+            if count is None or count < win_size_min:
+                LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
+                break
+
+            #
+            timestamp_end = pg_price_service.query_previous_timestamp(
+                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+            )
+
+            LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
 
 
 #
