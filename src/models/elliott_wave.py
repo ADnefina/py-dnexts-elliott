@@ -14,6 +14,8 @@ from enums.enum_wave_result import EnumWaveResult
 from enums.enum_wave_type import EnumWaveType
 from enums.enum_timeframe import EnumTimeframe
 from waves.mono_wave import MonoWave
+from waves.mono_wave_up import MonoWaveUp
+from waves.mono_wave_down import MonoWaveDown
 from options.wave_option import WaveOption
 
 
@@ -415,17 +417,17 @@ class ElliottWave(DerivableDataclass):
     #
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "ElliottWave":
-        #   尝试导入
-        try:
-            from options.wave_option import WaveOption
-        except ImportError:
-            WaveOption = None
-        try:
-            from waves.mono_wave_up import MonoWaveUp
-            from waves.mono_wave_down import MonoWaveDown
-        except ImportError:
-            MonoWaveUp = None
-            MonoWaveDown = None
+        # #   尝试导入
+        # try:
+        #     from options.wave_option import WaveOption
+        # except ImportError:
+        #     WaveOption = None
+        # try:
+        #     from waves.mono_wave_up import MonoWaveUp
+        #     from waves.mono_wave_down import MonoWaveDown
+        # except ImportError:
+        #     MonoWaveUp = None
+        #     MonoWaveDown = None
 
         # wave_option 反序列化
         if "wave_option" in data and data["wave_option"]:
