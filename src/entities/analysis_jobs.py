@@ -35,7 +35,8 @@ class AnalysisJobs:
             "timeframe",
             "timestamp_start",
             "timestamp_end",
-            name="analysis_jobs_uidx_symbol_exchange_timeframe_ts",
+            "target_wave_type",
+            name="analysis_jobs_uidx_symbol_exchange_timeframe_ts_target",
         ),
     )
 
@@ -57,6 +58,9 @@ class AnalysisJobs:
     timestamp_end: Mapped[int] = mapped_column(BigInteger)
     timestamp_start_str: Mapped[str] = mapped_column(String(32), nullable=True, default=None)  #   timestamp_start UTC 字符串
     timestamp_end_str: Mapped[str] = mapped_column(String(32), nullable=True, default=None)  #   timestamp_end UTC 字符串
+
+    #   检测目标
+    target_wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
 
     #   父 analysis_candidates.id
     parent_candidate_id: Mapped[int] = mapped_column(BigInteger, index=True, nullable=True, default=None)

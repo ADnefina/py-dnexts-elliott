@@ -49,11 +49,15 @@ def is_vscode_debugging():
 
 if is_vscode_debugging():
     print("🐞 正在调试模式（可能是 VSCode 或其他 IDE）")
-    ray.init(local_mode=True)
+    ray.init(
+        local_mode=True,
+        _system_config={"metrics_report_interval_ms": 0},
+    )
 else:
     print("🌼 正常运行")
     ray.init(
-        num_cpus=config_max_processes
+        num_cpus=config_max_processes,
+        _system_config={"metrics_report_interval_ms": 0},
         # address="auto",
         # runtime_env={
         #     "working_dir": "/Users/de/dewww/dnexts/py-dnexts-elliott-analyzer/src/",
@@ -290,6 +294,7 @@ def main():
             )
 
             LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
+            break
 
 
 #

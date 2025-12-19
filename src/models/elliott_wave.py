@@ -61,7 +61,7 @@ class ElliottWave(DerivableDataclass):
             new_subwaves = []
             for sw in self.subwaves:
                 if isinstance(sw, dict):
-                    new_subwaves.append(ElliottWave.from_dict(sw))
+                    new_subwaves.append(MonoWave.from_dict(sw))
                 else:
                     new_subwaves.append(sw)
             self.subwaves = new_subwaves
@@ -101,8 +101,8 @@ class ElliottWave(DerivableDataclass):
                 self.wave_type,
                 self.wave_result,
                 self.timeframe,
-                int(self.wave_timestamp_start) if self.wave_timestamp_start is not None else None,
-                int(self.wave_timestamp_end) if self.wave_timestamp_end is not None else None,
+                (int(self.wave_timestamp_start) if self.wave_timestamp_start is not None else None),
+                (int(self.wave_timestamp_end) if self.wave_timestamp_end is not None else None),
                 int(self.subwave_count) if self.subwave_count is not None else None,
                 subwave_hashs,  # tuple of ints, 可哈希
             )
@@ -167,7 +167,10 @@ class ElliottWave(DerivableDataclass):
             if EnumMarketTrend.UPTREND == self.market_trend:
                 return self.subwaves[2].gross_price_movement * 6 + self.subwaves[4].gross_price_movement_low
             elif EnumMarketTrend.DOWNTREND == self.market_trend:
-                return max(0, self.subwaves[4].gross_price_movement_high - self.subwaves[2].gross_price_movement * 6)
+                return max(
+                    0,
+                    self.subwaves[4].gross_price_movement_high - self.subwaves[2].gross_price_movement * 6,
+                )
 
             return None
 
@@ -180,7 +183,10 @@ class ElliottWave(DerivableDataclass):
             if EnumMarketTrend.UPTREND == self.market_trend:
                 return self.subwaves[2].gross_percentage_movement + self.subwaves[4].gross_price_movement_low
             elif EnumMarketTrend.DOWNTREND == self.market_trend:
-                return max(0, self.subwaves[4].gross_price_movement_high - self.subwaves[2].gross_percentage_movement)
+                return max(
+                    0,
+                    self.subwaves[4].gross_price_movement_high - self.subwaves[2].gross_percentage_movement,
+                )
 
             return None
 
@@ -200,7 +206,10 @@ class ElliottWave(DerivableDataclass):
             if EnumMarketTrend.UPTREND == self.market_trend:
                 return self.subwaves[3].gross_price_movement * 0.25 + self.subwaves[4].gross_price_movement_low
             elif EnumMarketTrend.DOWNTREND == self.market_trend:
-                return max(0, self.subwaves[4].gross_price_movement_high - self.subwaves[3].gross_price_movement * 0.25)
+                return max(
+                    0,
+                    self.subwaves[4].gross_price_movement_high - self.subwaves[3].gross_price_movement * 0.25,
+                )
 
             return None
 
@@ -212,7 +221,10 @@ class ElliottWave(DerivableDataclass):
             if EnumMarketTrend.UPTREND == self.market_trend:
                 return self.subwaves[3].gross_price_movement * 2 + self.subwaves[4].gross_price_movement_low
             elif EnumMarketTrend.DOWNTREND == self.market_trend:
-                return max(0, self.subwaves[4].gross_price_movement_high - self.subwaves[3].gross_price_movement * 2)
+                return max(
+                    0,
+                    self.subwaves[4].gross_price_movement_high - self.subwaves[3].gross_price_movement * 2,
+                )
 
             return None
 
@@ -227,11 +239,17 @@ class ElliottWave(DerivableDataclass):
             #
             if self.subwave_count < 3:
                 return None
-            min_ab_gross_price_movement = min(self.subwaves[0].gross_price_movement, self.subwaves[1].gross_price_movement)
+            min_ab_gross_price_movement = min(
+                self.subwaves[0].gross_price_movement,
+                self.subwaves[1].gross_price_movement,
+            )
             if EnumMarketTrend.UPTREND == self.market_trend:
                 return min_ab_gross_price_movement * 10 + self.subwaves[2].gross_price_movement_low
             elif EnumMarketTrend.DOWNTREND == self.market_trend:
-                return max(0, self.subwaves[2].gross_price_movement_high - min_ab_gross_price_movement * 10)
+                return max(
+                    0,
+                    self.subwaves[2].gross_price_movement_high - min_ab_gross_price_movement * 10,
+                )
 
             return None
 
@@ -245,11 +263,17 @@ class ElliottWave(DerivableDataclass):
             #
             if self.subwave_count < 3:
                 return None
-            min_ab_gross_price_movement = min(self.subwaves[0].gross_price_movement, self.subwaves[1].gross_price_movement)
+            min_ab_gross_price_movement = min(
+                self.subwaves[0].gross_price_movement,
+                self.subwaves[1].gross_price_movement,
+            )
             if EnumMarketTrend.UPTREND == self.market_trend:
                 return min_ab_gross_price_movement * 5 + self.subwaves[2].gross_price_movement_low
             elif EnumMarketTrend.DOWNTREND == self.market_trend:
-                return max(0, self.subwaves[2].gross_price_movement_high - min_ab_gross_price_movement * 5)
+                return max(
+                    0,
+                    self.subwaves[2].gross_price_movement_high - min_ab_gross_price_movement * 5,
+                )
 
             return None
 
@@ -271,7 +295,10 @@ class ElliottWave(DerivableDataclass):
             if EnumMarketTrend.UPTREND == self.market_trend:
                 return min_wxyxx_gross_price_movement * 5 + self.subwaves[4].gross_price_movement_low
             elif EnumMarketTrend.DOWNTREND == self.market_trend:
-                return max(0, self.subwaves[4].gross_price_movement_high - min_wxyxx_gross_price_movement * 5)
+                return max(
+                    0,
+                    self.subwaves[4].gross_price_movement_high - min_wxyxx_gross_price_movement * 5,
+                )
 
             return None
 
@@ -284,9 +311,11 @@ class ElliottWave(DerivableDataclass):
         if not self.is_valid_subwaves():
             return None
 
-        pivot_indexes = [self.subwaves[0].idx_start]
-        for wave in self.subwaves:
-            pivot_indexes.append[wave.idx_end]
+        pivot_indexes = []
+        if isinstance(self.subwaves, list) and len(self.subwaves) > 0:
+            pivot_indexes.append(self.subwaves[0].idx_start)
+            for wave in self.subwaves:
+                pivot_indexes.append(wave.idx_end)
         #
         return [int(x) for x in pivot_indexes]
 
@@ -431,7 +460,8 @@ class ElliottWave(DerivableDataclass):
     #
     def to_json(self) -> str:
         try:
-            return json.dumps(self.to_dict())
+            dict_data = self.to_dict()
+            return json.dumps(dict_data)
         except Exception as e:
             print(f"{self.__class__.__name__}.to_json error: {e}")
             return None

@@ -74,17 +74,18 @@ class PgAnalysisService:
         timestamp_start_str = DatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_start)
         timestamp_end_str = DatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_end)
 
+        target_wave_type = to_enum_wave_type(payload.wave_type)
         with get_session() as session:
             with session.begin():  # 自动事务管理
                 res = session.execute(
                     text(
                         """
                         INSERT INTO analysis_jobs 
-                            ( parent_candidate_id,   pair,  exchange,  timeframe,  timestamp_start,  timestamp_end,  timestamp_start_str,  timestamp_end_str, payload )
+                            ( parent_candidate_id,   pair,  exchange,  timeframe,  timestamp_start,  timestamp_end,  timestamp_start_str,  timestamp_end_str, target_wave_type, payload )
                         VALUES 
-                            ( :parent_candidate_id, :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, :timestamp_start_str, :timestamp_end_str, CAST(:payload AS jsonb) )
+                            ( :parent_candidate_id, :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, :timestamp_start_str, :timestamp_end_str, :target_wave_type, CAST(:payload AS jsonb) )
                         ON CONFLICT 
-                            ( pair, exchange, timeframe, timestamp_start, timestamp_end )
+                            ( pair, exchange, timeframe, timestamp_start, timestamp_end, target_wave_type )
                         DO UPDATE SET pair = EXCLUDED.pair  -- 💚 并不实际修改数据
                         RETURNING id                            -- 💚 无论是否有冲突，都会返回 id
                         """
@@ -98,6 +99,7 @@ class PgAnalysisService:
                         "timestamp_end": int(payload.timestamp_end),
                         "timestamp_start_str": timestamp_start_str,
                         "timestamp_end_str": timestamp_end_str,
+                        "target_wave_type": target_wave_type,
                         "payload": payload.to_json(),
                     },
                 )

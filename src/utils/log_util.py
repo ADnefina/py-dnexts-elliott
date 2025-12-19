@@ -7,6 +7,8 @@ from logging.handlers import QueueHandler, QueueListener
 from utils.log_daily_file_handler import LogDailyFileHandler
 from utils.yml_config_util import YmlConfigUtil
 
+#
+# multiprocessing.set_start_method("spawn", force=True)
 
 # 降低 Kaleido/Choreographer 日志等级
 logging.getLogger("kaleido").setLevel(logging.ERROR)
@@ -98,7 +100,7 @@ class LogUtil:
 
         # 创建全局队列（主进程/子进程共享）
         if LogUtil._queue is None:
-            LogUtil._queue = multiprocessing.Queue(-1)
+            LogUtil._queue = multiprocessing.Queue(10000)
 
         # 🟢 修改：只在主进程启动 QueueListener
         if multiprocessing.current_process().name == "MainProcess":
@@ -132,7 +134,10 @@ class LogUtil:
     def stop():
         # 🟢 修改：只在主进程安全关闭 listener，并给 None 信号
         if multiprocessing.current_process().name == "MainProcess" and LogUtil._listener:
-            LogUtil._queue.put_nowait(None)  # 退出信号
+            try:
+                LogUtil._queue.put_nowait(None)  # 退出信号
+            except Exception:
+                pass
             LogUtil._listener.stop()
 
     # ---- 日志方法 ----

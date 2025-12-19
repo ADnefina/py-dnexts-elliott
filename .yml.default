@@ -97,7 +97,7 @@ scan:
       - IMPULSE
     skip: 15 # 计算难度，一般在 5（易） ～ 15（难） 之间
     pair: "BTC/USDT"
-    exchange: "binance"
+    exchange: "binance-futures"
     timeframe: "1w" # 开始扫描的timeframe
     timeframe_stop: "1h" # 终止扫描的timeframe
     time_start: 2022-11-07 00:00:00 # 开始时间 暂时不用

@@ -54,6 +54,11 @@ else
 fi
 
 echo
+echo
+echo "🧹 ray stop"
+ray stop
+
+echo
 echo "==== 清理完成 ===="
 
 

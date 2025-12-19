@@ -30,7 +30,7 @@ class BrokerBinance(IBroker):
         super().__init__()
 
         # U本位永续合约 (UMFutures)
-        base_url = YmlConfigUtil.load_string("brokers.binance.base_url", "https://api.binance.com")
+        base_url = YmlConfigUtil.load_string("brokers.binance.base_url", "https://fapi.binance.com")
         api_key = YmlConfigUtil.load_string("brokers.binance.api_key", "")
         api_secret = YmlConfigUtil.load_string("brokers.binance.api_secret", "")
         if not TypeUtil.is_non_empty_str(base_url):
