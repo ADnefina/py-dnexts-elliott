@@ -97,6 +97,8 @@ class ZigzagStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVEA,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveA_timestamp_start,
             timestamp_end=waveA_timestamp_extreme,
         )
@@ -125,6 +127,8 @@ class ZigzagStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVEB,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveB_timestamp_start,
             timestamp_end=waveB_timestamp_extreme,
         )
@@ -170,6 +174,8 @@ class ZigzagStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVEC,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveC_timestamp_start,
             timestamp_end=waveC_timestamp_extreme,
         )

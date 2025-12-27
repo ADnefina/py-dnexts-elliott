@@ -217,9 +217,9 @@ class StructureBase(ABC):
 
         #
         #   🚀 create_job_placeholder
+        #   parent_candidate_id=elliott_wave.candidate_id,  # analysis_candidates.id
         #
         err, self.job_payload.job_id = self.pg_analysis_service.create_job_placeholder(
-            parent_candidate_id=self.job_payload.parent_id,
             payload=self.job_payload,
         )
         if err or not TypeUtil.is_int(self.job_payload.job_id):

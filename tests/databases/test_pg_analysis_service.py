@@ -30,7 +30,6 @@ def test_create_job_placeholder():
     pg_analysis_service.clear_all()
 
     err, analysis_job_id = pg_analysis_service.create_job_placeholder(
-        parent_candidate_id=None,
         payload=root_payload,
     )
     assert err is None
@@ -45,7 +44,6 @@ def test_update_job_result():
     pg_analysis_service.clear_all()
 
     err, analysis_job_id = pg_analysis_service.create_job_placeholder(
-        parent_candidate_id=None,
         payload=root_payload,
     )
     assert err is None
@@ -68,7 +66,6 @@ def test_update_job_error():
     pg_analysis_service.clear_all()
 
     err, analysis_job_id = pg_analysis_service.create_job_placeholder(
-        parent_candidate_id=None,
         payload=root_payload,
     )
     assert err is None
@@ -89,7 +86,6 @@ def test_create_candidate_placeholder():
     pg_analysis_service.clear_all()
 
     err, analysis_job_id = pg_analysis_service.create_job_placeholder(
-        parent_candidate_id=None,
         payload=root_payload,
     )
     assert err is None
@@ -122,7 +118,6 @@ def test_update_candidate_results():
     pg_analysis_service.clear_all()
 
     err, analysis_job_id = pg_analysis_service.create_job_placeholder(
-        parent_candidate_id=None,
         payload=root_payload,
     )
     assert err is None
@@ -169,7 +164,6 @@ def test_save_candidate_item():
     pg_analysis_service.clear_all()
 
     err, analysis_job_id = pg_analysis_service.create_job_placeholder(
-        parent_candidate_id=None,
         payload=root_payload,
     )
     assert err is None

@@ -97,6 +97,8 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE1,
+                parent_job_id=job_payload.job_id,
+                parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave1_timestamp_start,
                 timestamp_end=wave1_timestamp_extreme,
             ),
@@ -122,6 +124,8 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE3,
+                parent_job_id=job_payload.job_id,
+                parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave3_timestamp_start,
                 timestamp_end=wave3_timestamp_extreme,
             ),
@@ -147,6 +151,8 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE5,
+                parent_job_id=job_payload.job_id,
+                parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave5_timestamp_start,
                 timestamp_end=wave5_timestamp_extreme,
             ),

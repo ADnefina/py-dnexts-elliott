@@ -116,7 +116,8 @@ class ImpulseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE1,
-            parent_id=job_payload.job_id,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave1_timestamp_start,
@@ -145,6 +146,8 @@ class ImpulseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE2,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=wave2_timestamp_start,
             timestamp_end=wave2_timestamp_extreme,
         )
@@ -197,7 +200,8 @@ class ImpulseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE3,
-            parent_id=job_payload.job_id,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave3_timestamp_start,
@@ -245,6 +249,8 @@ class ImpulseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE4,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=wave4_timestamp_start,
             timestamp_end=wave4_timestamp_extreme,
         )
@@ -312,7 +318,8 @@ class ImpulseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVE5,
-            parent_id=job_payload.job_id,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
             child_timeframe=None,
             timestamp_start=wave5_timestamp_start,

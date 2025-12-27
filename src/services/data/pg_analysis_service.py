@@ -43,7 +43,6 @@ class PgAnalysisService:
     #
     def create_job_placeholder(
         self,
-        parent_candidate_id: int = None,
         payload: JobPayload = None,
     ) -> Tuple[Optional[str], int]:
         """
@@ -53,10 +52,6 @@ class PgAnalysisService:
             error, id
         """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if parent_candidate_id is not None:
-            if not TypeUtil.is_int(parent_candidate_id) or parent_candidate_id <= 0:
-                msg = f"{ method_name } :: invalid parent_candidate_id={ parent_candidate_id }"
-                return msg, -1
         if not isinstance(payload, JobPayload):
             msg = f"{ method_name } :: invalid payload={ payload }"
             return msg, -1
@@ -81,9 +76,9 @@ class PgAnalysisService:
                     text(
                         """
                         INSERT INTO analysis_jobs 
-                            ( parent_candidate_id,   pair,  exchange,  timeframe,  timestamp_start,  timestamp_end,  timestamp_start_str,  timestamp_end_str, target_wave_type, payload )
+                            ( parent_job_id,   parent_candidate_id,   pair,  exchange,  timeframe,  timestamp_start,  timestamp_end,  timestamp_start_str,  timestamp_end_str, target_wave_type, payload )
                         VALUES 
-                            ( :parent_candidate_id, :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, :timestamp_start_str, :timestamp_end_str, :target_wave_type, CAST(:payload AS jsonb) )
+                            ( :parent_job_id, :parent_candidate_id, :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, :timestamp_start_str, :timestamp_end_str, :target_wave_type, CAST(:payload AS jsonb) )
                         ON CONFLICT 
                             ( pair, exchange, timeframe, timestamp_start, timestamp_end, target_wave_type )
                         DO UPDATE SET pair = EXCLUDED.pair  -- 💚 并不实际修改数据
@@ -91,7 +86,8 @@ class PgAnalysisService:
                         """
                     ),
                     {
-                        "parent_candidate_id": parent_candidate_id,
+                        "parent_job_id": payload.parent_job_id,
+                        "parent_candidate_id": payload.parent_candidate_id,
                         "pair": payload.pair.strip().lower(),
                         "exchange": payload.exchange.strip().lower(),
                         "timeframe": get_enum_timeframe_value(payload.timeframe),

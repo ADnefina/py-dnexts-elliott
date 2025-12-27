@@ -24,7 +24,6 @@ class AnalysisJobs:
     总体架构
     analysis_jobs
         └── analysis_candidates  (递归结构，可无限子浪)
-                └── analysis_details  (统一检查记录，type 决定检查类型)
     """
 
     __tablename__ = "analysis_jobs"
@@ -62,6 +61,8 @@ class AnalysisJobs:
     #   检测目标
     target_wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
 
+    #   父 analysis_jobs.id
+    parent_job_id: Mapped[int] = mapped_column(BigInteger, index=True, nullable=True, default=None)
     #   父 analysis_candidates.id
     parent_candidate_id: Mapped[int] = mapped_column(BigInteger, index=True, nullable=True, default=None)
 

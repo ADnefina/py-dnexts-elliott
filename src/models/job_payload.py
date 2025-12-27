@@ -51,7 +51,8 @@ class JobPayload(DerivableDataclass):
     child_label: EnumSubwaveLabel = None  #   相对于父浪的自身的 label
 
     job_id: int = None  #   analysis_jobs.id
-    parent_id: int = None  #   analysis_candidates.id
+    parent_candidate_id: int = None  #   analysis_candidates.id
+    parent_job_id: int = None  #   analysis_jobs.id
 
     @property
     def symbol(self):

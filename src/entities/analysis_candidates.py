@@ -4,17 +4,14 @@ from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 
 from entities.commons.json_encoded_object import JSONEncodedObject
 from entities.commons.registry import mapper_registry
 from enums.enum_check_type import EnumCheckType
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
 from sqlalchemy import Enum as SAEnum
 
 from models.elliott_wave import ElliottWave
-from models.job_payload import JobPayload
 
 
 @mapper_registry.mapped_as_dataclass

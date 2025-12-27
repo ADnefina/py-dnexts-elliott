@@ -99,6 +99,8 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVEA,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveA_timestamp_start,
             timestamp_end=waveA_timestamp_extreme,
         )
@@ -125,6 +127,8 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVEC,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveC_timestamp_start,
             timestamp_end=waveC_timestamp_extreme,
         )
@@ -151,6 +155,8 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVED,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveD_timestamp_start,
             timestamp_end=waveD_timestamp_extreme,
         )
@@ -177,6 +183,8 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVEE,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveE_timestamp_start,
             timestamp_end=waveE_timestamp_extreme,
         )

@@ -142,6 +142,7 @@ class DiagonalBaseStructure(StructureBuilder):
         elliott_wave: ElliottWave,
     ) -> Tuple[Optional[str], bool]:
 
+        job_payload = self.job_payload
         subwaves = elliott_wave.subwaves
 
         #   浪1，浪2，浪3，浪4，浪5 的开始/结束时间戳
@@ -163,6 +164,8 @@ class DiagonalBaseStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=self.job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE2,
+                parent_job_id=job_payload.job_id,
+                parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave2_timestamp_start,
                 timestamp_end=wave2_timestamp_extreme,
             ),
@@ -193,6 +196,8 @@ class DiagonalBaseStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=self.job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE4,
+                parent_job_id=job_payload.job_id,
+                parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave4_timestamp_start,
                 timestamp_end=wave4_timestamp_extreme,
             ),
@@ -223,6 +228,8 @@ class DiagonalBaseStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=self.job_payload.derive_child(
                 child_label=EnumSubwaveLabel.WAVE1,
+                parent_job_id=job_payload.job_id,
+                parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave1_timestamp_start,
                 timestamp_end=wave1_timestamp_extreme,
             ),
@@ -236,6 +243,8 @@ class DiagonalBaseStructure(StructureBuilder):
                 elliott_wave=elliott_wave,
                 job_payload=self.job_payload.derive_child(
                     child_label=EnumSubwaveLabel.WAVE5,
+                    parent_job_id=job_payload.job_id,
+                    parent_candidate_id=elliott_wave.candidate_id,
                     timestamp_start=wave5_timestamp_start,
                     timestamp_end=wave5_timestamp_extreme,
                 ),

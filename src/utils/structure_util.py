@@ -305,7 +305,8 @@ class StructureUtil:
         for structure_cls_name in normalized_allowed_class_names:
             #   转发 parent_id
             child_tf_job_payload = job_payload.derive(
-                parent_id=elliott_wave.candidate_id,  # analysis_candidates.id
+                parent_job_id=job_payload.job_id,
+                parent_candidate_id=elliott_wave.candidate_id,  # analysis_candidates.id
                 timeframe=job_payload.child_timeframe,
                 child_timeframe=None,
             )

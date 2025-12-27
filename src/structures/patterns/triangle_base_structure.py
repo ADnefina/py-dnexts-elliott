@@ -181,6 +181,8 @@ class TriangleBaseStructure(StructureBuilder):
         #
         child_job_payload = job_payload.derive_child(
             child_label=EnumSubwaveLabel.WAVEB,
+            parent_job_id=job_payload.job_id,
+            parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveB_timestamp_start,
             timestamp_end=waveB_timestamp_extreme,
         )
