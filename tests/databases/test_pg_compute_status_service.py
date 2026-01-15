@@ -28,6 +28,9 @@ def test_mark_started():
     assert compute_status1
     assert compute_status1.id > 0
 
+    marked = pg_compute_status_service.mark_finished()
+    assert marked is True
+
     marked = pg_compute_status_service.mark_started()
     assert marked is True
 
@@ -40,12 +43,15 @@ def test_mark_started():
 def test_mark_finished():
     pg_compute_status_service.clear_all()
 
-    marked = pg_compute_status_service.mark_started()
+    marked = pg_compute_status_service.mark_finished()
     assert marked is False
 
     compute_status1 = pg_compute_status_service.get_state()
     assert compute_status1
     assert compute_status1.id > 0
+
+    marked = pg_compute_status_service.mark_started()
+    assert marked is True
 
     marked = pg_compute_status_service.mark_finished()
     assert marked is True
@@ -66,6 +72,9 @@ def test_reset():
     assert compute_status1
     assert compute_status1.id > 0
 
+    marked = pg_compute_status_service.mark_started()
+    assert marked is True
+
     marked = pg_compute_status_service.reset()
     assert marked is True
 
@@ -76,4 +85,4 @@ def test_reset():
 
 
 if __name__ == "__main__":
-    test_mark_finished()
+    test_mark_started()

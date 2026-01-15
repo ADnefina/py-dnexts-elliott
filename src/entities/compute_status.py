@@ -33,16 +33,13 @@ class ComputeStatus:
         default=EnumComputeStatus.unknown,
     )
 
-    started_at: Mapped[datetime | None] = mapped_column(
+    #
+    # 当前状态开始的时间（不是“任务开始时间”）
+    #
+    status_since: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        nullable=True,
-        default=None,
-    )
-
-    finished_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True,
-        default=None,
+        nullable=False,
+        default=func.now(),
     )
 
     #
