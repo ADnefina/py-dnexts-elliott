@@ -55,7 +55,7 @@ class ComputeCommands:
     status: Mapped[EnumComputeCommandStatus] = mapped_column(
         SAEnum(EnumComputeCommandStatus),
         nullable=False,
-        default=EnumComputeCommandStatus.PENDING,
+        default=EnumComputeCommandStatus.pending,
     )
 
     consumed_at: Mapped[datetime | None] = mapped_column(

@@ -14,6 +14,7 @@
     "python.envFile": "${workspaceFolder}/.env",
     "cSpell.words": [
         "btcusdt",
+        "computecore",
         "hashs",
         "ibroker",
         "ndarray",
@@ -22,5 +23,6 @@
         "subwaves",
         "uidx",
         "wxyxx"
-    ]
+    ],
+    "postman.settings.dotenv-detection-notification-visibility": false
 }

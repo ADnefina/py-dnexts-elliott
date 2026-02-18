@@ -1,3 +1,6 @@
+agent:
+  agent_id: agent01
+
 # node
 node:
   worker_tag: "worker-1"

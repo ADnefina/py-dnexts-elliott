@@ -4,8 +4,8 @@ from typing import Optional
 
 
 class EnumComputeCommandStatus(str, Enum):
-    PENDING = "pending"
-    CONSUMED = "consumed"
+    pending = "pending"
+    consumed = "consumed"
 
 
 def is_valid_enum_compute_command_status(value: str) -> bool:

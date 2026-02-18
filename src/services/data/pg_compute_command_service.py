@@ -16,7 +16,7 @@ class PgComputeCommandService:
             cmd = ComputeCommands(
                 command_type=command_type,
                 payload=payload,
-                status=EnumComputeCommandStatus.PENDING,
+                status=EnumComputeCommandStatus.pending,
             )
             session.add(cmd)
             session.commit()
@@ -26,7 +26,7 @@ class PgComputeCommandService:
         with get_session() as session:
             stmt = (
                 select(ComputeCommands)
-                .where(ComputeCommands.status == EnumComputeCommandStatus.PENDING)
+                .where(ComputeCommands.status == EnumComputeCommandStatus.pending)
                 .order_by(ComputeCommands.created_at)
                 .limit(limit)
             )
@@ -37,7 +37,7 @@ class PgComputeCommandService:
             stmt = (
                 update(ComputeCommands)
                 .where(ComputeCommands.id == command_id)
-                .values(status=EnumComputeCommandStatus.CONSUMED, consumed_at=datetime.utcnow())
+                .values(status=EnumComputeCommandStatus.consumed, consumed_at=datetime.utcnow())
             )
             res = session.execute(stmt)
             session.commit()

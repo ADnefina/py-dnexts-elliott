@@ -5,6 +5,7 @@ from abc import ABC
 from typing import List, Optional, Tuple
 
 
+from computecore import RayRunCheckpoint
 import pandas as pd
 import ray
 from enums.enum_check_type import EnumCheckType
@@ -129,6 +130,9 @@ class StructureBase(ABC):
     #
     def __init__(self, job_payload: JobPayload, **kwargs):
 
+        #   runtime checkpoint
+        RayRunCheckpoint.check()
+
         if not isinstance(job_payload, JobPayload):
             raise ValueError(
                 f"{self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid job_payload : { job_payload }"
@@ -196,6 +200,9 @@ class StructureBase(ABC):
         调用子实现 detect_waves，以实现完整的逻辑
         """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
+
+        #   runtime checkpoint
+        RayRunCheckpoint.check()
 
         #   自动修补 job_payload.timestamp_start
         self.auto_fix_timestamps()
@@ -276,6 +283,10 @@ class StructureBase(ABC):
             err, Set[ElliottWave]
         """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
+
+        #   runtime checkpoint
+        RayRunCheckpoint.check()
+
         find_wave_count = len(elliott_waves)
         LogUtil.trace(
             f"{ method_name } :: ⚡️⚡️⚡️ will check all {find_wave_count} waves, "

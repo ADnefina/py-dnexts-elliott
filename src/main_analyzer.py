@@ -1,5 +1,6 @@
 from __future__ import annotations
 import sys
+import time
 import traceback
 import gc
 
@@ -12,7 +13,10 @@ import multiprocessing as mp
 
 import faulthandler
 import ray
+from ray.exceptions import ActorDiedError, RayTaskError
 
+
+from database import create_database_engine, create_session_provider
 from models.elliott_wave import ElliottWave
 from enums.enum_wave_category import to_enum_wave_category
 from enums.enum_wave_result import to_wave_result
@@ -30,6 +34,9 @@ from utils.log_util import LogUtil
 from utils.plot_util import PlotUtil
 from utils.sys_util import SysUtil
 from utils.yml_config_util import YmlConfigUtil
+
+from computecore import ComputeDatabase, RunContext, PgRunAgent, RunCheckpoint, RayRunControl
+from computecore import StopRequestedError, EnumComputeCommandType
 
 
 #   numba 不要输出调试信息
@@ -103,7 +110,7 @@ if enable_profiler:
 
 
 # @profile
-def main():
+def run_analyzer():
     #
     #   remove all images in the images folder
     #
@@ -215,6 +222,10 @@ def main():
     #   扫描每一种可能的波浪类型
     #
     for scan_wave_type in scan_wave_types:
+
+        #   run checkpoint
+        RunCheckpoint.check()
+
         structure_type = to_enum_wave_type(scan_wave_type)  #   ⭐️
         structure_cls_name = StructureUtil.type_to_class_name(structure_type)
         structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
@@ -228,6 +239,10 @@ def main():
         #
         unique_set = set()  #   这个 set 主要是用于除重
         while True:
+
+            #   run checkpoint
+            RunCheckpoint.check()
+
             #
             LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
             LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
@@ -295,6 +310,66 @@ def main():
 
             LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
             break
+
+
+def main():
+
+    engine = create_database_engine()
+    session_factory = create_session_provider()
+    ComputeDatabase.init(engine=engine, session_factory=session_factory)
+
+    #
+    #   agent id
+    #
+    # ⭐全局控制 Actor
+    ctrl = RayRunControl.create_global()
+
+    def _pg_run_agent_on_command(cmd_type: EnumComputeCommandType, args: dict):
+        print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }")
+        if cmd_type == EnumComputeCommandType.start:
+            print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }, already set")
+            ctrl.start()
+        elif cmd_type == EnumComputeCommandType.stop:
+            print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }, already set")
+            ctrl.stop()
+
+    _pg_run_agent = PgRunAgent(
+        agent_id=YmlConfigUtil.load_string("agent.agent_id", None),
+        on_command=_pg_run_agent_on_command,
+    )
+    _pg_run_agent.start()
+
+    while True:
+        # stop 状态下阻塞等待 start
+        print("⏳ waiting for start command...")
+        # _pg_run_agent.wait_until_running()
+        ctrl.wait_until_running()
+
+        print("✅ received start, begin business task")
+
+        try:
+            run_analyzer()
+        except StopRequestedError:
+            print("🛑 task stopped safely by user/agent")
+        except RayTaskError as e:
+            cause = e.cause
+            if isinstance(cause, StopRequestedError):
+                print("🛑 stopped safely (ray task)")
+            else:
+                print("🔥 Ray task failed:", repr(cause))
+                raise
+        except ActorDiedError as e:
+            # init 阶段死亡
+            if "StopRequestedError" in str(e):
+                print("🛑 stopped safely during actor creation")
+            else:
+                raise
+        except Exception as e:
+            print("🔥 unexpected driver error:", e)
+            raise
+
+        # 防止 CPU 空转
+        time.sleep(0.5)
 
 
 #

@@ -1,4 +1,6 @@
+from functools import lru_cache
 from typing import List, Optional
+from typing import Callable
 
 from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
@@ -7,8 +9,56 @@ from contextlib import contextmanager
 
 from entities.commons.registry import mapper_registry
 from utils.log_util import LogUtil
+from utils.sys_util import SysUtil
+from utils.type_util import TypeUtil
 from utils.yml_config_util import YmlConfigUtil
 import pandas as pd
+
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker, scoped_session
+
+
+#   自动缓存函数返回的结果
+@lru_cache(maxsize=1)
+def create_database_engine() -> Engine:
+    """
+    根据 yml 配置创建数据库引擎
+    """
+    method_name = f"{SysUtil.current_method_name()}"
+    database_url = YmlConfigUtil.load_string("database.url", "")
+    database_pool_size = YmlConfigUtil.load_int("database.pool_size", 100)
+    database_echo = YmlConfigUtil.load_bool("database.echo", False)
+
+    if not TypeUtil.is_non_empty_str(database_url):
+        raise RuntimeError(f"{method_name} :: invalid database_url={database_url}")
+
+    return create_engine(
+        database_url,
+        echo=database_echo,
+        pool_size=database_pool_size,
+        max_overflow=5,
+        pool_timeout=30,
+        pool_recycle=3600,
+        pool_pre_ping=True,
+    )
+
+
+# ============================================================
+# session provider
+# ============================================================
+@lru_cache(maxsize=32)
+def create_session_provider(engine: Optional[Engine] = None) -> Callable[[], Session]:
+    """
+    创建 session provider（scoped_session）
+    """
+    method_name = f"{SysUtil.current_method_name()}"
+
+    #
+    engine = engine or create_database_engine()
+    if engine is None:
+        raise RuntimeError(f"{method_name} :: invalid engine={engine}")
+
+    return scoped_session(sessionmaker(bind=engine))
 
 
 @contextmanager
@@ -20,21 +70,9 @@ def get_session():
     try:
         # 初始化 engine 和 sessionmaker（线程安全缓存）
         if not hasattr(get_session, "_SessionLocal"):
-            database_url = YmlConfigUtil.load_string("database.url", "")
-            database_pool_size = YmlConfigUtil.load_int("database.pool_size", 100)
-            database_echo = YmlConfigUtil.load_bool("database.echo", False)
+            engine = create_database_engine()
 
-            # 创建 engine
-            engine = create_engine(
-                database_url,
-                echo=database_echo,
-                pool_size=database_pool_size,
-                max_overflow=5,
-                pool_timeout=30,
-                pool_recycle=3600,
-                pool_pre_ping=True,
-            )
-
+            #
             from entities.analysis_candidates import AnalysisCandidates  # noqa: F401
             from entities.analysis_jobs import AnalysisJobs  # noqa: F401
             from entities.trading_orders import TradingOrders  # noqa: F401
@@ -45,7 +83,7 @@ def get_session():
             mapper_registry.metadata.create_all(bind=engine)
 
             # 使用 scoped_session 确保每个线程独立 session
-            get_session._SessionLocal = scoped_session(sessionmaker(bind=engine))
+            get_session._SessionLocal = create_session_provider(engine)
 
         # 获取线程独立 session
         session = get_session._SessionLocal()

@@ -43,6 +43,26 @@ from utils.timeframe_util import TimeframeUtil
 from utils.type_util import TypeUtil
 from utils.yml_config_util import YmlConfigUtil
 
+from computecore import PgRunAgent
+from computecore import set_run_token, get_run_token
+
+
+#
+#   agent id
+#
+def _pg_run_agent_on_command(cmd_name: str, args: dict):
+    print(f"🌈🌈🌈 cmd_name={ cmd_name }, args={ args }")
+
+
+_pg_run_agent = PgRunAgent(
+    agent_id=YmlConfigUtil.load_string("agent.agent_id", None),
+    on_command=_pg_run_agent_on_command,
+)
+_pg_run_agent.start()
+
+# ⭐全局注入 RunToken
+set_run_token(_pg_run_agent)
+
 
 #   numba 不要输出调试信息
 os.environ["NUMBA_DEBUG"] = "0"
@@ -781,7 +801,7 @@ def call_sleep(seconds: float = 5):
 #
 #   main
 #
-def main_trade():
+def main_trade(pg_run_agent: PgRunAgent):
     method_name = "main_trade"
 
     while True:
