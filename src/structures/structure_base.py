@@ -130,9 +130,6 @@ class StructureBase(ABC):
     #
     def __init__(self, job_payload: JobPayload, **kwargs):
 
-        #   runtime checkpoint
-        RayRunCheckpoint.check()
-
         if not isinstance(job_payload, JobPayload):
             raise ValueError(
                 f"{self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid job_payload : { job_payload }"

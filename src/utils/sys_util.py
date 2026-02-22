@@ -7,8 +7,31 @@ import inspect
 
 from utils.convert_util import ConvertUtil
 
+from ray._private.worker import global_worker
+from ray._private.worker import SCRIPT_MODE
+import ray
+import multiprocessing
+
 
 class SysUtil:
+
+    @staticmethod
+    def is_ray_worker() -> bool:
+        """
+        判断当前进程是否是 Ray worker。
+        只有 Driver(SCRIPT_MODE) 才返回 False。
+        """
+        try:
+            if not ray.is_initialized():
+                return False
+
+            return global_worker.mode != SCRIPT_MODE
+        except Exception:
+            return False
+
+    @staticmethod
+    def is_main_process() -> bool:
+        return multiprocessing.current_process().name == "MainProcess"
 
     @staticmethod
     def pascal_to_snake(name: str) -> Optional[str]:

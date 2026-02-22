@@ -64,7 +64,9 @@ else:
     print("🌼 正常运行")
     ray.init(
         num_cpus=config_max_processes,
-        _system_config={"metrics_report_interval_ms": 0},
+        include_dashboard=False,
+        # _system_config={"metrics_report_interval_ms": 0},
+        # _metrics_export_port=None,
         # address="auto",
         # runtime_env={
         #     "working_dir": "/Users/de/dewww/dnexts/py-dnexts-elliott-analyzer/src/",
@@ -322,28 +324,28 @@ def main():
     #   agent id
     #
     # ⭐全局控制 Actor
-    ctrl = RayRunControl.create_global()
+    run_agent_ctrl = RayRunControl.create_global()
 
     def _pg_run_agent_on_command(cmd_type: EnumComputeCommandType, args: dict):
         print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }")
         if cmd_type == EnumComputeCommandType.start:
             print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }, already set")
-            ctrl.start()
+            run_agent_ctrl.start()
         elif cmd_type == EnumComputeCommandType.stop:
             print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }, already set")
-            ctrl.stop()
+            run_agent_ctrl.stop()
 
-    _pg_run_agent = PgRunAgent(
+    run_agent = PgRunAgent(
         agent_id=YmlConfigUtil.load_string("agent.agent_id", None),
         on_command=_pg_run_agent_on_command,
     )
-    _pg_run_agent.start()
+    run_agent.start()
 
     while True:
         # stop 状态下阻塞等待 start
         print("⏳ waiting for start command...")
         # _pg_run_agent.wait_until_running()
-        ctrl.wait_until_running()
+        run_agent_ctrl.wait_until_running()
 
         print("✅ received start, begin business task")
 
@@ -385,14 +387,14 @@ if __name__ == "__main__":
         # monitor_memory_growth(main, growth_limit=10, max_depth=5)
         main()
 
-        # 确保释放资源
-        ray.shutdown()
-
     except Exception as e:
         LogUtil.error("The program crashed, an exception was caught: %s", str(e))
         LogUtil.error(traceback.format_exc())
+        raise
+
     finally:
-        LogUtil.stop()
+        # 确保释放资源
+        ray.shutdown()
 
     #
     # 手动触发垃圾回收

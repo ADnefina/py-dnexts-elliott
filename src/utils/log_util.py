@@ -3,8 +3,11 @@ import multiprocessing
 import os
 import re
 import sys
+import atexit
+
 from logging.handlers import QueueHandler, QueueListener
 from utils.log_daily_file_handler import LogDailyFileHandler
+from utils.sys_util import SysUtil
 from utils.yml_config_util import YmlConfigUtil
 
 #
@@ -68,77 +71,102 @@ class LogUtil:
     logger = logging.getLogger("multiprocess")
     logger.propagate = False
 
-    _is_configured: bool = False
-    _log_dir: str = "logs"
-    _log_level: str = "DEBUG"
-    _log_console: bool = False
+    _is_configured = False
 
-    _queue: multiprocessing.Queue = None
-    _listener: QueueListener = None
+    _queue = None
+    _listener = None
 
-    # logging 不自带 TRACE/SUCCESS，我们自己定义：
+    _log_dir = "logs"
+    _log_level = "DEBUG"
+    _log_console = False
+
     TRACE_LEVEL_NUM = 5
     SUCCESS_LEVEL_NUM = 25
 
+    # ----------------------
+    # 初始化
+    # ----------------------
     @staticmethod
     def _configure():
+
         if LogUtil._is_configured:
             return
 
-        # 定义 TRACE/SUCCESS
+        # 自定义级别
         logging.addLevelName(LogUtil.TRACE_LEVEL_NUM, "TRACE")
-        logging.TRACE = LogUtil.TRACE_LEVEL_NUM  # 手动绑定到 logging 模块
         logging.addLevelName(LogUtil.SUCCESS_LEVEL_NUM, "SUCCESS")
-        logging.SUCCESS = LogUtil.SUCCESS_LEVEL_NUM  # 手动绑定到 logging 模块
 
         # 读取配置
         LogUtil._log_dir = YmlConfigUtil.load_string("log.dir", "logs")
         LogUtil._log_level = YmlConfigUtil.load_string("log.level", "DEBUG")
-        LogUtil._log_console = YmlConfigUtil.load_bool("log.console", False)  # 是否开始控制台日志输出
+        LogUtil._log_console = YmlConfigUtil.load_bool("log.console", False)
 
         os.makedirs(LogUtil._log_dir, exist_ok=True)
 
-        # 创建全局队列（主进程/子进程共享）
-        if LogUtil._queue is None:
+        level_value = getattr(logging, LogUtil._log_level.upper(), logging.DEBUG)
+        LogUtil.logger.setLevel(level_value)
+
+        formatter = MillisecondFormatter(
+            "[%(asctime)s] [%(processName)s:%(process)d] " "[%(levelname)s] %(name)s: %(message)s",
+            "%Y-%m-%d %H:%M:%S.%f",
+        )
+
+        is_driver = SysUtil.is_main_process() and not SysUtil.is_ray_worker()
+
+        # ===============================
+        # Driver 模式：使用 QueueListener
+        # ===============================
+        if is_driver:
+
             LogUtil._queue = multiprocessing.Queue(10000)
 
-        # 🟢 修改：只在主进程启动 QueueListener
-        if multiprocessing.current_process().name == "MainProcess":
-            # 文件 handler
             file_handler = LogDailyFileHandler(log_dir=LogUtil._log_dir)
-            formatter = MillisecondFormatter(
-                "[%(asctime)s] [%(processName)s:%(process)d] [%(levelname)s] %(name)s: %(message)s", "%Y-%m-%d %H:%M:%S.%f"
-            )
             file_handler.setFormatter(formatter)
 
-            # handlers 列表
             handlers = [file_handler]
+
             if LogUtil._log_console:
                 console_handler = logging.StreamHandler(sys.stdout)
                 console_handler.setFormatter(formatter)
                 handlers.append(console_handler)
 
-            # 监听器（主进程里运行）
             LogUtil._listener = QueueListener(LogUtil._queue, *handlers, respect_handler_level=True)
             LogUtil._listener.start()
 
-        # 根 logger 用 QueueHandler（把子进程日志丢进队列）
-        log_level_value = getattr(logging, LogUtil._log_level.upper(), logging.DEBUG)
-        LogUtil.logger.setLevel(log_level_value)
-        LogUtil.logger.addHandler(SafeQueueHandler(LogUtil._queue))
+            # 关键：注册 atexit，保证优雅退出
+            atexit.register(LogUtil.stop)
 
-        #
+            LogUtil.logger.addHandler(SafeQueueHandler(LogUtil._queue))
+
+        # ===============================
+        # Ray Worker / 子进程模式
+        # ===============================
+        else:
+            # 不使用 Queue，不创建监听线程
+            file_handler = LogDailyFileHandler(log_dir=LogUtil._log_dir)
+            file_handler.setFormatter(formatter)
+
+            LogUtil.logger.addHandler(file_handler)
+
+            if LogUtil._log_console:
+                console_handler = logging.StreamHandler(sys.stdout)
+                console_handler.setFormatter(formatter)
+                LogUtil.logger.addHandler(console_handler)
+
         LogUtil._is_configured = True
 
+    # ----------------------
+    # 停止监听器（仅 Driver）
+    # ----------------------
     @staticmethod
     def stop():
-        # 🟢 修改：只在主进程安全关闭 listener，并给 None 信号
-        if multiprocessing.current_process().name == "MainProcess" and LogUtil._listener:
+        if LogUtil._listener:
             try:
-                LogUtil._queue.put_nowait(None)  # 退出信号
+                LogUtil._listener.stop()
             except Exception:
                 pass
-            LogUtil._listener.stop()
+            finally:
+                LogUtil._listener = None
 
     # ---- 日志方法 ----
     @staticmethod
