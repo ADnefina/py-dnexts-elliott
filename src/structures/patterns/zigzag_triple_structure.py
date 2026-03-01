@@ -25,7 +25,6 @@ if TYPE_CHECKING:
 #
 #   三锯齿形 W-X-Y-XX-Z
 #
-@ray.remote
 class ZigzagTripleStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
@@ -100,8 +99,9 @@ class ZigzagTripleStructure(StructureBuilder):
         subwaves = elliott_wave.subwaves
 
         #   检查 w-x-y 子浪
-        actor = ZigzagDoubleStructure.remote(job_payload=self.job_payload)
-        err, zigzag_double_valid_children = ray.get(actor.check_children.remote(elliott_wave=elliott_wave))
+        err, zigzag_double_valid_children = ZigzagDoubleStructure(job_payload=self.job_payload).check_children(
+            elliott_wave=elliott_wave
+        )
         if not zigzag_double_valid_children:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid w-x-y, "

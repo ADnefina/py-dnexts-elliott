@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 #   UpZigzag
 #   锯齿形 A-B-C
 #
-@ray.remote
 class ZigzagStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)

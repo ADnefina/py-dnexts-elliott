@@ -24,7 +24,6 @@ if TYPE_CHECKING:
 #   CT = 收敛三角形（Contracting Triangle）
 #   A-B-C-D-E
 #
-@ray.remote
 class TriangleContractingStructure(TriangleBaseStructure):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)

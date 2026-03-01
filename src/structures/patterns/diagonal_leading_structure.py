@@ -20,7 +20,6 @@ from models.elliott_wave import ElliottWave
 #
 #   引导楔形
 #
-@ray.remote
 class DiagonalLeadingStructure(DiagonalBaseStructure):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
@@ -104,9 +103,9 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             timestamp_start=wave1_timestamp_start,
             timestamp_end=wave1_timestamp_extreme,
         )
-        err, wave1_detected_waves = ray.get(ImpulseStructure.remote(job_payload=child_job_payload).detect.remote())
+        err, wave1_detected_waves = ImpulseStructure(job_payload=child_job_payload).detect()
         if err is not None:
-            err, wave1_detected_waves = ray.get(DiagonalLeadingStructure.remote(job_payload=child_job_payload).detect.remote())
+            err, wave1_detected_waves = DiagonalLeadingStructure(job_payload=child_job_payload).detect()
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
@@ -129,7 +128,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             timestamp_start=wave3_timestamp_start,
             timestamp_end=wave3_timestamp_extreme,
         )
-        err, wave3_detected_waves = ray.get(ImpulseStructure.remote(job_payload=child_job_payload).detect.remote())
+        err, wave3_detected_waves = ImpulseStructure(job_payload=child_job_payload).detect()
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
@@ -152,9 +151,9 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             timestamp_start=wave5_timestamp_start,
             timestamp_end=wave5_timestamp_extreme,
         )
-        err, wave5_detected_waves = ray.get(ImpulseStructure.remote(job_payload=job_payload).detect.remote())
+        err, wave5_detected_waves = ImpulseStructure(job_payload=job_payload).detect()
         if err is not None:
-            err, wave5_detected_waves = ray.get(DiagonalEndingStructure.remote(job_payload=job_payload).detect.remote())
+            err, wave5_detected_waves = DiagonalEndingStructure(job_payload=job_payload).detect()
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "

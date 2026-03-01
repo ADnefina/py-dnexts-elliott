@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 #
 #   平台型波浪 A-B-C
 #
-@ray.remote
 class FlatStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)

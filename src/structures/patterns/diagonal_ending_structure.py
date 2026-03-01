@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 #
 #   UpEndingDiagonal
 #
-@ray.remote
 class DiagonalEndingStructure(DiagonalBaseStructure):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)

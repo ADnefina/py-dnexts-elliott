@@ -301,7 +301,7 @@ class StructureUtil:
 
         #
         is_allowed_structure = False
-        children_futures = []
+        children_results = []
         for structure_cls_name in normalized_allowed_class_names:
             #   转发 parent_id
             child_tf_job_payload = job_payload.derive(
@@ -315,13 +315,12 @@ class StructureUtil:
             # remote_cls = globals()[structure_cls_name]
             remote_cls: "StructureBase" = StructureUtil.load_structure_class(class_name=structure_cls_name)
             if remote_cls is not None:
-                child: "StructureBase" = remote_cls.remote(job_payload=child_tf_job_payload)
-                children_futures.append(child.detect.remote())
+                child: "StructureBase" = remote_cls(job_payload=child_tf_job_payload)
+                children_results.append(child.detect())
         #
         structure_type_list: List[EnumWaveType] = []
-        if len(children_futures) > 0:
-            results = ray.get(children_futures)
-            for err, v_wave_set in results:
+        if len(children_results) > 0:
+            for err, v_wave_set in children_results:
                 if err is None and isinstance(v_wave_set, set):
                     is_allowed_structure = True
                     #   探测波浪类型

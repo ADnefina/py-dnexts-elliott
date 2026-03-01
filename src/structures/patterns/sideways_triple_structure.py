@@ -24,7 +24,6 @@ if TYPE_CHECKING:
 #
 #   三重横向整理 W-X-Y-XX-Z
 #
-@ray.remote
 class SidewaysTripleStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
@@ -103,8 +102,9 @@ class SidewaysTripleStructure(StructureBuilder):
         #
         #   检查 w-x-y 子浪
         #
-        actor = SidewaysDoubleStructure.remote(job_payload=self.job_payload)
-        err, up_sideways_double_valid_children = ray.get(actor.check_children.remote(elliott_wave=elliott_wave))
+        err, up_sideways_double_valid_children = SidewaysDoubleStructure(job_payload=self.job_payload).check_children(
+            elliott_wave=elliott_wave
+        )
         if not up_sideways_double_valid_children:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid w-x-y, "

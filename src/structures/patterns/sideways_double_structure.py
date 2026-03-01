@@ -22,7 +22,6 @@ if TYPE_CHECKING:
 #
 #   双重横向结构 W-X-Y
 #
-@ray.remote
 class SidewaysDoubleStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)

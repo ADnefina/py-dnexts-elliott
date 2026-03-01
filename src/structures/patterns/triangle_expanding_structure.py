@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 #   ET = 扩张三角形（Expanding Triangle）
 #   A-B-C-D-E
 #
-@ray.remote
 class TriangleExpandingStructure(TriangleBaseStructure):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)

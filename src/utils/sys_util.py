@@ -1,6 +1,7 @@
 import os
 import shutil
 import re
+import sys
 from typing import Optional
 import pydash as _
 import inspect
@@ -14,6 +15,19 @@ import multiprocessing
 
 
 class SysUtil:
+
+    @staticmethod
+    def is_debugging() -> bool:
+        return "debugpy" in sys.modules
+
+    @staticmethod
+    def get_env_type():
+        return os.environ.get("ENV_TYPE")
+
+    #   是否是 cli 环境
+    @staticmethod
+    def is_cli_env():
+        return SysUtil.get_env_type() == "CLI"
 
     @staticmethod
     def is_ray_worker() -> bool:

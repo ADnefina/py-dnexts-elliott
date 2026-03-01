@@ -29,7 +29,6 @@ from models.elliott_wave import ElliottWave
 #   up impulse
 #   1-2-3-4-5
 #
-@ray.remote
 class ImpulseStructure(StructureBuilder):
     def __init__(self, job_payload: JobPayload, **kwargs):
         super().__init__(job_payload=job_payload, **kwargs)
@@ -123,11 +122,9 @@ class ImpulseStructure(StructureBuilder):
             timestamp_start=wave1_timestamp_start,
             timestamp_end=wave1_timestamp_extreme,
         )
-        future = ImpulseStructure.remote(job_payload=child_job_payload).detect.remote()
-        err, wave1_verified_wave_set = ray.get(future)
+        err, wave1_verified_wave_set = ImpulseStructure(job_payload=child_job_payload).detect()
         if err is not None:
-            future = DiagonalLeadingStructure.remote(job_payload=child_job_payload).detect.remote()
-            err, wave1_verified_wave_set = ray.get(future)
+            err, wave1_verified_wave_set = DiagonalLeadingStructure(job_payload=child_job_payload).detect()
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
@@ -207,8 +204,7 @@ class ImpulseStructure(StructureBuilder):
             timestamp_start=wave3_timestamp_start,
             timestamp_end=wave3_timestamp_extreme,
         )
-        future = ImpulseStructure.remote(job_payload=child_job_payload).detect.remote()
-        err, wave3_verified_wave_set = ray.get(future)
+        err, wave3_verified_wave_set = ImpulseStructure(job_payload=child_job_payload).detect()
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
@@ -325,14 +321,12 @@ class ImpulseStructure(StructureBuilder):
             timestamp_start=wave5_timestamp_start,
             timestamp_end=wave5_timestamp_extreme,
         )
-        err, wave5_verified_wave_set = ray.get(ImpulseStructure.remote(job_payload=child_job_payload).detect.remote())
+        err, wave5_verified_wave_set = ImpulseStructure(job_payload=child_job_payload).detect()
         if err is not None:
             if wave5_gross_price_mov <= wave3_gross_price_mov:
                 #   浪5的 结构运行总量 未超过 浪3，
                 #   再次看看浪5是否是终结楔形（Ending Diagonal）
-                err, wave5_verified_wave_set = ray.get(
-                    DiagonalEndingStructure.remote(job_payload=child_job_payload).detect.remote()
-                )
+                err, wave5_verified_wave_set = DiagonalEndingStructure(job_payload=child_job_payload).detect()
                 if err is not None:
                     msg = (
                         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "

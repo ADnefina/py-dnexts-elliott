@@ -28,6 +28,7 @@ from enums.enum_wave_type import (
 from models.tradings.trading_pair import TradingPair
 from services.data.pg_trading_order_service import PgTradingOrderService
 from services.data.pg_trading_service import PgTradingService
+from structures.structure_base import StructureBase
 from tradings.brokers.broker_binance import BrokerBinance
 from utils.broker_util import BrokerUtil
 from utils.console_util import ConsoleUtil
@@ -182,7 +183,7 @@ def detect_main_wave(
         )
         structure_cls_name = StructureUtil.type_to_class_name(structure_type)
         structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
-        structure_instance = structure_cls.remote(job_payload=payload)
+        structure_instance: StructureBase = structure_cls(job_payload=payload)
 
         #
         win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=structure_type, timeframe=payload.timeframe)
@@ -215,7 +216,7 @@ def detect_main_wave(
             #       ...
             #   ]
             #
-            err, verified_wave_set = ray.get(structure_instance.detect.remote())
+            err, verified_wave_set = structure_instance.detect()
             if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
                 LogUtil.success("✅ 发现目标")
                 unique_set = set()  #   这个 set 主要是用于除重

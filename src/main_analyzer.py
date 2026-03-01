@@ -22,6 +22,7 @@ from enums.enum_wave_category import to_enum_wave_category
 from enums.enum_wave_result import to_wave_result
 from enums.enum_wave_type import is_valid_enum_wave_type, to_enum_wave_type
 from services.data.pg_analysis_service import PgAnalysisService
+from structures.structure_base import StructureBase
 from utils.structure_util import StructureUtil
 
 
@@ -230,8 +231,8 @@ def run_analyzer():
 
         structure_type = to_enum_wave_type(scan_wave_type)  #   ⭐️
         structure_cls_name = StructureUtil.type_to_class_name(structure_type)
-        structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
-        structure_instance = structure_cls.remote(job_payload=payload)
+        structure_cls: StructureBase = StructureUtil.load_structure_class(class_name=structure_cls_name)
+        structure_instance: StructureBase = structure_cls(job_payload=payload)
 
         #
         win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=structure_type, timeframe=payload.timeframe)
@@ -269,7 +270,7 @@ def run_analyzer():
             #       ...
             #   ]
             #
-            err, verified_wave_set = ray.get(structure_instance.detect.remote())
+            err, verified_wave_set = structure_instance.detect()
             if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
                 LogUtil.success("✅ 发现目标")
                 wave: ElliottWave
@@ -316,6 +317,12 @@ def run_analyzer():
 
 def main():
 
+    if is_vscode_debugging():
+        return run_analyzer()
+
+    #
+    #   正式运行
+    #
     engine = create_database_engine()
     session_factory = create_session_provider()
     ComputeDatabase.init(engine=engine, session_factory=session_factory)
