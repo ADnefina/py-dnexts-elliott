@@ -336,11 +336,13 @@ def main():
     def _pg_run_agent_on_command(cmd_type: EnumComputeCommandType, args: dict):
         print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }")
         if cmd_type == EnumComputeCommandType.start:
-            print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }, already set")
+            print(f"🌈🌈🌈🐶 cmd_type={ cmd_type }, args={ args }, will set the status to 'Started'")
             run_agent_ctrl.start()
+            print(f"🌈🌈🌈✅ cmd_type={ cmd_type }, args={ args }, already set")
         elif cmd_type == EnumComputeCommandType.stop:
-            print(f"🌈🌈🌈 cmd_type={ cmd_type }, args={ args }, already set")
+            print(f"🌈🌈🌈🐶 cmd_type={ cmd_type }, args={ args }, set the status to 'Stopped'")
             run_agent_ctrl.stop()
+            print(f"🌈🌈🌈✅ cmd_type={ cmd_type }, args={ args }, already set")
 
     run_agent = PgRunAgent(
         agent_id=YmlConfigUtil.load_string("agent.agent_id", None),
@@ -350,11 +352,11 @@ def main():
 
     while True:
         # stop 状态下阻塞等待 start
-        print("⏳ waiting for start command...")
+        print("⏳⏳⏳ waiting for start command...")
         # _pg_run_agent.wait_until_running()
         run_agent_ctrl.wait_until_running()
 
-        print("✅ received start, begin business task")
+        print("✅✅✅ received start, begin business task")
 
         try:
             run_analyzer()
@@ -379,6 +381,10 @@ def main():
 
         # 防止 CPU 空转
         time.sleep(0.5)
+
+        #   分析完后自动停止
+        run_agent_ctrl.stop()
+        print(f"🌈🌈🌈🍺 switch to 'Stopped' automatically after a single analysis.")
 
 
 #
