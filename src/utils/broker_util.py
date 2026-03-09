@@ -1,6 +1,6 @@
 from typing import Optional
 from models.tradings.trading_pair import TradingPair
-from utils.type_util import TypeUtil
+from dnextsutils import TypeUtil
 
 
 class BrokerUtil:

@@ -1,4 +1,4 @@
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from models.job_payload import JobPayload
 
 

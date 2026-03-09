@@ -5,7 +5,7 @@ import pandas as pd
 
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from enums.enum_timeframe import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
 from models.job_payload import JobPayload
 from options.wave_option_generator3 import WaveOptionGenerator3
 from utils.price_util import PriceUtil

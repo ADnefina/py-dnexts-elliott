@@ -4,12 +4,12 @@ import numpy as np
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from enums.enum_timeframe import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from services.data.pg_price_service import PgPriceService
-from utils.datetime_util import DatetimeUtil
+from dnextsutils import DatetimeUtil
 from utils.structure_util import StructureUtil
 from waves.analyzers.wave_analyzer_motive import WaveAnalyzerMotive
 

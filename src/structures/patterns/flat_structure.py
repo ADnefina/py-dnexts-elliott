@@ -12,8 +12,8 @@ from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.flat_rule import FlatRule
 from structures.structure_builder import StructureBuilder
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
 from utils.structure_util import StructureUtil
 
 if TYPE_CHECKING:

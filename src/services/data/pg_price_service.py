@@ -5,13 +5,13 @@ from database import query_one_with_sql, query_with_pandas
 import pydash as _
 
 from enums.databases.enum_fetch_direction import EnumFetchDirection, is_valid_enum_fetch_direction
-from enums.enum_timeframe import EnumTimeframe, is_valid_enum_timeframe, to_enum_timeframe
+from dnextsutils import EnumTimeframe, is_valid_enum_timeframe, to_enum_timeframe
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
-from utils.datetime_util import DatetimeUtil
+from dnextsutils import DatetimeUtil
 from utils.structure_util import StructureUtil
-from utils.timeframe_util import TimeframeUtil
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
+from dnextsutils import TimeframeUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
 
 
 #

@@ -2,7 +2,7 @@ from enums.tradings.enum_order_side import EnumOrderSide
 from enums.tradings.enum_order_type import EnumOrderType
 from enums.tradings.enum_position_side import EnumPositionSide
 from tradings.brokers.broker_binance import BrokerBinance
-from utils.type_util import TypeUtil
+from dnextsutils import TypeUtil
 
 
 def test_get_server_timestamp():

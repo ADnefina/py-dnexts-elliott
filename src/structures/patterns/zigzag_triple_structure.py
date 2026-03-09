@@ -14,9 +14,9 @@ from rules.conditions.zigzag_double_rule import ZigzagDoubleRule
 from rules.conditions.zigzag_triple_rule import ZigzagTripleRule
 from structures.structure_builder import StructureBuilder
 from structures.patterns.zigzag_double_structure import ZigzagDoubleStructure
-from utils.log_util import LogUtil
+from dnextsutils import LogUtil
 from utils.structure_util import StructureUtil
-from utils.sys_util import SysUtil
+from dnextsutils import SysUtil
 
 if TYPE_CHECKING:
     from models.elliott_wave import ElliottWave

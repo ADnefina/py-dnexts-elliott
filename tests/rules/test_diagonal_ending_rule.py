@@ -5,14 +5,14 @@ import pandas as pd
 import ray
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from generators.trade_data_diagonal_ending_generator import TradeDataDiagonalEndingGenerator
-from utils.datetime_util import DatetimeUtil
+from dnextsutils import DatetimeUtil
 
 
 ray.init(local_mode=True)

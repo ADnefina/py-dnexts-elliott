@@ -13,10 +13,10 @@ from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_catego
 from enums.enum_wave_subdivision import EnumWaveSubdivision
 from enums.enum_wave_type import EnumWaveType, get_subwave_size_by_wave_type, is_valid_enum_wave_type
 from models.derivable_dataclass import DerivableDataclass
-from enums.enum_timeframe import EnumTimeframe, to_enum_timeframe
-from enums.enum_timeframe import is_valid_enum_timeframe
-from utils.sys_util import SysUtil
-from utils.type_util import TypeUtil
+from dnextsutils import EnumTimeframe, to_enum_timeframe
+from dnextsutils import is_valid_enum_timeframe
+from dnextsutils import SysUtil
+from dnextsutils import TypeUtil
 
 
 @dataclass

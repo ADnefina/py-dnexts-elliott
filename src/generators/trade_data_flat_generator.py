@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from enums.enum_timeframe import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator3 import WaveOptionGenerator3

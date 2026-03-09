@@ -5,15 +5,15 @@ import ray
 from enums.enum_check_type import EnumCheckType
 from enums.enum_structure_type import STRUCTURE_CLASS_NAME_TYPE_MAP, is_valid_structure_class_name
 
-from enums.enum_timeframe import EnumTimeframe, is_valid_enum_timeframe
+from dnextsutils import EnumTimeframe, is_valid_enum_timeframe
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_type import EnumWaveType, is_corrective_structure, is_motive_structure, is_valid_enum_wave_type
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
 
-from utils.sys_util import SysUtil
-from utils.timeframe_util import TimeframeUtil
-from utils.type_util import TypeUtil
+from dnextsutils import SysUtil
+from dnextsutils import TimeframeUtil
+from dnextsutils import TypeUtil
 
 
 if TYPE_CHECKING:

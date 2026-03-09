@@ -2,11 +2,11 @@ from collections.abc import KeysView
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_type import EnumWaveType
 from generators.trade_data_zigzag_generator import TradeDataZigzagGenerator
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from models.job_payload import JobPayload
 from rules.conditions.zigzag_rule import ZigzagRule
 from rules.rule_validator import RuleValidator
-from utils.datetime_util import DatetimeUtil
+from dnextsutils import DatetimeUtil
 
 
 def test_all_rules():

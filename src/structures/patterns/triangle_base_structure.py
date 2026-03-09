@@ -11,8 +11,8 @@ from rules.geometries.triangle_geometry_base_checker_v2 import TriangleGeometryB
 from rules.rule_validator import RuleValidator
 from rules.conditions.triangle_base_rule import TriangleBaseRule
 from structures.structure_builder import StructureBuilder
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
 from utils.structure_util import StructureUtil
 
 if TYPE_CHECKING:

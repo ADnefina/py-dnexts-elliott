@@ -26,15 +26,15 @@ from structures.structure_base import StructureBase
 from utils.structure_util import StructureUtil
 
 
-from enums.enum_timeframe import EnumTimeframe, to_enum_timeframe
+from dnextsutils import EnumTimeframe, to_enum_timeframe
 from models.job_payload import JobPayload
 from services.data.pg_price_service import PgPriceService
 
-from utils.datetime_util import DatetimeUtil
-from utils.log_util import LogUtil
+from dnextsutils import DatetimeUtil
+from dnextsutils import LogUtil
 from utils.plot_util import PlotUtil
-from utils.sys_util import SysUtil
-from utils.yml_config_util import YmlConfigUtil
+from dnextsutils import SysUtil
+from dnextsutils import YmlConfigUtil
 
 from computecore import ComputeDatabase, RunContext, PgRunAgent, RunCheckpoint, RayRunControl
 from computecore import StopRequestedError, EnumComputeCommandType

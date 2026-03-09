@@ -8,16 +8,16 @@ from entities.analysis_candidates import AnalysisCandidates
 from entities.analysis_jobs import AnalysisJobs
 
 from enums.enum_check_type import EnumCheckType, is_valid_enum_check_type, to_enum_check_type
-from enums.enum_timeframe import get_enum_timeframe_value
+from dnextsutils import get_enum_timeframe_value
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type, to_enum_wave_type
 from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from utils.datetime_util import DatetimeUtil
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
-from utils.type_util import TypeUtil
+from dnextsutils import DatetimeUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
+from dnextsutils import TypeUtil
 
 
 class PgAnalysisService:

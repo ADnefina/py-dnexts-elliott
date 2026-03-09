@@ -10,8 +10,8 @@ import pandas as pd
 import gc
 
 
-from utils.sys_util import SysUtil
-from utils.log_util import LogUtil
+from dnextsutils import SysUtil
+from dnextsutils import LogUtil
 from structures.structure_base import StructureBase
 from waves.builders.wave_builder_corrective3 import WaveBuilderCorrective3
 from waves.builders.wave_builder_corrective5 import WaveBuilderCorrective5

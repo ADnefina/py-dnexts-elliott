@@ -1,14 +1,14 @@
 from collections.abc import KeysView
 
 from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from generators.trade_data_diagonal_leading_generator import TradeDataDiagonalLeadingGenerator
-from utils.datetime_util import DatetimeUtil
+from dnextsutils import DatetimeUtil
 
 
 def test_geometries():

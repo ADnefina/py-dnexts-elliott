@@ -5,7 +5,8 @@ from models.elliott_wave import ElliottWave
 from enums.enum_wave_category import EnumWaveCategory
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from utils.sys_util import SysUtil
+
+from dnextsutils import SysUtil
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
 import numpy as np

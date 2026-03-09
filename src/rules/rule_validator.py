@@ -3,12 +3,12 @@ from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_subwave_label import EnumSubwaveLabel
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
-from utils.sys_util import SysUtil
+from dnextsutils import SysUtil
 from waves.mono_wave import MonoWave
 from rules.wave_rule import WaveRule
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
-from utils.log_util import LogUtil
+from dnextsutils import LogUtil
 
 
 #

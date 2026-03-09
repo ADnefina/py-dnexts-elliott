@@ -1,7 +1,7 @@
 import threading
 
 from database import get_session
-from utils.log_util import LogUtil
+from dnextsutils import LogUtil
 from sqlalchemy.exc import SQLAlchemyError
 
 stop_heartbeat = threading.Event()

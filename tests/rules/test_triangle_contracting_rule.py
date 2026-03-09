@@ -1,13 +1,13 @@
 from collections.abc import KeysView
 from generators.trade_data_triangle_contracting_generator import TradeDataTriangleContractingGenerator
 from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.triangle_geometry_base_checker_v2 import TriangleGeometryBaseCheckerV2
 from rules.conditions.triangle_contracting_rule import TriangleContractingRule
 from rules.rule_validator import RuleValidator
-from utils.datetime_util import DatetimeUtil
+from dnextsutils import DatetimeUtil
 
 
 #   测试几何验证

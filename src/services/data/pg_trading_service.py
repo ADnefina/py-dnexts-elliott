@@ -9,14 +9,14 @@ from enums.enum_market_trend import is_valid_enum_market_trend, to_enum_market_t
 from enums.enum_wave_type import is_valid_enum_wave_type, to_enum_wave_type
 from enums.tradings.enum_trading_status import EnumTradingStatus, is_valid_enum_trading_status, to_enum_trading_status
 
-from enums.enum_timeframe import get_enum_timeframe_value
+from dnextsutils import get_enum_timeframe_value
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from utils.datetime_util import DatetimeUtil
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
-from utils.type_util import TypeUtil
+from dnextsutils import DatetimeUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
+from dnextsutils import TypeUtil
 
 
 class PgTradingService:

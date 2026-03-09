@@ -31,18 +31,18 @@ from services.data.pg_trading_service import PgTradingService
 from structures.structure_base import StructureBase
 from tradings.brokers.broker_binance import BrokerBinance
 from utils.broker_util import BrokerUtil
-from utils.console_util import ConsoleUtil
+from dnextsutils import ConsoleUtil
 from utils.structure_util import StructureUtil
 
 
-from enums.enum_timeframe import EnumTimeframe, to_enum_timeframe
+from dnextsutils import EnumTimeframe, to_enum_timeframe
 from models.job_payload import JobPayload
 from services.data.pg_price_service import PgPriceService
 
-from utils.log_util import LogUtil
-from utils.timeframe_util import TimeframeUtil
-from utils.type_util import TypeUtil
-from utils.yml_config_util import YmlConfigUtil
+from dnextsutils import LogUtil
+from dnextsutils import TimeframeUtil
+from dnextsutils import TypeUtil
+from dnextsutils import YmlConfigUtil
 
 from computecore import PgRunAgent
 from computecore import set_run_token, get_run_token

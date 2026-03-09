@@ -4,7 +4,7 @@ from generators.mono_wave_generator import MonoWaveGenerator
 from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
-from enums.enum_timeframe import EnumTimeframe, is_valid_enum_timeframe
+from dnextsutils import EnumTimeframe, is_valid_enum_timeframe
 from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_category
 from enums.enum_wave_result import EnumWaveResult, is_valid_enum_wave_result
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type

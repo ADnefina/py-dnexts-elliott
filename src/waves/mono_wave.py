@@ -5,11 +5,11 @@ from typing import Optional, Tuple
 import numpy as np
 from enums.enum_subwave_label import EnumSubwaveLabel
 from models.candle import Candle
-from utils.datetime_util import DatetimeUtil
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
-from utils.type_util import TypeUtil
-from utils.yml_config_util import YmlConfigUtil
+from dnextsutils import DatetimeUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
+from dnextsutils import TypeUtil
+from dnextsutils import YmlConfigUtil
 
 
 # scan:

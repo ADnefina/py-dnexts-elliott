@@ -12,8 +12,8 @@ from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.triangle_contracting_rule import TriangleContractingRule
 from structures.patterns.triangle_base_structure import TriangleBaseStructure
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
 from utils.structure_util import StructureUtil
 
 if TYPE_CHECKING:

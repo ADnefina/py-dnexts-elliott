@@ -6,7 +6,7 @@ import pandas as pd
 
 from enums.enum_wave_category import EnumWaveCategory
 from models.job_payload import JobPayload
-from utils.sys_util import SysUtil
+from dnextsutils import SysUtil
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_type import EnumWaveType
 from waves.core import find_peak, find_valley

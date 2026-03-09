@@ -11,8 +11,8 @@ from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_leading_rule import DiagonalLeadingRule
 from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
 
 from models.elliott_wave import ElliottWave
 

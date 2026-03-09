@@ -19,13 +19,13 @@ from enums.enum_wave_type import (
 )
 from services.data.pg_analysis_service import PgAnalysisService
 from services.data.pg_price_service import PgPriceService
-from utils.datetime_util import DatetimeUtil
+from dnextsutils import DatetimeUtil
 from utils.structure_util import StructureUtil
-from utils.timeframe_util import TimeframeUtil
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
-from utils.type_util import TypeUtil
-from utils.yml_config_util import YmlConfigUtil
+from dnextsutils import TimeframeUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
+from dnextsutils import TypeUtil
+from dnextsutils import YmlConfigUtil
 
 
 @ray.remote

@@ -2,14 +2,14 @@ from collections.abc import KeysView
 from typing import Set
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from enums.enum_timeframe import EnumTimeframe, to_enum_timeframe
+from dnextsutils import EnumTimeframe, to_enum_timeframe
 from enums.enum_wave_category import to_enum_wave_category
 from enums.enum_wave_type import EnumWaveType, to_enum_wave_type
 from models.job_payload import JobPayload
 from rules.conditions.impulse_rule import ImpulseRule
 from rules.rule_validator import RuleValidator
 from generators.trade_data_impulse_generator import TradeDataImpulseGenerator
-from utils.datetime_util import DatetimeUtil
+from dnextsutils import DatetimeUtil
 from utils.plot_util import PlotUtil
 
 

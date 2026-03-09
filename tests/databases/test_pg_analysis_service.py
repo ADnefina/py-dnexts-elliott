@@ -4,7 +4,7 @@ from enums.enum_check_type import EnumCheckType
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_type import EnumWaveType
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave, get_empty_elliott_wave
 from models.job_payload import JobPayload

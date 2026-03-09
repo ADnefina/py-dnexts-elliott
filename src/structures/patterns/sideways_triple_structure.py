@@ -13,9 +13,9 @@ from rules.conditions.sideways_double_rule import SidewaysDoubleRule
 from rules.conditions.sideways_triple_rule import SidewaysTripleRule
 from structures.patterns.sideways_double_structure import SidewaysDoubleStructure
 from structures.structure_builder import StructureBuilder
-from utils.log_util import LogUtil
+from dnextsutils import LogUtil
 from utils.structure_util import StructureUtil
-from utils.sys_util import SysUtil
+from dnextsutils import SysUtil
 
 if TYPE_CHECKING:
     from models.elliott_wave import ElliottWave

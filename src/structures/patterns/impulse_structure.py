@@ -15,9 +15,9 @@ from rules.conditions.impulse_rule import ImpulseRule
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
 from structures.patterns.diagonal_leading_structure import DiagonalLeadingStructure
 from structures.structure_builder import StructureBuilder
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
-from utils.type_util import TypeUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
+from dnextsutils import TypeUtil
 from utils.structure_util import StructureUtil
 
 from models.elliott_wave import ElliottWave

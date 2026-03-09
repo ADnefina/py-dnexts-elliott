@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload

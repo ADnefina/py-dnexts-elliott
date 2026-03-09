@@ -7,11 +7,11 @@ from typing import Dict, Tuple, List
 from models.candle import Candle
 from models.elliott_wave import ElliottWave
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
-from enums.enum_timeframe import is_valid_enum_timeframe
+from dnextsutils import is_valid_enum_timeframe
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
 from utils.geometry_util import GeometryUtil
 from utils.normalization_util import NormalizationUtil
-from utils.sys_util import SysUtil
+from dnextsutils import SysUtil
 
 
 #

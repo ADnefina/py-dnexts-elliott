@@ -8,10 +8,10 @@ from sqlalchemy.orm import sessionmaker, scoped_session
 from contextlib import contextmanager
 
 from entities.commons.registry import mapper_registry
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
-from utils.type_util import TypeUtil
-from utils.yml_config_util import YmlConfigUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
+from dnextsutils import TypeUtil
+from dnextsutils import YmlConfigUtil
 import pandas as pd
 
 from sqlalchemy.engine import Engine

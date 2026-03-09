@@ -2,7 +2,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import List
 
-from utils.type_util import TypeUtil
+from dnextsutils import TypeUtil
 
 
 #

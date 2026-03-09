@@ -10,8 +10,8 @@ from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from structures.structure_builder import StructureBuilder
-from utils.log_util import LogUtil
-from utils.sys_util import SysUtil
+from dnextsutils import LogUtil
+from dnextsutils import SysUtil
 from utils.structure_util import StructureUtil
 
 

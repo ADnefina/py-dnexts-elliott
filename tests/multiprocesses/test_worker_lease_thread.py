@@ -1,8 +1,8 @@
 from time import sleep
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from models.job_payload import JobPayload
 from multiprocesses.worker_lease_thread import WorkerLeaseThread
-from utils.log_util import LogUtil
+from dnextsutils import LogUtil
 
 
 worker_tag = "worker01"

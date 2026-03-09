@@ -1,5 +1,5 @@
 import pytest
-from enums.enum_timeframe import EnumTimeframe
+from dnextsutils import EnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from utils.structure_util import StructureUtil
 
