@@ -36,8 +36,8 @@ from utils.plot_util import PlotUtil
 from dnextsutils import SysUtil
 from dnextsutils import YmlConfigUtil
 
-from computecore import ComputeDatabase, RunContext, PgRunAgent, RunCheckpoint, RayRunControl
-from computecore import StopRequestedError, EnumComputeCommandType
+from dnextscompute import ComputeDatabase, PgRunAgent, RunCheckpoint, RayRunControl
+from dnextscompute import StopRequestedError, EnumComputeCommandType
 
 
 #   numba 不要输出调试信息
@@ -293,7 +293,7 @@ def run_analyzer():
                     )
                     PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
             else:
-                LogUtil.warning(f"⚠️ dectect error: {err}")
+                LogUtil.warning(f"⚠️ detect error: {err}")
 
             #   手动垃圾处理
             # gc.collect()
@@ -312,7 +312,7 @@ def run_analyzer():
             )
 
             LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
-            break
+            # break
 
 
 def main():

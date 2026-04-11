@@ -15,19 +15,26 @@ class WaveOptionGenerator5(WaveOptionGenerator):
         wave_option_set = set()
 
         for ix in range(0, self.up_to):
-            for jx in range(0, self.up_to):
-                for kx in range(0, self.up_to):
-                    for lx in range(0, self.up_to):
-                        for mx in range(0, self.up_to):
+            if ix == 0:
+                wave_option_set.add(WaveOption(ix, 0, 0, 0, 0))
+                continue
 
-                            if ix == 0:
-                                jx = kx = lx = mx = 0
-                            if jx == 0:
-                                kx = lx = mx = 0
-                            if kx == 0:
-                                lx = mx = 0
-                            if lx == 0:
-                                mx = 0
+            for jx in range(0, self.up_to):
+                if jx == 0:
+                    wave_option_set.add(WaveOption(ix, jx, 0, 0, 0))
+                    continue
+
+                for kx in range(0, self.up_to):
+                    if kx == 0:
+                        wave_option_set.add(WaveOption(ix, jx, kx, 0, 0))
+                        continue
+
+                    for lx in range(0, self.up_to):
+                        if lx == 0:
+                            wave_option_set.add(WaveOption(ix, jx, kx, lx, 0))
+                            continue
+
+                        for mx in range(0, self.up_to):
                             wave_option = WaveOption(ix, jx, kx, lx, mx)
                             wave_option_set.add(wave_option)
         #

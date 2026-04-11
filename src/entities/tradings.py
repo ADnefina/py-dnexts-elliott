@@ -74,6 +74,9 @@ class Tradings:
         default=None,
     )
     error: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    exchange_main_order_id: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
+    exchange_take_profit_order_id: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
+    exchange_stop_loss_order_id: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
 
     #
     created_at: Mapped[datetime] = mapped_column(

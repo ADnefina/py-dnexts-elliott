@@ -58,6 +58,7 @@ class MonoWave:
         skip: int = 0,
         label: EnumSubwaveLabel = None,
         pivot_timestamp: Optional[int] = None,
+        end_cache: Optional[dict] = None,
     ):
         __method_name = self.__class__.__name__ + "." + SysUtil.current_method_name()
         assert type(opens) is np.ndarray, f"{ __method_name } :: invalid opens"
@@ -99,6 +100,9 @@ class MonoWave:
         if DatetimeUtil.is_valid_millisecond_timestamp(pivot_timestamp):
             #   确定是两个毫秒级的时间戳
             self.pivot_timestamp = pivot_timestamp
+
+        #   默认 None，所有旧调用路径不传也完全不变
+        self.end_cache = end_cache
 
     #
     #   用于数组的排序
@@ -463,6 +467,9 @@ class MonoWave:
     def to_dict(self):
         result = {}
         for field in self.__dict__:
+            if field == "end_cache":
+                continue
+            #
             val = getattr(self, field)
             if isinstance(val, np.ndarray):
                 result[field] = val.tolist()  # numpy 数组转 list

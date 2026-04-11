@@ -1,8 +1,18 @@
+import os
+
+import pytest
+
 from enums.tradings.enum_order_side import EnumOrderSide
 from enums.tradings.enum_order_type import EnumOrderType
 from enums.tradings.enum_position_side import EnumPositionSide
 from tradings.brokers.broker_binance import BrokerBinance
 from dnextsutils import TypeUtil
+
+
+pytestmark = pytest.mark.skipif(
+    os.getenv("RUN_BINANCE_LIVE_TESTS") != "1",
+    reason="Binance live trading tests require RUN_BINANCE_LIVE_TESTS=1 and valid exchange credentials.",
+)
 
 
 def test_get_server_timestamp():

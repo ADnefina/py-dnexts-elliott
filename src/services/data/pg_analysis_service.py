@@ -1,4 +1,3 @@
-# db_queue.py
 from typing import Optional, Tuple
 
 from sqlalchemy import select, text
@@ -316,6 +315,189 @@ class PgAnalysisService:
                 return None, affected_rows
 
         return f"{ method_name } :: unknown error", -1
+
+    #
+    #   批量创建无结果的 candidate
+    #
+    def bulk_create_candidate_placeholders(
+        self,
+        ana_job_id: int,
+        wave_options: list[WaveOption],
+        page_size: int = 1000,
+    ) -> Tuple[Optional[str], dict]:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+
+        if not TypeUtil.is_int(ana_job_id):
+            return f"{ method_name } :: invalid ana_job_id={ ana_job_id }", {}
+
+        if not isinstance(wave_options, list):
+            return f"{ method_name } :: invalid wave_options={ wave_options }", {}
+
+        if not TypeUtil.is_int(page_size) or page_size <= 0:
+            return f"{ method_name } :: invalid page_size={ page_size }", {}
+
+        if len(wave_options) == 0:
+            return None, {}
+
+        unique_wave_option_values = []
+        seen_wave_options = set()
+
+        for wave_option in wave_options:
+            if not isinstance(wave_option, WaveOption):
+                return f"{ method_name } :: invalid wave_option={ wave_option }", {}
+
+            wave_option_value = wave_option.string_values
+            if not TypeUtil.is_non_empty_str(wave_option_value):
+                return f"{ method_name } :: empty wave_option={ wave_option }", {}
+
+            if wave_option_value in seen_wave_options:
+                continue
+
+            seen_wave_options.add(wave_option_value)
+            unique_wave_option_values.append(wave_option_value)
+
+        if len(unique_wave_option_values) == 0:
+            return None, {}
+
+        candidate_id_map = {}
+
+        with get_session() as session:
+            with session.begin():
+                for offset in range(0, len(unique_wave_option_values), page_size):
+                    chunk = unique_wave_option_values[offset : offset + page_size]
+
+                    values_sql = []
+                    params = {}
+
+                    for i, wave_option_value in enumerate(chunk):
+                        values_sql.append(f"(:ana_job_id_{i}, :wave_option_{i})")
+                        params[f"ana_job_id_{i}"] = ana_job_id
+                        params[f"wave_option_{i}"] = wave_option_value
+
+                    sql = f"""
+                        INSERT INTO analysis_candidates
+                            (ana_job_id, wave_option)
+                        VALUES
+                            {", ".join(values_sql)}
+                        ON CONFLICT
+                            (ana_job_id, wave_option)
+                        DO UPDATE SET
+                            ana_job_id = EXCLUDED.ana_job_id
+                        RETURNING id, wave_option
+                    """
+
+                    result = session.execute(text(sql), params)
+                    rows = result.fetchall()
+
+                    for row in rows:
+                        candidate_id_map[row.wave_option] = int(row.id)
+
+        if len(candidate_id_map) != len(unique_wave_option_values):
+            return (
+                f"{ method_name } :: candidate_id_map size mismatch, "
+                f"expected={ len(unique_wave_option_values) }, actual={ len(candidate_id_map) }",
+                {},
+            )
+
+        return None, candidate_id_map
+
+    #
+    #   批量插入 candidate results
+    #
+    def bulk_upsert_candidate_results(
+        self,
+        ana_job_id: int,
+        candidate_items: list[dict],
+    ) -> Tuple[Optional[str], dict]:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+
+        if not TypeUtil.is_int(ana_job_id):
+            return f"{ method_name } :: invalid ana_job_id={ ana_job_id }", {}
+
+        if not isinstance(candidate_items, list):
+            return f"{ method_name } :: invalid candidate_items={ candidate_items }", {}
+
+        if len(candidate_items) == 0:
+            return None, {}
+
+        rows = []
+        seen_wave_options = set()
+        for item in candidate_items:
+            if not isinstance(item, dict):
+                return f"{ method_name } :: invalid candidate item={ item }", {}
+
+            elliott_wave = item.get("elliott_wave")
+            error_type = item.get("error_type")
+            error_desc = item.get("error_desc")
+
+            if not isinstance(elliott_wave, ElliottWave):
+                return f"{ method_name } :: invalid elliott_wave={ elliott_wave }", {}
+
+            if not isinstance(elliott_wave.wave_option, WaveOption):
+                return f"{ method_name } :: invalid wave_option={ elliott_wave.wave_option }", {}
+
+            wave_option = elliott_wave.wave_option.string_values
+            if not TypeUtil.is_non_empty_str(wave_option):
+                return f"{ method_name } :: empty wave_option={ elliott_wave.wave_option }", {}
+
+            if wave_option in seen_wave_options:
+                continue
+            seen_wave_options.add(wave_option)
+
+            error_type = to_enum_check_type(error_type)
+            if error_type is not None and not is_valid_enum_check_type(error_type):
+                return f"{ method_name } :: invalid error_type={ error_type }", {}
+
+            if error_desc is not None and not isinstance(error_desc, str):
+                return f"{ method_name } :: invalid error_desc={ error_desc }", {}
+
+            rows.append(
+                {
+                    "ana_job_id": ana_job_id,
+                    "wave_option": wave_option,
+                    "elliott_wave": elliott_wave.to_json(),
+                    "error_type": error_type,
+                    "error_desc": error_desc,
+                }
+            )
+
+        if len(rows) == 0:
+            return None, {}
+
+        values_sql = []
+        params = {}
+        for i, row in enumerate(rows):
+            values_sql.append(
+                f"(:ana_job_id_{i}, :wave_option_{i}, CAST(:elliott_wave_{i} AS jsonb), :error_type_{i}, :error_desc_{i})"
+            )
+            params[f"ana_job_id_{i}"] = row["ana_job_id"]
+            params[f"wave_option_{i}"] = row["wave_option"]
+            params[f"elliott_wave_{i}"] = row["elliott_wave"]
+            params[f"error_type_{i}"] = row["error_type"]
+            params[f"error_desc_{i}"] = row["error_desc"]
+
+        sql = f"""
+            INSERT INTO analysis_candidates
+                (ana_job_id, wave_option, elliott_wave, error_type, error_desc)
+            VALUES
+                {", ".join(values_sql)}
+            ON CONFLICT
+                (ana_job_id, wave_option)
+            DO UPDATE SET
+                elliott_wave = EXCLUDED.elliott_wave,
+                error_type = EXCLUDED.error_type,
+                error_desc = EXCLUDED.error_desc
+            RETURNING id, wave_option
+        """
+
+        with get_session() as session:
+            with session.begin():
+                result = session.execute(text(sql), params)
+                rows = result.fetchall()
+                candidate_id_map = {row.wave_option: int(row.id) for row in rows}
+                return None, candidate_id_map
+
+        return f"{ method_name } :: unknown error", {}
 
     #
     #   完整地保存 candidate_item

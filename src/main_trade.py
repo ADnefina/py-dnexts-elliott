@@ -44,8 +44,8 @@ from dnextsutils import TimeframeUtil
 from dnextsutils import TypeUtil
 from dnextsutils import YmlConfigUtil
 
-from computecore import PgRunAgent
-from computecore import set_run_token, get_run_token
+from dnextscompute import PgRunAgent
+from dnextscompute import set_run_token, get_run_token
 
 
 #

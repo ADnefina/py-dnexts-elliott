@@ -179,7 +179,7 @@ def test_get_safe_candle_range():
     for wt in EnumWaveType:
         for tf in EnumTimeframe:
             min_candles, max_candles = StructureUtil.get_safe_candle_range(timeframe=tf, wave_type=wt)
-            key = f"{ wt.value }-tf{ tf.value }"
+            key = f"{ wt.value.lower() }-tf{ tf.value }"
             # expected_values.update({key: (min_candles, max_candles)})
             e_values = expected_values.get(key)
             assert min_candles >= 9

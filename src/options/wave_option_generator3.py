@@ -15,13 +15,16 @@ class WaveOptionGenerator3(WaveOptionGenerator):
         wave_option_set = set()
 
         for i in range(0, self.up_to):
-            for j in range(0, self.up_to):
-                for k in range(0, self.up_to):
-                    if i == 0:
-                        j = k = 0
-                    if j == 0:
-                        k = 0
+            if i == 0:
+                wave_option_set.add(WaveOption(i, 0, 0, None, None))
+                continue
 
+            for j in range(0, self.up_to):
+                if j == 0:
+                    wave_option_set.add(WaveOption(i, j, 0, None, None))
+                    continue
+
+                for k in range(0, self.up_to):
                     wave_option = WaveOption(i, j, k, None, None)
                     wave_option_set.add(wave_option)
         #

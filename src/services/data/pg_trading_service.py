@@ -474,3 +474,37 @@ class PgTradingService:
                     {"id": id, "error": error},
                 )
                 return res.rowcount > 0
+
+    def update_exchange_order_id(self, id: int, id_type: str, order_id: str) -> Optional[int]:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        if not TypeUtil.is_int(id) or id <= 0:
+            raise ValueError(f"{ method_name } :: invalid id={ id }")
+        if id_type not in ["main", "take_profit", "stop_loss"]:
+            raise ValueError(f"{ method_name } :: invalid id_type={ id_type }")
+        if not TypeUtil.is_non_empty_str(order_id):
+            raise ValueError(f"{ method_name } :: invalid order_id={ order_id }")
+
+        field_map = {
+            "main": "exchange_main_order_id",
+            "take_profit": "exchange_take_profit_order_id",
+            "stop_loss": "exchange_stop_loss_order_id",
+        }
+        field = field_map[id_type]
+        self._ensure_exchange_order_id_columns()
+
+        with get_session() as session:
+            with session.begin():
+                res = session.execute(
+                    text(f"UPDATE tradings SET {field} = :order_id WHERE id = :id"),
+                    {"id": id, "order_id": order_id},
+                )
+                return res.rowcount
+
+    def _ensure_exchange_order_id_columns(self):
+        with get_session() as session:
+            with session.begin():
+                session.execute(text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_main_order_id VARCHAR(64)"))
+                session.execute(
+                    text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_take_profit_order_id VARCHAR(64)")
+                )
+                session.execute(text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_stop_loss_order_id VARCHAR(64)"))

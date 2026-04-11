@@ -93,6 +93,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[0],
             label=get_subwave_label(subwave_num=1, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         waveA.label = "W" if wxyxxz_wave else "A"
         if waveA.idx_end is None or waveA.idx_start == waveA.idx_end:
@@ -108,6 +109,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[1],
             label=get_subwave_label(subwave_num=2, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         if waveB.idx_end is None or waveB.idx_start == waveB.idx_end:
             return None
@@ -122,6 +124,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[2],
             label=get_subwave_label(subwave_num=3, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         if waveC.idx_end is None or waveC.idx_start == waveC.idx_end:
             return None
@@ -136,6 +139,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[3],
             label=get_subwave_label(subwave_num=4, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         if waveD.idx_end is None or waveD.idx_start == waveD.idx_end:
             return None
@@ -150,6 +154,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[4],
             label=get_subwave_label(subwave_num=5, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         if waveE.idx_end is None or waveE.idx_start == waveE.idx_end:
             return None
@@ -209,6 +214,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[0],
             label=get_subwave_label(subwave_num=1, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         waveA.label = "W" if wxyxxz_wave else "A"
         if waveA.idx_end is None or waveA.idx_start == waveA.idx_end:
@@ -224,6 +230,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[1],
             label=get_subwave_label(subwave_num=2, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         if waveB.idx_end is None or waveB.idx_start == waveB.idx_end:
             return None
@@ -238,6 +245,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[2],
             label=get_subwave_label(subwave_num=3, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         if waveC.idx_end is None or waveC.idx_start == waveC.idx_end:
             return None
@@ -252,6 +260,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[3],
             label=get_subwave_label(subwave_num=4, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         if waveD.idx_end is None or waveD.idx_start == waveD.idx_end:
             return None
@@ -266,6 +275,7 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[4],
             label=get_subwave_label(subwave_num=5, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         if waveE.idx_end is None or waveE.idx_start == waveE.idx_end:
             return None

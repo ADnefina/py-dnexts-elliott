@@ -83,7 +83,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         #   numpy.argmin() 是 NumPy 中的一个函数，用来 返回数组中最小值的索引（即最小值第一次出现的位置）。
         #
         if self.idx_start is None or self.idx_start < 0 or self.idx_start >= self.size:
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid self.idx_start")
+            return None
 
         if not WaveOption.is_valid_values(arr=wave_option_values, expected_len=5):
             raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_option_values")
@@ -106,6 +106,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[0],
             label=get_subwave_label(subwave_num=1),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave1_end = wave1.idx_end
         if wave1_end is None or wave1.idx_start == wave1.idx_end:
@@ -125,6 +126,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[1],
             label=get_subwave_label(subwave_num=2),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave2_end = wave2.idx_end
         if wave2_end is None or wave2.idx_start == wave2.idx_end:
@@ -144,6 +146,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[2],
             label=get_subwave_label(subwave_num=3),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave3_end = wave3.idx_end
         if wave3_end is None or wave3.idx_start == wave3.idx_end:
@@ -163,6 +166,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[3],
             label=get_subwave_label(subwave_num=4),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave4_end = wave4.idx_end
         if wave4_end is None or wave4.idx_start == wave4.idx_end:
@@ -215,6 +219,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[4],
             label=get_subwave_label(subwave_num=5),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave5_end = wave5.idx_end
         if wave5_end is None or wave5.idx_start == wave5.idx_end:
@@ -272,7 +277,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         #   numpy.argmin() 是 NumPy 中的一个函数，用来 返回数组中最小值的索引（即最小值第一次出现的位置）。
         #
         if self.idx_start is None or self.idx_start < 0 or self.idx_start >= self.size:
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid self.idx_start")
+            return None
 
         if not WaveOption.is_valid_values(arr=wave_option_values, expected_len=5):
             raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_option_values")
@@ -295,6 +300,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[0],
             label=get_subwave_label(subwave_num=1),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave1_end = wave1.idx_end
         if wave1_end is None or wave1.idx_start == wave1.idx_end:
@@ -314,6 +320,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[1],
             label=get_subwave_label(subwave_num=2),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave2_end = wave2.idx_end
         if wave2_end is None or wave2.idx_start == wave2.idx_end:
@@ -333,6 +340,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[2],
             label=get_subwave_label(subwave_num=3),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave3_end = wave3.idx_end
         if wave3_end is None or wave3.idx_start == wave3.idx_end:
@@ -352,6 +360,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[3],
             label=get_subwave_label(subwave_num=4),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave4_end = wave4.idx_end
         if wave4_end is None or wave4.idx_start == wave4.idx_end:
@@ -387,6 +396,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[4],
             label=get_subwave_label(subwave_num=5),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
+            end_cache=self._mono_wave_end_cache,
         )
         wave5_end = wave5.idx_end
         if wave5_end is None or wave5.idx_start == wave5.idx_end:

@@ -35,7 +35,7 @@ class MonoWaveUp(MonoWave):
             self.high_idx = self.find_timestamp_index(target=self.pivot_timestamp)  #   指定结束的低点
         else:
             #   波峰
-            _, self.high_idx = self.find_end()  #   找到最高价格以及最高价格对应的索引
+            _, self.high_idx = self.find_end_with_cache()  #   找到最高价格以及最高价格对应的索引
 
         if self.high_idx is not None:
             self.idx_end = self.high_idx
@@ -44,12 +44,41 @@ class MonoWaveUp(MonoWave):
             self.timestamp_start = self.timestamps_arr[self.idx_start]
             self.timestamp_end = self.timestamps_arr[self.idx_end]
 
+        #
+        self.end_cache = None
+
     #
     #   返回该波段的价格范围（最低点、最高点）
     #
     @property
     def points(self) -> Tuple[float, float]:
         return self.low, self.high
+
+    #
+    #   up - find end with cache
+    #
+    def find_end_with_cache(
+        self,
+        min_candles: int = SCAN_MIN_CANDLES,
+        tolerance: float = 0.001,
+    ):
+        if self.end_cache is None:
+            return self.find_end(min_candles=min_candles, tolerance=tolerance)
+
+        #   cache key
+        key = (
+            "up",
+            id(self.lows_arr),
+            id(self.highs_arr),
+            int(self.idx_start),
+            int(self.skip_n),
+            int(min_candles),
+            float(tolerance),
+        )
+        if key not in self.end_cache:
+            self.end_cache[key] = self.find_end(min_candles=min_candles, tolerance=tolerance)
+
+        return self.end_cache[key]
 
     #
     #   Finds the end of this MonoWave

@@ -5,7 +5,7 @@ from abc import ABC
 from typing import List, Optional, Tuple
 
 
-from computecore import RayRunCheckpoint
+from dnextscompute import RayRunCheckpoint
 import pandas as pd
 import ray
 from enums.enum_check_type import EnumCheckType
@@ -320,16 +320,33 @@ class StructureBase(ABC):
         #
         #   🚀 create_candidate_placeholder
         #
+        # elliott_wave: ElliottWave
+        # for elliott_wave in elliott_waves:
+        #     err, elliott_wave.candidate_id = self.pg_analysis_service.create_candidate_placeholder(
+        #         ana_job_id=self.job_payload.job_id,
+        #         wave_option=elliott_wave.wave_option,
+        #     )
+        #     if err or elliott_wave.candidate_id <= 0:
+        #         raise RuntimeError(
+        #             f"{ method_name } :: failed to create_candidate_placeholder, job_id={ self.job_payload.job_id }, elliott_wave.candidate_id={ elliott_wave.candidate_id }, err={ err }"
+        #         )
+        err, candidate_id_map = self.pg_analysis_service.bulk_create_candidate_placeholders(
+            ana_job_id=self.job_payload.job_id,
+            wave_options=[elliott_wave.wave_option for elliott_wave in elliott_waves],
+        )
+        if err:
+            raise RuntimeError(
+                f"{ method_name } :: failed to bulk_create_candidate_placeholders, job_id={ self.job_payload.job_id }, err={ err }"
+            )
+
         elliott_wave: ElliottWave
         for elliott_wave in elliott_waves:
-            err, elliott_wave.candidate_id = self.pg_analysis_service.create_candidate_placeholder(
-                ana_job_id=self.job_payload.job_id,
-                wave_option=elliott_wave.wave_option,
-            )
-            if err or elliott_wave.candidate_id <= 0:
+            candidate_id = candidate_id_map.get(elliott_wave.wave_option.string_values)
+            if not TypeUtil.is_int(candidate_id) or candidate_id <= 0:
                 raise RuntimeError(
-                    f"{ method_name } :: failed to create_candidate_placeholder, job_id={ self.job_payload.job_id }, elliott_wave.candidate_id={ elliott_wave.candidate_id }, err={ err }"
+                    f"{ method_name } :: failed to resolve candidate_id, job_id={ self.job_payload.job_id }, wave_option={ elliott_wave.wave_option }"
                 )
+            elliott_wave.candidate_id = candidate_id
 
         #
         #   第一步：
@@ -337,14 +354,18 @@ class StructureBase(ABC):
         #
         verified_waves: List[ElliottWave] = []
         violated_rule_key_set = set()
+        futures = []
         for index_start, index_end, chunk in StructureUtil.batch_iter(elliott_waves, batch_size=64):
-            future = check_rules_chunk.remote(
-                structure_ins=self,
-                index_start=index_start,
-                index_end=index_end,
-                elliott_waves=chunk,
+            futures.append(
+                check_rules_chunk.remote(
+                    structure_ins=self,
+                    index_start=index_start,
+                    index_end=index_end,
+                    elliott_waves=chunk,
+                )
             )
-            v_waves: List[ElliottWave] = ray.get(future)
+        v_waves: List[ElliottWave]
+        for v_waves in ray.get(futures):
             for wave in v_waves:
                 verified_waves.append(wave)
                 if TypeUtil.is_non_empty_str(wave.err):
@@ -363,14 +384,18 @@ class StructureBase(ABC):
         geometries_error_set = set()
         if self.config_check_geometries:
             verified_waves: List[ElliottWave] = []
+            futures = []
             for index_start, index_end, chunk in StructureUtil.batch_iter(elliott_waves, batch_size=64):
-                future = check_geometries_chunk.remote(
-                    structure_ins=self,
-                    index_start=index_start,
-                    index_end=index_end,
-                    elliott_waves=chunk,
+                futures.append(
+                    check_geometries_chunk.remote(
+                        structure_ins=self,
+                        index_start=index_start,
+                        index_end=index_end,
+                        elliott_waves=chunk,
+                    )
                 )
-                v_waves: List[ElliottWave] = ray.get(future)
+            v_waves: List[ElliottWave]
+            for v_waves in ray.get(futures):
                 for wave in v_waves:
                     verified_waves.append(wave)
                     if TypeUtil.is_non_empty_str(wave.err):
@@ -421,14 +446,18 @@ class StructureBase(ABC):
         #     writer.writerows(csv_data)
         verified_waves: List[ElliottWave] = []
         children_error_set = set()
+        futures = []
         for index_start, index_end, chunk in StructureUtil.batch_iter(elliott_waves, batch_size=64):
-            future = check_children_chunk.remote(
-                structure_ins=self,
-                index_start=index_start,
-                index_end=index_end,
-                elliott_waves=chunk,
+            futures.append(
+                check_children_chunk.remote(
+                    structure_ins=self,
+                    index_start=index_start,
+                    index_end=index_end,
+                    elliott_waves=chunk,
+                )
             )
-            v_waves: List[ElliottWave] = ray.get(future)
+        v_waves: List[ElliottWave]
+        for v_waves in ray.get(futures):
             wave: ElliottWave
             for wave in v_waves:
                 if wave.err is None:
@@ -451,20 +480,51 @@ class StructureBase(ABC):
         #
         #   🚀 update candidate results
         #
+        # elliott_wave: ElliottWave
+        # for elliott_wave in elliott_waves:
+        #     error_type = StructureUtil.get_check_type_by_err(err=elliott_wave.err)
+        #     error_desc = StructureUtil.get_desc_by_err(err=elliott_wave.err)
+        #     err, affected_rows = self.pg_analysis_service.update_candidate_results(
+        #         id=elliott_wave.candidate_id,
+        #         elliott_wave=elliott_wave,
+        #         error_type=error_type,
+        #         error_desc=error_desc,
+        #     )
+        #     if err:
+        #         raise RuntimeError(
+        #             f"{ method_name } :: failed to update_candidate_results, job_id={ self.job_payload.job_id }, elliott_wave.candidate_id={ elliott_wave.candidate_id }, err={ err }"
+        #         )
+
+        #
+        #   🚀 bulk upsert candidate results
+        #
+        candidate_items = []
         elliott_wave: ElliottWave
         for elliott_wave in elliott_waves:
-            error_type = StructureUtil.get_check_type_by_err(err=elliott_wave.err)
-            error_desc = StructureUtil.get_desc_by_err(err=elliott_wave.err)
-            err, affected_rows = self.pg_analysis_service.update_candidate_results(
-                id=elliott_wave.candidate_id,
-                elliott_wave=elliott_wave,
-                error_type=error_type,
-                error_desc=error_desc,
+            candidate_items.append(
+                {
+                    "elliott_wave": elliott_wave,
+                    "error_type": StructureUtil.get_check_type_by_err(err=elliott_wave.err),
+                    "error_desc": StructureUtil.get_desc_by_err(err=elliott_wave.err),
+                }
             )
-            if err:
+
+        err, candidate_id_map = self.pg_analysis_service.bulk_upsert_candidate_results(
+            ana_job_id=self.job_payload.job_id,
+            candidate_items=candidate_items,
+        )
+        if err:
+            raise RuntimeError(
+                f"{ method_name } :: failed to bulk_upsert_candidate_results, job_id={ self.job_payload.job_id }, err={ err }"
+            )
+
+        for elliott_wave in elliott_waves:
+            candidate_id = candidate_id_map.get(elliott_wave.wave_option.string_values)
+            if not TypeUtil.is_int(candidate_id) or candidate_id <= 0:
                 raise RuntimeError(
-                    f"{ method_name } :: failed to update_candidate_results, job_id={ self.job_payload.job_id }, elliott_wave.candidate_id={ elliott_wave.candidate_id }, err={ err }"
+                    f"{ method_name } :: failed to resolve candidate_id, job_id={ self.job_payload.job_id }, wave_option={ elliott_wave.wave_option }"
                 )
+            elliott_wave.candidate_id = candidate_id
 
         #
         #   返回不重复的，没有 err 的正确的波浪 set
