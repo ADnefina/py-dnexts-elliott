@@ -408,6 +408,7 @@ class PgAnalysisService:
         self,
         ana_job_id: int,
         candidate_items: list[dict],
+        page_size: int = 1000,
     ) -> Tuple[Optional[str], dict]:
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
 
@@ -416,6 +417,9 @@ class PgAnalysisService:
 
         if not isinstance(candidate_items, list):
             return f"{ method_name } :: invalid candidate_items={ candidate_items }", {}
+
+        if not TypeUtil.is_int(page_size) or page_size <= 0:
+            return f"{ method_name } :: invalid page_size={ page_size }", {}
 
         if len(candidate_items) == 0:
             return None, {}
@@ -464,40 +468,53 @@ class PgAnalysisService:
         if len(rows) == 0:
             return None, {}
 
-        values_sql = []
-        params = {}
-        for i, row in enumerate(rows):
-            values_sql.append(
-                f"(:ana_job_id_{i}, :wave_option_{i}, CAST(:elliott_wave_{i} AS jsonb), :error_type_{i}, :error_desc_{i})"
-            )
-            params[f"ana_job_id_{i}"] = row["ana_job_id"]
-            params[f"wave_option_{i}"] = row["wave_option"]
-            params[f"elliott_wave_{i}"] = row["elliott_wave"]
-            params[f"error_type_{i}"] = row["error_type"]
-            params[f"error_desc_{i}"] = row["error_desc"]
-
-        sql = f"""
-            INSERT INTO analysis_candidates
-                (ana_job_id, wave_option, elliott_wave, error_type, error_desc)
-            VALUES
-                {", ".join(values_sql)}
-            ON CONFLICT
-                (ana_job_id, wave_option)
-            DO UPDATE SET
-                elliott_wave = EXCLUDED.elliott_wave,
-                error_type = EXCLUDED.error_type,
-                error_desc = EXCLUDED.error_desc
-            RETURNING id, wave_option
-        """
+        candidate_id_map = {}
 
         with get_session() as session:
             with session.begin():
-                result = session.execute(text(sql), params)
-                rows = result.fetchall()
-                candidate_id_map = {row.wave_option: int(row.id) for row in rows}
-                return None, candidate_id_map
+                for offset in range(0, len(rows), page_size):
+                    chunk = rows[offset : offset + page_size]
 
-        return f"{ method_name } :: unknown error", {}
+                    values_sql = []
+                    params = {}
+                    for i, row in enumerate(chunk):
+                        values_sql.append(
+                            f"(:ana_job_id_{i}, :wave_option_{i}, CAST(:elliott_wave_{i} AS jsonb), :error_type_{i}, :error_desc_{i})"
+                        )
+                        params[f"ana_job_id_{i}"] = row["ana_job_id"]
+                        params[f"wave_option_{i}"] = row["wave_option"]
+                        params[f"elliott_wave_{i}"] = row["elliott_wave"]
+                        params[f"error_type_{i}"] = row["error_type"]
+                        params[f"error_desc_{i}"] = row["error_desc"]
+
+                    sql = f"""
+                        INSERT INTO analysis_candidates
+                            (ana_job_id, wave_option, elliott_wave, error_type, error_desc)
+                        VALUES
+                            {", ".join(values_sql)}
+                        ON CONFLICT
+                            (ana_job_id, wave_option)
+                        DO UPDATE SET
+                            elliott_wave = EXCLUDED.elliott_wave,
+                            error_type = EXCLUDED.error_type,
+                            error_desc = EXCLUDED.error_desc
+                        RETURNING id, wave_option
+                    """
+
+                    result = session.execute(text(sql), params)
+                    returned_rows = result.fetchall()
+
+                    for returned_row in returned_rows:
+                        candidate_id_map[returned_row.wave_option] = int(returned_row.id)
+
+        if len(candidate_id_map) != len(rows):
+            return (
+                f"{ method_name } :: candidate_id_map size mismatch, "
+                f"expected={ len(rows) }, actual={ len(candidate_id_map) }",
+                {},
+            )
+
+        return None, candidate_id_map
 
     #
     #   完整地保存 candidate_item
