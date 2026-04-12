@@ -8,6 +8,7 @@ from typing import List, Optional, Tuple
 from dnextscompute import RayRunCheckpoint
 import pandas as pd
 import ray
+from database import pg_advisory_lock
 from enums.enum_check_type import EnumCheckType
 from models.detect_result import DetectResult
 from enums.enum_wave_result import WAVE_RESULT_TRUNCATED_FIFTH_LABEL, EnumWaveResult
@@ -21,6 +22,7 @@ from services.data.pg_analysis_service import PgAnalysisService
 from services.data.pg_price_service import PgPriceService
 from dnextsutils import DatetimeUtil
 from utils.structure_util import StructureUtil
+from utils.job_cache_key_util import JobCacheKeyUtil
 from dnextsutils import TimeframeUtil
 from dnextsutils import LogUtil
 from dnextsutils import SysUtil
@@ -126,6 +128,9 @@ class StructureBase(ABC):
     #
     config_head_trimming_search = YmlConfigUtil.load_bool("scan.config.head_trimming_search", False)
     config_check_geometries = YmlConfigUtil.load_bool("scan.config.check_geometries", False)
+    config_completed_job_cache = YmlConfigUtil.load_bool(
+        "scan.config.completed_job_cache", False
+    )  #   是否启用 analysis_jobs.result completed-cache
 
     #
     def __init__(self, job_payload: JobPayload, **kwargs):
@@ -190,6 +195,40 @@ class StructureBase(ABC):
         pass
 
     #
+    #   [新增] 执行原始 detect 计算逻辑，不包含 job-cache 判断
+    #
+    def _build_detect_result(self, method_name: str) -> Tuple[DetectResult, Optional[str]]:
+        detect_result: Optional[DetectResult] = None
+        normal_error = None
+
+        err, self.is_termination_timeframe = StructureUtil.is_valid_termination_timeframe(self.job_payload)
+        if self.is_termination_timeframe:
+            # 是否是有效的可以终止计算的 timeframe
+            # 此时，可以成功终止递归计算
+            LogUtil.trace(f"{ method_name } :: is already in the terminated state, timeframe[{self.job_payload.timeframe}]")
+            normal_error = "already in the terminated state"
+            detect_result = DetectResult(
+                err=None,
+                elliott_wave_set=set(),
+            )
+        else:
+            # 开始计算
+            detect_err, elliott_wave_set = self.detect_waves()
+            detect_result = DetectResult(
+                err=detect_err,
+                elliott_wave_set=elliott_wave_set,
+            )
+
+        # 子窗口是否已经到达结束
+        child_payload = self.job_payload.derive(
+            timeframe=self.job_payload.child_timeframe,
+            child_timeframe=None,
+        )
+        err_c, self.is_termination_child_timeframe = StructureUtil.is_valid_termination_timeframe(child_payload)
+
+        return detect_result, normal_error
+
+    #
     #   detect
     #
     def detect(self) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
@@ -232,32 +271,58 @@ class StructureBase(ABC):
             )
 
         #
-        detect_result: Optional[DetectResult] = None
-        normal_error = None
-        err, self.is_termination_timeframe = StructureUtil.is_valid_termination_timeframe(self.job_payload)
-        if self.is_termination_timeframe:
-            #   是否是有效的可以终止计算的 timeframe
-            #   此时，可以成功终止递归计算
-            LogUtil.trace(f"{ method_name } :: is already in the terminated state, timeframe[{self.job_payload.timeframe}]")
-            normal_error = "already in the terminated state"
-            detect_result = DetectResult(
-                err=None,
-                elliott_wave_set=set(),
-            )
-        else:
-            #   开始计算
-            detect_err, elliott_wave_set = self.detect_waves()
-            detect_result = DetectResult(
-                err=detect_err,
-                elliott_wave_set=elliott_wave_set,
-            )
+        # [新增] completed job cache
+        #
+        if self.config_completed_job_cache:
+            expected_job_cache_key = JobCacheKeyUtil.build(self.job_payload)
 
-        #   子窗口是否已经到达结束
-        child_payload = self.job_payload.derive(
-            timeframe=self.job_payload.child_timeframe,
-            child_timeframe=None,
-        )
-        err_c, self.is_termination_child_timeframe = StructureUtil.is_valid_termination_timeframe(child_payload)
+            # [关键] 必须在 job_id 级别加锁，并且锁内二次检查 result。
+            # 否则两个 Ray worker 可能同时看到 result is None，然后重复计算同一个 job。
+            with pg_advisory_lock(self.job_payload.job_id):
+                cached_job = self.pg_analysis_service.get_job_by_id(id=self.job_payload.job_id)
+
+                if (
+                    cached_job is not None
+                    and cached_job.job_cache_key == expected_job_cache_key
+                    and isinstance(cached_job.result, DetectResult)
+                ):
+                    LogUtil.debug(
+                        f"{ method_name } :: 🟢 completed job cache hit, "
+                        f"job_id={ self.job_payload.job_id }, job_cache_key={ expected_job_cache_key }"
+                    )
+                    return cached_job.result.to_tuple()
+
+                if cached_job is not None and cached_job.job_cache_key != expected_job_cache_key:
+                    # 理论上如果 DB 唯一键已经改成 job_cache_key，这里不应该发生。
+                    # 如果发生，说明迁移或 create_job_placeholder 还有旧唯一键冲突问题，必须停止，不能继续复用。
+                    raise RuntimeError(
+                        f"{ method_name } :: job_cache_key mismatch, "
+                        f"job_id={ self.job_payload.job_id }, "
+                        f"expected={ expected_job_cache_key }, actual={ cached_job.job_cache_key }"
+                    )
+
+                #
+                # cache miss: 执行原始计算
+                #
+                detect_result, normal_error = self._build_detect_result(method_name=method_name)
+
+                #
+                # save the job result
+                #
+                self.pg_analysis_service.update_job_result(id=self.job_payload.job_id, result=detect_result)
+                self.pg_analysis_service.update_job_error(id=self.job_payload.job_id, error=normal_error)
+
+                LogUtil.debug(
+                    f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
+                    f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
+                    f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+                )
+                return detect_result.to_tuple()
+
+        #
+        # [保留] 不启用 completed job cache 时，走原始逻辑
+        #
+        detect_result, normal_error = self._build_detect_result(method_name=method_name)
 
         #
         #   🚀 save the job result

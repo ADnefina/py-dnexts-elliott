@@ -17,6 +17,7 @@ from dnextsutils import DatetimeUtil
 from dnextsutils import LogUtil
 from dnextsutils import SysUtil
 from dnextsutils import TypeUtil
+from utils.job_cache_key_util import JobCacheKeyUtil
 
 
 class PgAnalysisService:
@@ -69,18 +70,23 @@ class PgAnalysisService:
         timestamp_end_str = DatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_end)
 
         target_wave_type = to_enum_wave_type(payload.wave_type)
+
+        #   build job_cache_key
+        job_cache_key = JobCacheKeyUtil.build(payload)
+
         with get_session() as session:
             with session.begin():  # 自动事务管理
                 res = session.execute(
                     text(
                         """
                         INSERT INTO analysis_jobs 
-                            ( parent_job_id,   parent_candidate_id,   pair,  exchange,  timeframe,  timestamp_start,  timestamp_end,  timestamp_start_str,  timestamp_end_str, target_wave_type, payload )
+                            ( parent_job_id,   parent_candidate_id,   pair,  exchange,  timeframe,  timestamp_start,  timestamp_end,  timestamp_start_str,  timestamp_end_str, target_wave_type, job_cache_key,  payload )
                         VALUES 
-                            ( :parent_job_id, :parent_candidate_id, :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, :timestamp_start_str, :timestamp_end_str, :target_wave_type, CAST(:payload AS jsonb) )
+                            ( :parent_job_id, :parent_candidate_id, :pair, :exchange, :timeframe, :timestamp_start, :timestamp_end, :timestamp_start_str, :timestamp_end_str, :target_wave_type, :job_cache_key, CAST(:payload AS jsonb) )
                         ON CONFLICT 
-                            ( pair, exchange, timeframe, timestamp_start, timestamp_end, target_wave_type )
-                        DO UPDATE SET pair = EXCLUDED.pair  -- 💚 并不实际修改数据
+                            ( job_cache_key )
+                        DO UPDATE SET 
+                            job_cache_key = EXCLUDED.job_cache_key
                         RETURNING id                            -- 💚 无论是否有冲突，都会返回 id
                         """
                     ),
@@ -95,6 +101,7 @@ class PgAnalysisService:
                         "timestamp_start_str": timestamp_start_str,
                         "timestamp_end_str": timestamp_end_str,
                         "target_wave_type": target_wave_type,
+                        "job_cache_key": job_cache_key,
                         "payload": payload.to_json(),
                     },
                 )
@@ -448,9 +455,9 @@ class PgAnalysisService:
                 continue
             seen_wave_options.add(wave_option)
 
-            error_type = to_enum_check_type(error_type)
             if error_type is not None and not is_valid_enum_check_type(error_type):
                 return f"{ method_name } :: invalid error_type={ error_type }", {}
+            error_type = to_enum_check_type(error_type)
 
             if error_desc is not None and not isinstance(error_desc, str):
                 return f"{ method_name } :: invalid error_desc={ error_desc }", {}

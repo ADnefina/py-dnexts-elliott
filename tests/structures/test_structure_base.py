@@ -1,9 +1,13 @@
 import pytest
+from contextlib import contextmanager
+from types import SimpleNamespace
 
 from enums.enum_check_type import EnumCheckType
 from enums.enum_wave_result import EnumWaveResult
+from models.detect_result import DetectResult
 from structures.patterns.impulse_structure import ImpulseStructure
 import structures.structure_base as structure_base_module
+from utils.job_cache_key_util import JobCacheKeyUtil
 
 from helpers import FakeAnalysisService, FakePriceService, make_df, make_payload, make_wave
 
@@ -14,6 +18,32 @@ class DirectRemote:
 
     def remote(self, **kwargs):
         return self.handler(**kwargs)
+
+
+class DetectBranchFakeAnalysisService(FakeAnalysisService):
+    def __init__(self, cached_job=None):
+        super().__init__()
+        self.cached_job = cached_job
+        self.get_job_ids = []
+        self.updated_results = []
+        self.updated_errors = []
+
+    def get_job_by_id(self, id):
+        self.get_job_ids.append(id)
+        return self.cached_job
+
+    def update_job_result(self, id, result):
+        self.updated_results.append((id, result))
+        return None, 1
+
+    def update_job_error(self, id, error):
+        self.updated_errors.append((id, error))
+        return None, 1
+
+
+@contextmanager
+def noop_pg_advisory_lock(lock_key):
+    yield
 
 
 def _install_direct_validate_chunks(monkeypatch, child_candidate_ids):
@@ -42,6 +72,16 @@ def _install_direct_validate_chunks(monkeypatch, child_candidate_ids):
     monkeypatch.setattr(structure_base_module, "check_geometries_chunk", DirectRemote(geometries_handler))
     monkeypatch.setattr(structure_base_module, "check_children_chunk", DirectRemote(children_handler))
     monkeypatch.setattr(structure_base_module.ray, "get", lambda futures: futures)
+
+
+def _install_direct_detect_dependencies(monkeypatch):
+    monkeypatch.setattr(structure_base_module.RayRunCheckpoint, "check", lambda: None)
+    monkeypatch.setattr(structure_base_module, "pg_advisory_lock", noop_pg_advisory_lock)
+    monkeypatch.setattr(
+        structure_base_module.StructureUtil,
+        "is_valid_termination_timeframe",
+        lambda payload: (None, False),
+    )
 
 
 def test_validate_waves_bulk_creates_candidates_before_children(monkeypatch):
@@ -136,3 +176,92 @@ def test_auto_fix_timestamps_queries_when_start_is_zero():
 
     assert structure.auto_fix_timestamps() is True
     assert structure.job_payload.timestamp_start == 1690000000000
+
+
+def test_detect_with_completed_job_cache_true_returns_cached_result_without_recompute(monkeypatch):
+    _install_direct_detect_dependencies(monkeypatch)
+    monkeypatch.setattr(ImpulseStructure, "config_completed_job_cache", True)
+
+    payload = make_payload()
+    cached_result = DetectResult(err="cached result", elliott_wave_set=set())
+    cached_job = SimpleNamespace(
+        job_cache_key=JobCacheKeyUtil.build(payload),
+        result=cached_result,
+    )
+    service = DetectBranchFakeAnalysisService(cached_job=cached_job)
+    structure = ImpulseStructure(job_payload=payload)
+    structure.pg_analysis_service = service
+    monkeypatch.setattr(
+        structure,
+        "detect_waves",
+        lambda: pytest.fail("detect_waves should not run when completed job cache hits"),
+    )
+
+    err, wave_set = structure.detect()
+
+    assert err == "cached result"
+    assert wave_set == set()
+    assert service.get_job_ids == [101]
+    assert service.updated_results == []
+    assert service.updated_errors == []
+
+
+def test_detect_with_completed_job_cache_true_computes_and_saves_on_cache_miss(monkeypatch):
+    _install_direct_detect_dependencies(monkeypatch)
+    monkeypatch.setattr(ImpulseStructure, "config_completed_job_cache", True)
+
+    payload = make_payload()
+    cached_job = SimpleNamespace(
+        job_cache_key=JobCacheKeyUtil.build(payload),
+        result=None,
+    )
+    service = DetectBranchFakeAnalysisService(cached_job=cached_job)
+    structure = ImpulseStructure(job_payload=payload)
+    structure.pg_analysis_service = service
+    expected_wave = make_wave(option_values=(9, 0, 0, 0, 0))
+    detect_waves_calls = []
+    monkeypatch.setattr(
+        structure,
+        "detect_waves",
+        lambda: (detect_waves_calls.append(True) or (None, {expected_wave})),
+    )
+
+    err, wave_set = structure.detect()
+
+    assert err is None
+    assert wave_set == {expected_wave}
+    assert detect_waves_calls == [True]
+    assert service.get_job_ids == [101]
+    assert service.updated_results[0][0] == 101
+    assert service.updated_results[0][1] == DetectResult(err=None, elliott_wave_set={expected_wave})
+    assert service.updated_errors == [(101, None)]
+
+
+def test_detect_with_completed_job_cache_false_ignores_cached_result_and_recomputes(monkeypatch):
+    _install_direct_detect_dependencies(monkeypatch)
+    monkeypatch.setattr(ImpulseStructure, "config_completed_job_cache", False)
+
+    payload = make_payload()
+    cached_job = SimpleNamespace(
+        job_cache_key=JobCacheKeyUtil.build(payload),
+        result=DetectResult(err="cached result", elliott_wave_set=set()),
+    )
+    service = DetectBranchFakeAnalysisService(cached_job=cached_job)
+    structure = ImpulseStructure(job_payload=payload)
+    structure.pg_analysis_service = service
+    expected_wave = make_wave(option_values=(10, 0, 0, 0, 0))
+    detect_waves_calls = []
+    monkeypatch.setattr(
+        structure,
+        "detect_waves",
+        lambda: (detect_waves_calls.append(True) or (None, {expected_wave})),
+    )
+
+    err, wave_set = structure.detect()
+
+    assert err is None
+    assert wave_set == {expected_wave}
+    assert detect_waves_calls == [True]
+    assert service.get_job_ids == []
+    assert service.updated_results[0][1] == DetectResult(err=None, elliott_wave_set={expected_wave})
+    assert service.updated_errors == [(101, None)]

@@ -29,13 +29,8 @@ class AnalysisJobs:
     __tablename__ = "analysis_jobs"
     __table_args__ = (
         UniqueConstraint(
-            "pair",
-            "exchange",
-            "timeframe",
-            "timestamp_start",
-            "timestamp_end",
-            "target_wave_type",
-            name="analysis_jobs_uidx_symbol_exchange_timeframe_ts_target",
+            "job_cache_key",
+            name="analysis_jobs_uidx_job_cache_key",
         ),
     )
 
@@ -52,9 +47,14 @@ class AnalysisJobs:
     #   锁定的 timeframe
     timeframe: Mapped[str] = mapped_column(String(16))
 
+    #   job cache key
+    #   实现 job 级别缓存
+    job_cache_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+
     # timestamp
     timestamp_start: Mapped[int] = mapped_column(BigInteger)
     timestamp_end: Mapped[int] = mapped_column(BigInteger)
+
     timestamp_start_str: Mapped[str] = mapped_column(String(32), nullable=True, default=None)  #   timestamp_start UTC 字符串
     timestamp_end_str: Mapped[str] = mapped_column(String(32), nullable=True, default=None)  #   timestamp_end UTC 字符串
 

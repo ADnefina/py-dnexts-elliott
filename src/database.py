@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import List, Optional
 from typing import Callable
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker, scoped_session
 from contextlib import contextmanager
@@ -99,6 +99,27 @@ def get_session():
     except SQLAlchemyError as e:
         LogUtil.exception("get_session :: failed to create session.")
         raise RuntimeError("get_session :: failed to create session.") from e
+
+
+@contextmanager
+def pg_advisory_lock(lock_key: int):
+    """
+    PostgreSQL session-level advisory lock.
+
+    注意：这里必须使用独立 connection，不能用 get_session()。
+    get_session() 底层是 scoped_session，外层锁内再调用其他 service 方法时，
+    可能复用并关闭同一个 Session，导致锁提前释放。
+    """
+    if not TypeUtil.is_int(lock_key) or lock_key <= 0:
+        raise ValueError(f"invalid lock_key={lock_key}")
+
+    engine = create_database_engine()
+    with engine.connect() as conn:
+        conn.execute(text("SELECT pg_advisory_lock(:lock_key)"), {"lock_key": int(lock_key)})
+        try:
+            yield
+        finally:
+            conn.execute(text("SELECT pg_advisory_unlock(:lock_key)"), {"lock_key": int(lock_key)})
 
 
 #

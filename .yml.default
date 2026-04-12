@@ -95,6 +95,10 @@ scan:
     check_geometries: True # 几何规则校验
     min_candles: 3 # 单个波浪的最小蜡烛数量
     mono_wave_end_cache: True # 缓存 MonoWaveUp/Down.find_end() 结果
+    completed_job_cache: True # 复用已经完成的 analysis_jobs.result
+    wave_option_generator_version: "v1"
+    rule_version: "v1"
+    algorithm_version: "v1"
   data_frame:
     wave_types:
       - ZIGZAG
