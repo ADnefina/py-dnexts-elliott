@@ -357,6 +357,7 @@ def main():
         run_agent_ctrl.wait_until_running()
 
         print("✅✅✅ received start, begin business task")
+        ray_task_start_time = time.time()
 
         try:
             run_analyzer()
@@ -378,6 +379,13 @@ def main():
         except Exception as e:
             print("🔥 unexpected driver error:", e)
             raise
+
+        #
+        ray_task_end_time = time.time()
+        elapsed_ms = (ray_task_end_time - ray_task_start_time) * 1000
+        seconds = int(elapsed_ms // 1000)
+        milliseconds = int(elapsed_ms % 1000)
+        print(f"⏰⏰⏰ Execution time: {seconds}s,{milliseconds}ms")
 
         # 防止 CPU 空转
         time.sleep(0.5)
