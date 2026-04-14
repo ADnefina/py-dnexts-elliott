@@ -85,6 +85,11 @@ pairs:
       since: 0
       limit: 1000
 
+runtime:
+  gc:
+    force_after_detect: False # 是否在 detect 热路径中强制执行 gc.collect()
+
+
 #
 # 扫描配置
 #

@@ -1,4 +1,5 @@
 from __future__ import annotations
+import gc
 from typing import Set
 
 from abc import ABC

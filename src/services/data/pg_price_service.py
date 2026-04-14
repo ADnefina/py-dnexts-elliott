@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, Tuple
 import pandas as pd
 from sqlalchemy import text
 from database import query_one_with_sql, query_with_pandas
@@ -118,7 +118,7 @@ class PgPriceService:
 
         #
         sql = """
-            SELECT * FROM prices
+            SELECT timestamp, open, high, low, close FROM prices
             WHERE pair = %(pair)s
             AND exchange = %(exchange)s
             AND timeframe = %(timeframe)s
@@ -212,6 +212,75 @@ class PgPriceService:
             LogUtil.exception(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 exception : ", str(e))
 
         return None
+
+    #
+    #   获取小于 timestamp 的剩余数据数量，以及上一个 timestamp
+    #
+    def query_previous_scan_state(
+        self,
+        pair: str,
+        exchange: str,
+        timeframe: str,
+        timestamp: int,
+    ) -> Tuple[Optional[int], Optional[int]]:
+        """
+        返回小于 timestamp 的数据数量，以及小于 timestamp 的最大 timestamp。
+
+        Returns:
+            previous_count, previous_timestamp
+        """
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
+
+        if not _.is_string(exchange) or _.is_empty(exchange):
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
+            )
+
+        if not TimeframeUtil.is_valid_timeframe(timeframe):
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
+            )
+
+        if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp):
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timestamp: {timestamp}"
+            )
+
+        sql = text(
+            """
+            SELECT
+                COUNT(*) AS previous_count,
+                MAX(timestamp) AS previous_timestamp
+            FROM prices
+            WHERE pair = :pair
+            AND exchange = :exchange
+            AND timeframe = :timeframe
+            AND timestamp < :timestamp
+            """
+        )
+        params = {
+            "pair": pair.strip().lower(),
+            "exchange": exchange.strip().lower(),
+            "timeframe": timeframe.strip().lower(),
+            "timestamp": int(timestamp),
+        }
+
+        try:
+            result = query_one_with_sql(sql=sql, params=params)
+            if result:
+                previous_count = int(result.previous_count) if _.is_number(result.previous_count) else None
+                previous_timestamp = (
+                    int(result.previous_timestamp)
+                    if _.is_number(result.previous_timestamp)
+                    and DatetimeUtil.is_valid_millisecond_timestamp(result.previous_timestamp)
+                    else None
+                )
+                return previous_count, previous_timestamp
+        except Exception as e:
+            LogUtil.exception(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 exception : ", str(e))
+
+        return None, None
 
     #
     #   获取小于 timestamp 的剩余数据的数量

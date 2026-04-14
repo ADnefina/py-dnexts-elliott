@@ -11,7 +11,7 @@ from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_leading_rule import DiagonalLeadingRule
 from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
-from dnextsutils import LogUtil
+from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
 
 from models.elliott_wave import ElliottWave
@@ -43,7 +43,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         validation_err, verified_wave_set = self.validate_waves(find_waves)
 
         del find_waves  # 删除变量引用
-        gc.collect()  # 强制回收
+        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0

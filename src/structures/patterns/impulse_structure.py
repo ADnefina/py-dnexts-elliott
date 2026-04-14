@@ -15,7 +15,7 @@ from rules.conditions.impulse_rule import ImpulseRule
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
 from structures.patterns.diagonal_leading_structure import DiagonalLeadingStructure
 from structures.structure_builder import StructureBuilder
-from dnextsutils import LogUtil
+from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
 from dnextsutils import TypeUtil
 from utils.structure_util import StructureUtil
@@ -49,7 +49,7 @@ class ImpulseStructure(StructureBuilder):
         validation_err, verified_wave_set = self.validate_waves(find_waves)
 
         del find_waves  # 删除变量引用
-        gc.collect()  # 强制回收
+        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0

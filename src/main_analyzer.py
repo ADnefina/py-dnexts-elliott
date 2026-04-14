@@ -26,7 +26,7 @@ from structures.structure_base import StructureBase
 from utils.structure_util import StructureUtil
 
 
-from dnextsutils import EnumTimeframe, to_enum_timeframe
+from dnextsutils import EnumTimeframe, RuntimeUtil, to_enum_timeframe
 from models.job_payload import JobPayload
 from services.data.pg_price_service import PgPriceService
 
@@ -303,24 +303,28 @@ def run_analyzer():
                 LogUtil.warning(f"⚠️ detect error: {err}")
 
             #   手动垃圾处理
-            # gc.collect()
+            RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
             #
-            count = pg_price_service.query_previous_count(
-                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
-            )
-            if count is None or count < win_size_min:
-                LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
-                break
-
-            #
-            timestamp_end = pg_price_service.query_previous_timestamp(
+            count, previous_timestamp = pg_price_service.query_previous_scan_state(
                 pair=scan_pair,
                 exchange=scan_exchange,
                 timeframe=scan_timeframe,
                 timestamp=timestamp_end,
             )
+            if count is None or count < win_size_min:
+                LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
+                break
+            if not DatetimeUtil.is_valid_millisecond_timestamp(previous_timestamp):
+                LogUtil.success(
+                    f"😂 数据库用尽，结束扫描！ previous_timestamp={previous_timestamp}, latest_timestamp={timestamp_end}"
+                )
+                break
 
+            #
+            timestamp_end = previous_timestamp
+
+            #
             LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
             # break
 
@@ -430,7 +434,7 @@ if __name__ == "__main__":
     #
     # 手动触发垃圾回收
     #
-    # gc.collect()
+    RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
     # 获取当前未回收的对象列表
     for obj in gc.garbage:

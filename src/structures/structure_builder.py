@@ -10,7 +10,7 @@ import pandas as pd
 import gc
 
 
-from dnextsutils import SysUtil
+from dnextsutils import RuntimeUtil, SysUtil
 from dnextsutils import LogUtil
 from structures.structure_base import StructureBase
 from waves.builders.wave_builder_corrective3 import WaveBuilderCorrective3
@@ -71,13 +71,11 @@ class StructureBuilder(StructureBase):
         )
         err, find_waves = wave_builder_motive.build_waves(df=df)
         del df  # 删除变量引用
-        gc.collect()  # 强制进行垃圾回收
+        RuntimeUtil.maybe_collect_garbage()
 
         #
         if find_waves is None:
-            LogUtil.warning(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}"
-            )
+            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
             return err, None
 
         find_wave_count = len(find_waves)
@@ -123,13 +121,11 @@ class StructureBuilder(StructureBase):
         )
         err, find_waves = wave_builder_corrective3.build_waves(df=df, wxy_wave=wxy_wave)
         del df  # 删除变量引用
-        gc.collect()  # 强制进行垃圾回收
+        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         if find_waves is None:
-            LogUtil.warning(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}"
-            )
+            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
             return err, None
 
         find_wave_count = len(find_waves)
@@ -175,13 +171,11 @@ class StructureBuilder(StructureBase):
         )
         err, find_waves = wave_builder_corrective5.build_waves(df=df, wxy_wave=wxyxxz_wave)
         del df  # 删除变量引用
-        gc.collect()  # 强制进行垃圾回收
+        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         if find_waves is None:
-            LogUtil.warning(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}"
-            )
+            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
             return err, None
 
         find_wave_count = len(find_waves)
