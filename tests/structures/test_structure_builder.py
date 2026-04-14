@@ -21,6 +21,11 @@ class EmptyBuilder(FakeBuilder):
         return None, []
 
 
+class ErrorNoneBuilder(FakeBuilder):
+    def build_waves(self, **kwargs):
+        return "pivot wave not found", None
+
+
 def test_build_motive_waves_uses_motive_builder(monkeypatch):
     monkeypatch.setattr(ImpulseStructure, "safe_query_dataframe", lambda self: (None, make_df()))
     monkeypatch.setattr("structures.structure_builder.WaveBuilderMotive", FakeBuilder)
@@ -69,4 +74,36 @@ def test_build_waves_returns_error_when_builder_finds_no_waves(monkeypatch):
     err, waves = ImpulseStructure(job_payload=make_payload()).build_motive_waves()
 
     assert "no motive waves were found" in err
+    assert waves is None
+
+
+def test_build_motive_waves_returns_builder_error_when_builder_returns_none(monkeypatch):
+    monkeypatch.setattr(ImpulseStructure, "safe_query_dataframe", lambda self: (None, make_df()))
+    monkeypatch.setattr("structures.structure_builder.WaveBuilderMotive", ErrorNoneBuilder)
+
+    err, waves = ImpulseStructure(job_payload=make_payload()).build_motive_waves()
+
+    assert err == "pivot wave not found"
+    assert waves is None
+
+
+def test_build_corrective3_waves_returns_builder_error_when_builder_returns_none(monkeypatch):
+    monkeypatch.setattr(FlatStructure, "safe_query_dataframe", lambda self: (None, make_df()))
+    monkeypatch.setattr("structures.structure_builder.WaveBuilderCorrective3", ErrorNoneBuilder)
+
+    err, waves = FlatStructure(job_payload=make_payload(wave_type=EnumWaveType.FLAT)).build_corrective3_waves()
+
+    assert err == "pivot wave not found"
+    assert waves is None
+
+
+def test_build_corrective5_waves_returns_builder_error_when_builder_returns_none(monkeypatch):
+    monkeypatch.setattr(TriangleContractingStructure, "safe_query_dataframe", lambda self: (None, make_df()))
+    monkeypatch.setattr("structures.structure_builder.WaveBuilderCorrective5", ErrorNoneBuilder)
+
+    err, waves = TriangleContractingStructure(
+        job_payload=make_payload(wave_type=EnumWaveType.TRIANGLE_CONTRACTING)
+    ).build_corrective5_waves()
+
+    assert err == "pivot wave not found"
     assert waves is None

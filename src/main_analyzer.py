@@ -136,7 +136,7 @@ def run_analyzer():
     #    timeframe: "1d" # 开始扫描的timeframe
     #    : "1h"  # 终止扫描的timeframe
     scan_wave_types = YmlConfigUtil.load_array("scan.data_frame.wave_types", None)
-    if not isinstance(scan_wave_types, list):
+    if not isinstance(scan_wave_types, list) or 0 == len(scan_wave_types):
         raise ValueError(f"invalid scan_wave_types={ scan_wave_types }")
     for scan_wave_type in scan_wave_types:
         if not is_valid_enum_wave_type(scan_wave_type):
@@ -172,11 +172,6 @@ def run_analyzer():
     #   pivot_timestamps
     scan_pivot_timestamps = YmlConfigUtil.load_array("scan.data_frame.pivot_timestamps", None)
 
-    if not is_valid_enum_wave_type(scan_wave_type):
-        raise ValueError(f"无法启动，无效的 scan_wave_type={scan_wave_type}")
-    if scan_time_end is None:
-        raise ValueError(f"无法启动，无效的 scan_time_end={scan_time_end}")
-
     # latest_timestamp = 1752508800000  #   4H | 2025年7月14日 16:00:00
     # latest_timestamp = 1513526400000  #   2017年12月18日
     # latest_timestamp = 1736467200000
@@ -202,7 +197,7 @@ def run_analyzer():
     # structure_type = EnumWaveType.ZIGZAG_TRIPLE  #   ⭐️
 
     #
-    payload = JobPayload(
+    base_payload = JobPayload(
         pair=scan_pair,
         exchange=scan_exchange,
         timeframe=scan_timeframe,
@@ -215,7 +210,7 @@ def run_analyzer():
         #   用户指定 pivot_timestamp_dict
         scan_pivot_timestamps = DatetimeUtil.iso_to_timestamps(scan_pivot_timestamps)
         if JobPayload.is_valid_pivot_timestamps(scan_pivot_timestamps):
-            payload = payload.derive(
+            base_payload = base_payload.derive(
                 pivot_timestamp_dict={
                     scan_timeframe: scan_pivot_timestamps,
                 }
@@ -224,7 +219,9 @@ def run_analyzer():
     #
     #   扫描每一种可能的波浪类型
     #
+    initial_timestamp_end = timestamp_end
     for scan_wave_type in scan_wave_types:
+        timestamp_end = initial_timestamp_end
 
         #   run checkpoint
         RunCheckpoint.check()
@@ -232,10 +229,11 @@ def run_analyzer():
         structure_type = to_enum_wave_type(scan_wave_type)  #   ⭐️
         structure_cls_name = StructureUtil.type_to_class_name(structure_type)
         structure_cls: StructureBase = StructureUtil.load_structure_class(class_name=structure_cls_name)
-        structure_instance: StructureBase = structure_cls(job_payload=payload)
 
         #
-        win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=structure_type, timeframe=payload.timeframe)
+        win_size_min, win_size_max = StructureUtil.get_safe_candle_range(
+            wave_type=structure_type, timeframe=base_payload.timeframe
+        )
         if 0 == win_size_min:
             raise ValueError(f"invalid timeframe[{scan_timeframe}]")
 
@@ -250,18 +248,25 @@ def run_analyzer():
             LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
             LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
 
+            loop_payload = base_payload.derive(
+                timestamp_end=timestamp_end,
+                job_id=None,
+                child_timeframe=None,
+                parent_job_id=None,
+                parent_candidate_id=None,
+            )
             dataframe_count = pg_price_service.query_dataframe_count(
                 pair=scan_pair,
                 exchange=scan_exchange,
                 timeframe=scan_timeframe,
-                timestamp_start=payload.timestamp_start,
-                timestamp_end=payload.timestamp_end,
+                timestamp_start=loop_payload.timestamp_start,
+                timestamp_end=loop_payload.timestamp_end,
             )
             if dataframe_count < win_size_max:
                 LogUtil.info(
                     f"💡💡💡 dataframe_count={dataframe_count} is less than win_size_max={win_size_max}, so the constraint on timestamp_start is discarded."
                 )
-                payload.timestamp_start = 0
+                loop_payload.timestamp_start = 0
 
             #
             #   verified_waves =
@@ -270,7 +275,9 @@ def run_analyzer():
             #       ...
             #   ]
             #
+            structure_instance: StructureBase = structure_cls(job_payload=loop_payload)
             err, verified_wave_set = structure_instance.detect()
+
             if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
                 LogUtil.success("✅ 发现目标")
                 wave: ElliottWave
@@ -308,7 +315,10 @@ def run_analyzer():
 
             #
             timestamp_end = pg_price_service.query_previous_timestamp(
-                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=timestamp_end
+                pair=scan_pair,
+                exchange=scan_exchange,
+                timeframe=scan_timeframe,
+                timestamp=timestamp_end,
             )
 
             LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")

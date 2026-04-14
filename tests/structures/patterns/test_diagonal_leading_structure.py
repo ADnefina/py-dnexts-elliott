@@ -87,13 +87,20 @@ def test_check_children_rejects_wave3_when_not_impulse(monkeypatch):
 
 
 def test_check_children_rejects_wave5_when_impulse_and_ending_fail(monkeypatch):
+    calls = []
+
     def fake_impulse_detect(self):
-        if self.job_payload.child_label is None:
+        calls.append(("impulse", self.job_payload.child_label, self.job_payload.parent_candidate_id))
+        if self.job_payload.child_label == EnumSubwaveLabel.WAVE5:
             return "wave5 not impulse", None
         return None, child_wave_set()
 
+    def fake_ending_detect(self):
+        calls.append(("ending", self.job_payload.child_label, self.job_payload.parent_candidate_id))
+        return "wave5 not ending", None
+
     monkeypatch.setattr("structures.patterns.impulse_structure.ImpulseStructure.detect", fake_impulse_detect)
-    monkeypatch.setattr("structures.patterns.diagonal_leading_structure.DiagonalEndingStructure.detect", lambda self: ("wave5 not ending", None))
+    monkeypatch.setattr("structures.patterns.diagonal_leading_structure.DiagonalEndingStructure.detect", fake_ending_detect)
 
     err, valid = DiagonalLeadingStructure(job_payload=make_payload(wave_type=EnumWaveType.DIAGONAL_LEADING)).check_children(
         make_wave(wave_type=EnumWaveType.DIAGONAL_LEADING, candidate_id=559)
@@ -101,3 +108,5 @@ def test_check_children_rejects_wave5_when_impulse_and_ending_fail(monkeypatch):
 
     assert valid is False
     assert "invalid Wave5" in err
+    assert ("impulse", EnumSubwaveLabel.WAVE5, 559) in calls
+    assert ("ending", EnumSubwaveLabel.WAVE5, 559) in calls

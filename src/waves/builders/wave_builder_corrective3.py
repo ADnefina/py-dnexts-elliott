@@ -91,8 +91,8 @@ class WaveBuilderCorrective3(WaveBuilder):
             )
         #
         find_waves: List[ElliottWave] = []
-        for future in futures:
-            find_waves.extend(ray.get(future))
+        for chunk_result in ray.get(futures):
+            find_waves.extend(chunk_result)
         #
         return loop_index, find_waves
 

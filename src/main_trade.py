@@ -8,9 +8,9 @@ import os
 import multiprocessing as mp
 
 import faulthandler
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+
 import ray
-from sqlalchemy import Tuple
 
 from entities.tradings import Tradings
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend, to_enum_market_trend
@@ -31,7 +31,7 @@ from services.data.pg_trading_service import PgTradingService
 from structures.structure_base import StructureBase
 from tradings.brokers.broker_binance import BrokerBinance
 from utils.broker_util import BrokerUtil
-from dnextsutils import ConsoleUtil
+from dnextsutils import ConsoleUtil, DatetimeUtil
 from utils.structure_util import StructureUtil
 
 
@@ -130,6 +130,8 @@ def detect_main_wave(
         scan_timestamp_end = pg_price_service.query_latest_timestamp(
             pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe
         )
+    if not DatetimeUtil.is_valid_millisecond_timestamp(scan_timestamp_end):
+        raise ValueError(f"{ method_name } invalid scan_timestamp_end={ scan_timestamp_end }")
 
     if isinstance(market_trends, list):
         if not all(is_valid_enum_market_trend(mt) for mt in market_trends):
@@ -160,6 +162,7 @@ def detect_main_wave(
         for wave_type in scan_all_main_wave_types  #   两个方向组合
     ]
 
+    initial_scan_timestamp_end = scan_timestamp_end
     for market_trend, wave_type in main_combinations:
         if not is_valid_enum_market_trend(market_trend):
             raise ValueError(f"{ method_name } 无法启动，无效的 market_trend={market_trend}")
@@ -167,11 +170,12 @@ def detect_main_wave(
             raise ValueError(f"{ method_name } 无法启动，无效的 wave_type={wave_type}")
 
         #
+        scan_timestamp_end = initial_scan_timestamp_end
         market_trend = to_enum_market_trend(market_trend)
         structure_type = to_enum_wave_type(wave_type)
 
         #
-        payload = JobPayload(
+        base_payload = JobPayload(
             market_trend=market_trend,
             pair=scan_pair,
             exchange=scan_exchange,
@@ -183,10 +187,11 @@ def detect_main_wave(
         )
         structure_cls_name = StructureUtil.type_to_class_name(structure_type)
         structure_cls = StructureUtil.load_structure_class(class_name=structure_cls_name)
-        structure_instance: StructureBase = structure_cls(job_payload=payload)
 
         #
-        win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=structure_type, timeframe=payload.timeframe)
+        win_size_min, win_size_max = StructureUtil.get_safe_candle_range(
+            wave_type=structure_type, timeframe=base_payload.timeframe
+        )
         if 0 == win_size_min:
             raise ValueError(f"invalid timeframe[{scan_timeframe}]")
 
@@ -196,18 +201,26 @@ def detect_main_wave(
             LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
             LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={scan_timestamp_end}")
 
+            loop_payload = base_payload.derive(
+                timestamp_end=scan_timestamp_end,
+                job_id=None,
+                child_timeframe=None,
+                parent_job_id=None,
+                parent_candidate_id=None,
+            )
+
             dataframe_count = pg_price_service.query_dataframe_count(
                 pair=scan_pair,
                 exchange=scan_exchange,
                 timeframe=scan_timeframe,
-                timestamp_start=payload.timestamp_start,
-                timestamp_end=payload.timestamp_end,
+                timestamp_start=loop_payload.timestamp_start,
+                timestamp_end=loop_payload.timestamp_end,
             )
             if dataframe_count < win_size_max:
                 LogUtil.debug(
                     f"💡💡💡 dataframe_count={dataframe_count} is less than win_size_max={win_size_max}, so the constraint on timestamp_start is discarded."
                 )
-                payload.timestamp_start = 0
+                loop_payload.timestamp_start = 0
 
             #
             #   verified_waves =
@@ -216,6 +229,7 @@ def detect_main_wave(
             #       ...
             #   ]
             #
+            structure_instance: StructureBase = structure_cls(job_payload=loop_payload)
             err, verified_wave_set = structure_instance.detect()
             if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
                 LogUtil.success("✅ 发现目标")
@@ -241,7 +255,7 @@ def detect_main_wave(
                     # PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
                 #
                 random_wave = next(iter(unique_set)) if len(unique_set) > 0 else None
-                return payload, random_wave
+                return loop_payload, random_wave
             else:
                 LogUtil.warning(f"⚠️ detect error: {err}")
 
@@ -255,7 +269,10 @@ def detect_main_wave(
 
             #
             scan_timestamp_end = pg_price_service.query_previous_timestamp(
-                pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe, timestamp=scan_timestamp_end
+                pair=scan_pair,
+                exchange=scan_exchange,
+                timeframe=scan_timeframe,
+                timestamp=scan_timestamp_end,
             )
 
             LogUtil.debug(f"⚽️ will start the next detection using latest_timestamp={scan_timestamp_end}")

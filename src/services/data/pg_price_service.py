@@ -146,7 +146,7 @@ class PgPriceService:
             params["end_timestamp"] = int(timestamp_end)
 
         #
-        sql += f" ORDER BY id {sortBy} LIMIT %(limit)s OFFSET %(offset)s"
+        sql += f" ORDER BY timestamp {sortBy} LIMIT %(limit)s OFFSET %(offset)s"
 
         #
         df = query_with_pandas(sql=sql, params=params)

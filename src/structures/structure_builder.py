@@ -74,6 +74,12 @@ class StructureBuilder(StructureBase):
         gc.collect()  # 强制进行垃圾回收
 
         #
+        if find_waves is None:
+            LogUtil.warning(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}"
+            )
+            return err, None
+
         find_wave_count = len(find_waves)
         if find_wave_count > 0:
             LogUtil.debug(
@@ -120,6 +126,12 @@ class StructureBuilder(StructureBase):
         gc.collect()  # 强制进行垃圾回收
 
         #
+        if find_waves is None:
+            LogUtil.warning(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}"
+            )
+            return err, None
+
         find_wave_count = len(find_waves)
         if find_wave_count > 0:
             LogUtil.debug(
@@ -166,6 +178,12 @@ class StructureBuilder(StructureBase):
         gc.collect()  # 强制进行垃圾回收
 
         #
+        if find_waves is None:
+            LogUtil.warning(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}"
+            )
+            return err, None
+
         find_wave_count = len(find_waves)
         if find_wave_count > 0:
             LogUtil.debug(

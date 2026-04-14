@@ -151,13 +151,13 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             timestamp_start=wave5_timestamp_start,
             timestamp_end=wave5_timestamp_extreme,
         )
-        err, wave5_detected_waves = ImpulseStructure(job_payload=job_payload).detect()
+        err, wave5_detected_waves = ImpulseStructure(job_payload=child_job_payload).detect()
         if err is not None:
-            err, wave5_detected_waves = DiagonalEndingStructure(job_payload=job_payload).detect()
+            err, wave5_detected_waves = DiagonalEndingStructure(job_payload=child_job_payload).detect()
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
-                    f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                    f"pair={child_job_payload.pair}, timeframe={child_job_payload.timeframe}, child_timeframe={child_job_payload.child_timeframe}, "
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
                 LogUtil.warning(msg)
