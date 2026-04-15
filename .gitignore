@@ -1,24 +1,27 @@
-.idea
-.venv
-venv
-/images
-/logs
-/src/logs
+# OS
+.DS_Store
 
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
 
-.yml
-
-__pycache__
-*.pyc
-
-
-/.coverage
-/profile_results.prof
-
-
-# 忽略 coverage.py 生成的所有覆盖率文件
+# Coverage
 .coverage
 .coverage.*
+.coverage_data/
 
-#   忽略所有目录下的 .tmp
+# Runtime outputs
+/logs/
+/images/
+/consoles/
+/src/logs
+/profile_results.prof
+
+# Local config
+.yml
+
+# Temporary
 *.tmp

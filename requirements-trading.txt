@@ -1,0 +1,3 @@
+-r requirements.txt
+
+binance-futures-connector==4.1.0

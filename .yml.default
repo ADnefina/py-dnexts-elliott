@@ -1,13 +1,6 @@
 agent:
   agent_id: agent01
 
-# node
-node:
-  worker_tag: "worker-1"
-  lease_sec: 30
-  batch_size: 4
-  max_idle_secs: 10
-
 #
 # log logs
 #
@@ -52,7 +45,6 @@ database:
   #url: sqlite:///price.sqlite
   url: postgresql+psycopg2://dnexts:dnexts@localhost:5432/dnexts
   # data source name
-  dsn: postgresql://dnexts:dnexts@localhost:5432/dnexts
   pool_size: 100
   echo: False
 
@@ -67,23 +59,6 @@ brokers:
     leverage: 5 #杠杆
     risk_tolerance: 0.2 #风险承受比例
 
-#
-# pairs
-#
-pairs:
-  binance:
-    - pair: BTC/USDT
-      timeframe: "1d"
-      since: 0
-      limit: 1000
-    - pair: BTC/USDT
-      timeframe: "4h"
-      since: 0
-      limit: 1000
-    - pair: BTC/USDT
-      timeframe: "1h"
-      since: 0
-      limit: 1000
 
 runtime:
   gc:
@@ -96,7 +71,7 @@ runtime:
 scan:
   config:
     max_processes: 16 # 最大 cpu 是用核心数
-    head_trimming_search: True # 开启逐个缩短头部进行搜索
+    head_trimming_search: False # 开启逐个缩短头部进行搜索
     check_geometries: True # 几何规则校验
     min_candles: 3 # 单个波浪的最小蜡烛数量
     mono_wave_end_cache: True # 缓存 MonoWaveUp/Down.find_end() 结果

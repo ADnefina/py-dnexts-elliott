@@ -1,0 +1,8 @@
+-r requirements.txt
+
+black>=24.10,<27
+ipython>=9,<10
+memory-profiler==0.61.0
+pytest==8.4.1
+pytest-cov==6.2.1
+ruff==0.13.3

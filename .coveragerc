@@ -1,2 +1,7 @@
 [run]
-parallel = False
+data_file = .coverage_data/.coverage
+parallel = true
+concurrency = multiprocessing
+
+[report]
+show_missing = true
