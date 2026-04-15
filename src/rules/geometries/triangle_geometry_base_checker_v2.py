@@ -273,6 +273,9 @@ class TriangleGeometryBaseCheckerV2:
         #
         return True
 
+    #
+    #   仅适用于扩张三角形
+    #
     def et_is_wave_a_within_ac_channel_tolerance(self) -> bool:
         """
         验证规则（优化版）：
@@ -506,7 +509,18 @@ class TriangleGeometryBaseCheckerV2:
             "is_valid_ct_et_intersections": self.is_valid_ct_et_intersections(),
             "is_channel_intersection_within_future_limit": self.is_channel_intersection_within_future_limit(),
         }
-        results["result"] = bool(all(results.values()))  # 所有值是否都为 True
+
+        required_keys = [
+            "is_valid_channel",
+            "is_all_waves_bcd_within_channel_tolerance",
+            "is_wave_e_within_bd_channel_tolerance",
+            "is_valid_ct_et_intersections",
+            "is_channel_intersection_within_future_limit",
+        ]
+
+        if EnumWaveType.TRIANGLE_EXPANDING == self.elliott_wave.wave_type:
+            required_keys.append("et_is_wave_a_within_ac_channel_tolerance")
 
         #
+        results["result"] = bool(all(results[key] for key in required_keys))
         return results

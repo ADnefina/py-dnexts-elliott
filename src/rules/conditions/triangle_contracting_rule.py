@@ -119,7 +119,7 @@ class TriangleContractingRule(WaveRule):
                 "function": lambda waveD, waveE: waveD.gross_price_movement * 0.25
                 <= waveE.gross_price_movement
                 < waveD.gross_price_movement,
-                "message": "The gross price movement of Wave E is not less than that of Wave D, or it exceeds 50% of Wave D's",
+                "message": "The gross price movement of Wave E is less than 25% of Wave D, or it is not less than Wave D",
             },
         }
 

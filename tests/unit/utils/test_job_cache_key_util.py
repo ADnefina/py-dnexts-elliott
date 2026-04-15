@@ -1,0 +1,70 @@
+import numpy as np
+from dnextsutils import EnumTimeframe
+
+from enums.enum_market_trend import EnumMarketTrend
+from enums.enum_subwave_label import EnumSubwaveLabel
+from enums.enum_wave_type import EnumWaveType
+from models.job_payload import JobPayload
+from utils import job_cache_key_util
+from utils.job_cache_key_util import JobCacheKeyUtil
+
+
+def _patch_config(monkeypatch, *, rule_version="v1"):
+    monkeypatch.setattr(job_cache_key_util.YmlConfigUtil, "load_bool", lambda key, default=False: default)
+    monkeypatch.setattr(job_cache_key_util.YmlConfigUtil, "load_int", lambda key, default=0: default)
+    monkeypatch.setattr(
+        job_cache_key_util.YmlConfigUtil,
+        "load_string",
+        lambda key, default="": rule_version if key == "scan.config.rule_version" else default,
+    )
+
+
+def _payload(**overrides):
+    values = {
+        "pair": " BTC/USDT ",
+        "exchange": " BINANCE ",
+        "market_trend": EnumMarketTrend.UPTREND,
+        "wave_type": EnumWaveType.IMPULSE,
+        "timeframe": EnumTimeframe.one_day,
+        "timeframe_stop": EnumTimeframe.one_hour,
+        "skip": 15,
+        "timestamp_start": 1690000000000,
+        "timestamp_end": 1690100000000,
+        "child_label": EnumSubwaveLabel.WAVEA,
+        "pivot_timestamp_dict": {EnumTimeframe.one_hour: [np.int64(1690000000000), np.int64(1690003600000)]},
+    }
+    values.update(overrides)
+    return JobPayload(**values)
+
+
+def test_job_cache_key_is_stable_for_enum_and_json_style_equivalent_values(monkeypatch):
+    _patch_config(monkeypatch)
+
+    enum_payload = _payload()
+    json_style_payload = _payload(
+        pair="btc/usdt",
+        exchange="binance",
+        child_label="A",
+        pivot_timestamp_dict={"1h": [1690000000000, 1690003600000]},
+    )
+
+    assert JobCacheKeyUtil.build(enum_payload) == JobCacheKeyUtil.build(json_style_payload)
+
+
+def test_job_cache_key_changes_when_safe_algorithm_version_changes(monkeypatch):
+    _patch_config(monkeypatch, rule_version="v1")
+    key_v1 = JobCacheKeyUtil.build(_payload())
+
+    _patch_config(monkeypatch, rule_version="v2")
+    key_v2 = JobCacheKeyUtil.build(_payload())
+
+    assert key_v1 != key_v2
+
+
+def test_job_cache_key_changes_for_business_inputs(monkeypatch):
+    _patch_config(monkeypatch)
+
+    base_key = JobCacheKeyUtil.build(_payload())
+    assert JobCacheKeyUtil.build(_payload(timestamp_end=1690200000000)) != base_key
+    assert JobCacheKeyUtil.build(_payload(wave_type=EnumWaveType.ZIGZAG)) != base_key
+    assert JobCacheKeyUtil.build(_payload(skip=16)) != base_key

@@ -13,7 +13,8 @@ class GeometryUtil:
         if not is_valid_elliott_wave(elliott_wave):
             return None
 
-        # 取出关键参考浪，用于构建上下轨通道（通常是：上轨用浪1和3的高点，下轨用浪2和4的低点）
+        # 取出关键参考浪，用于构建 diagonal 的 1-3 / 2-4 通道边界；
+        # UPTREND 与 DOWNTREND 的上下轨取点方向不同。
         wave1 = elliott_wave.subwaves[0]
         wave2 = elliott_wave.subwaves[1]
         wave3 = elliott_wave.subwaves[2]
@@ -21,23 +22,23 @@ class GeometryUtil:
 
         if EnumMarketTrend.UPTREND == elliott_wave.market_trend:
             #   上升楔形，牛市
-            #   上通道 浪2、浪4 的最高点连线
-            #   下通道 浪1、浪3 的最低点连线
+            #   上轨：Wave1 高点 -> Wave3 高点
+            #   下轨：Wave2 低点 -> Wave4 低点
+            return ElliottChannelPoints(
+                upper_p1=(wave1.high_time, wave1.high),
+                upper_p2=(wave3.high_time, wave3.high),
+                lower_p1=(wave2.low_time, wave2.low),
+                lower_p2=(wave4.low_time, wave4.low),
+            )
+        elif EnumMarketTrend.DOWNTREND == elliott_wave.market_trend:
+            #   下降楔形，熊市
+            #   上轨：Wave2 高点 -> Wave4 高点
+            #   下轨：Wave1 低点 -> Wave3 低点
             return ElliottChannelPoints(
                 upper_p1=(wave2.high_time, wave2.high),
                 upper_p2=(wave4.high_time, wave4.high),
                 lower_p1=(wave1.low_time, wave1.low),
                 lower_p2=(wave3.low_time, wave3.low),
-            )
-        elif EnumMarketTrend.DOWNTREND == elliott_wave.market_trend:
-            #   下降楔形，熊市
-            #   上通道 浪1、浪3 的最高点连线
-            #   下通道 浪2、浪4 的最低点连线
-            return ElliottChannelPoints(
-                upper_p1=(wave1.high_time, wave1.high),
-                upper_p2=(wave3.high_time, wave4.high),
-                lower_p1=(wave2.low_time, wave2.low),
-                lower_p2=(wave4.low_time, wave4.low),
             )
 
         return None

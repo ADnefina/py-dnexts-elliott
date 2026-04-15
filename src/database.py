@@ -61,6 +61,19 @@ def create_session_provider(engine: Optional[Engine] = None) -> Callable[[], Ses
     return scoped_session(sessionmaker(bind=engine))
 
 
+def ensure_runtime_schema_compatibility(engine: Engine):
+    """
+    对已有数据库做向后兼容的增量补齐。
+
+    create_all() 只会创建不存在的表，不会给已有表自动新增字段。
+    这里仅使用 ADD COLUMN IF NOT EXISTS，避免改写或删除已有数据。
+    """
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_main_order_id VARCHAR(64)"))
+        connection.execute(text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_take_profit_order_id VARCHAR(64)"))
+        connection.execute(text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_stop_loss_order_id VARCHAR(64)"))
+
+
 @contextmanager
 def get_session():
     """
@@ -75,12 +88,15 @@ def get_session():
             #
             from entities.analysis_candidates import AnalysisCandidates  # noqa: F401
             from entities.analysis_jobs import AnalysisJobs  # noqa: F401
+            from entities.tradings import Tradings  # noqa: F401
             from entities.trading_orders import TradingOrders  # noqa: F401
+            from entities.trading_status_logs import TradingStatusLogs  # noqa: F401
 
             # tables = mapper_registry.metadata.tables.keys()
             # print("database tables:")
             # print(tables)  # 这里应该包含 'analysis_results'
             mapper_registry.metadata.create_all(bind=engine)
+            ensure_runtime_schema_compatibility(engine=engine)
 
             # 使用 scoped_session 确保每个线程独立 session
             get_session._SessionLocal = create_session_provider(engine)

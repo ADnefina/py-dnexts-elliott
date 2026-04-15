@@ -8,6 +8,7 @@ import ray
 from enums.enum_subwave_label import EnumSubwaveLabel
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
+from rules.conditions.triangle_base_rule import TriangleBaseRule
 from rules.rule_validator import RuleValidator
 from rules.conditions.triangle_expanding_rule import TriangleExpandingRule
 from structures.patterns.triangle_base_structure import TriangleBaseStructure
@@ -67,9 +68,22 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         self,
         elliott_wave: ElliottWave,
     ) -> Tuple[Optional[str], bool]:
-        up_triangle_expanding_rule = TriangleExpandingRule()
+        triangle_base_rule = TriangleBaseRule()
+        triangle_expanding_rule = TriangleExpandingRule()
         validator = RuleValidator(elliott_wave=elliott_wave, job_payload=self.job_payload)
-        return validator.check_rule(up_triangle_expanding_rule)
+
+        base_err, base_valid_rules = validator.check_rule(triangle_base_rule)
+        expanding_err, expanding_valid_rules = validator.check_rule(triangle_expanding_rule)
+
+        valid_rules = base_valid_rules and expanding_valid_rules
+
+        err = None
+        if base_err and expanding_err:
+            err = f"{base_err},,,{expanding_err}"
+        else:
+            err = base_err or expanding_err
+
+        return err, valid_rules
 
     #
     #   check children

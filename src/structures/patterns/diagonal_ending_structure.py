@@ -9,6 +9,7 @@ import ray
 from enums.enum_subwave_label import EnumSubwaveLabel
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
+from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_ending_rule import DiagonalEndingRule
 from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
@@ -66,9 +67,22 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
         self,
         elliott_wave: ElliottWave,
     ) -> Tuple[Optional[str], bool]:
-        up_diagonal_ending_rule = DiagonalEndingRule()
+        diagonal_base_rule = DiagonalBaseRule()
+        diagonal_ending_rule = DiagonalEndingRule()
         validator = RuleValidator(elliott_wave=elliott_wave, job_payload=self.job_payload)
-        return validator.check_rule(up_diagonal_ending_rule)
+
+        base_err, base_valid_rules = validator.check_rule(diagonal_base_rule)
+        ending_err, ending_valid_rules = validator.check_rule(diagonal_ending_rule)
+
+        valid_rules = base_valid_rules and ending_valid_rules
+
+        err = None
+        if base_err and ending_err:
+            err = f"{base_err},,,{ending_err}"
+        else:
+            err = base_err or ending_err
+
+        return err, valid_rules
 
     #
     #   check children

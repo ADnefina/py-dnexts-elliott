@@ -53,20 +53,19 @@ class DiagonalGeometryChecker:
         :param std_threshold: 标准差阈值，用于调整比例（可根据需求调）
         :return: bool
         """
-        # 获取浪1最高价点（时间戳，价格）
-        wave1 = self.elliott_wave.subwaves[0]
-        wave3 = self.elliott_wave.subwaves[2]
-        wave2 = self.elliott_wave.subwaves[1]
-        wave4 = self.elliott_wave.subwaves[3]
-        wave5 = self.elliott_wave.subwaves[4]
+        # 使用统一的 diagonal 通道边界，避免 UPTREND / DOWNTREND 取点不一致。
+        channel_points: ElliottChannelPoints = GeometryUtil.get_channel_points(elliott_wave=self.elliott_wave)
+        if channel_points is None:
+            return False
 
-        p_up1 = (wave1.high_time, wave1.high)
-        p_up3 = (wave3.high_time, wave3.high)
-        p_down2 = (wave2.low_time, wave2.low)
-        p_down4 = (wave4.low_time, wave4.low)
-
-        k_up, b_up = GeometryUtil.get_line_params(p_up1, p_up3)
-        k_down, b_down = GeometryUtil.get_line_params(p_down2, p_down4)
+        k_up, b_up = GeometryUtil.get_line_params(
+            p1=channel_points.upper_p1,
+            p2=channel_points.upper_p2,
+        )
+        k_down, b_down = GeometryUtil.get_line_params(
+            p1=channel_points.lower_p1,
+            p2=channel_points.lower_p2,
+        )
 
         if k_up is None or k_down is None:
             return False
@@ -78,6 +77,7 @@ class DiagonalGeometryChecker:
         x_intersect, _ = inter
 
         # 浪5结束时间戳
+        wave5 = self.elliott_wave.subwaves[4]
         end_time_wave5 = wave5.timestamps_arr[-1]
 
         # ✅ 改进点：使用全体波浪时间跨度平均值作为限制单位
@@ -121,18 +121,19 @@ class DiagonalGeometryChecker:
         优化点：
         - 使用时间戳作为横坐标，更准确判断斜率方向和相交情况
         """
-        wave1 = self.elliott_wave.subwaves[0]
-        wave3 = self.elliott_wave.subwaves[2]
-        wave2 = self.elliott_wave.subwaves[1]
-        wave4 = self.elliott_wave.subwaves[3]
+        # 使用统一的上下轨边界计算斜率与交点
+        channel_points: ElliottChannelPoints = GeometryUtil.get_channel_points(elliott_wave=self.elliott_wave)
+        if channel_points is None:
+            return False
 
-        p_up1 = (wave1.high_time, wave1.high)
-        p_up3 = (wave3.high_time, wave3.high)
-        p_down2 = (wave2.low_time, wave2.low)
-        p_down4 = (wave4.low_time, wave4.low)
-
-        k_up, b_up = GeometryUtil.get_line_params(p_up1, p_up3)
-        k_down, b_down = GeometryUtil.get_line_params(p_down2, p_down4)
+        k_up, b_up = GeometryUtil.get_line_params(
+            p1=channel_points.upper_p1,
+            p2=channel_points.upper_p2,
+        )
+        k_down, b_down = GeometryUtil.get_line_params(
+            p1=channel_points.lower_p1,
+            p2=channel_points.lower_p2,
+        )
 
         if k_up is None or k_down is None:
             return False

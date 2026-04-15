@@ -1,10 +1,9 @@
 from datetime import datetime
-from typing import Text
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 
-from sqlalchemy import BigInteger, DateTime, func
+from sqlalchemy import BigInteger, DateTime, Text, func
 from entities.commons.registry import mapper_registry
 from enums.tradings.enum_trading_status import EnumTradingStatus
 from sqlalchemy import Enum as SAEnum

@@ -54,7 +54,7 @@ class SidewaysDoubleRule(WaveRule):
                 "waves": ["waveW", "waveX", "waveY"],
                 "function": lambda waveW, waveX, waveY: waveY.gross_price_movement
                 <= max(waveX.gross_price_movement, waveW.gross_price_movement) * 5
-                and waveY.duration <= max(waveW.duration, waveW.duration) * 5,
+                and waveY.duration <= max(waveW.duration, waveX.duration) * 5,
                 "message": "The gross price movement or duration of Wave Y exceeds 5 times that of either Wave X or Wave W",
             },
         }

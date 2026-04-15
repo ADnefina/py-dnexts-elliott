@@ -55,7 +55,7 @@ class DiagonalBaseRule(WaveRule):
                 #   🌈💎 浪3的长度（length = high - low）不得同时短于浪1和浪5
                 #   Wave 3 must not be shorter than both Waves 1 and 5.
                 "waves": ["wave1", "wave3", "wave5"],
-                "function": lambda wave1, wave3, wave5: wave3.length > wave1.length or wave3.length > wave5.length,
+                "function": lambda wave1, wave3, wave5: not (wave3.length < wave1.length and wave3.length < wave5.length),
                 "message": "Wave 3 is shorter than both Wave 1 and Wave 5",
             },
             "w135_b": {
