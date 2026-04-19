@@ -99,7 +99,12 @@ class ZigzagTripleStructure(StructureBuilder):
         subwaves = elliott_wave.subwaves
 
         #   检查 w-x-y 子浪
-        err, zigzag_double_valid_children = ZigzagDoubleStructure(job_payload=self.job_payload).check_children(
+        zigzag_double_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=self.job_payload,
+            wave_type=EnumWaveType.ZIGZAG_DOUBLE,
+            timeframe=self.job_payload.timeframe,
+        )
+        err, zigzag_double_valid_children = ZigzagDoubleStructure(job_payload=zigzag_double_payload).check_children(
             elliott_wave=elliott_wave
         )
         if not zigzag_double_valid_children:

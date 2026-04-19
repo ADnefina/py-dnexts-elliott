@@ -29,6 +29,9 @@ class JobCacheKeyUtil:
             }
 
         material = {
+            "compute_window_level": payload.compute_window_level,
+            "compute_window_min": int(payload.compute_window_min or 0),
+            "compute_window_max": int(payload.compute_window_max or 0),
             "pair": payload.pair.strip().lower() if isinstance(payload.pair, str) else payload.pair,
             "exchange": payload.exchange.strip().lower() if isinstance(payload.exchange, str) else payload.exchange,
             "timeframe": _enum_value(payload.timeframe),

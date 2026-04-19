@@ -5,9 +5,17 @@ import ray
 from enums.enum_check_type import EnumCheckType
 from enums.enum_structure_type import STRUCTURE_CLASS_NAME_TYPE_MAP, is_valid_structure_class_name
 
-from dnextsutils import EnumTimeframe, is_valid_enum_timeframe
+from dnextsutils import EnumTimeframe, YmlConfigUtil, is_valid_enum_timeframe, to_enum_timeframe
 from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType, is_corrective_structure, is_motive_structure, is_valid_enum_wave_type
+from enums.enum_wave_type import (
+    EnumWaveType,
+    get_subwave_size_by_wave_type,
+    is_corrective_structure,
+    is_motive_structure,
+    is_valid_enum_wave_type,
+    to_enum_wave_type,
+)
+from models.compute_window import ComputeWindow
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
 
@@ -23,91 +31,410 @@ if TYPE_CHECKING:
 class StructureUtil:
 
     #
-    #   获取无限制的最大的蜡烛数量
+    #   根据波浪类型、时间周期、skip、单浪最小蜡烛数量，计算结构扫描窗口。
     #
     @staticmethod
-    def get_unlimited_candle_range() -> Tuple[int, int]:
-        return 9, 1024
-
-    #
-    #   根据时间周期和波浪类型，获得构成形态的蜡烛数量范围
-    #
-    @staticmethod
-    def get_safe_candle_range(wave_type: EnumWaveType, timeframe: EnumTimeframe) -> Tuple[int, int]:
+    def calc_compute_window(
+        wave_type: EnumWaveType,
+        timeframe: EnumTimeframe,
+        skip: int = 15,
+        min_candles: int = 3,
+    ) -> ComputeWindow:
         """
+        根据 wave_type / timeframe / skip / min_candles 计算结构扫描窗口。
+
+        本函数永远返回 ComputeWindow，包含四个值：
+
+            ComputeWindow.min
+                构成该结构所需的最小 K 线数量。
+                例如 IMPULSE 有 5 个子浪，min_candles=3，
+                那么最小窗口就是 5 * 3 = 15。
+
+            ComputeWindow.fast
+                快速扫描窗口。
+                用于优先尝试短结构，计算成本最低，但可能漏掉较长结构。
+
+            ComputeWindow.normal
+                正常扫描窗口。
+                用于覆盖大多数合理结构，是默认业务扫描的最大尝试级别。
+
+            ComputeWindow.deep
+                深度扫描窗口。
+                用于更严格、更少漏扫的搜索，计算成本最高。
+
+        重要设计原则：
+
+            1. 本函数只负责“给出窗口预算”，不负责决定最终用哪一个窗口。
+
+            2. 扫描器应该根据配置决定最大尝试级别。
+               例如 compute_window_max_level = "normal" 时：
+                    先尝试 fast；
+                    fast 失败后尝试 normal；
+                    normal 失败后放弃当前 timestamp_end。
+
+               compute_window_max_level = "deep" 时：
+                    fast -> normal -> deep 逐级尝试。
+
+            3. 下钻子浪验证通常不应该使用这里的 fast / normal / deep。
+               因为下钻 payload 已经由父浪给定 timestamp_start / timestamp_end，
+               属于固定区间验证，不是从 timestamp_end 向前扫描 N 根 K 线。
+
+            4. skip 是窗口计算的核心参数。
+               skip 越大，MonoWave 允许跨越的小级别反向波动越多，
+               单个子浪可能越长，整个结构的扫描窗口也必须随之增大。
+
+        Args:
+            wave_type:
+                波浪类型，例如 IMPULSE / ZIGZAG / FLAT。
+
+            timeframe:
+                当前扫描的 K 线周期，例如 1h / 30m / 15m。
+
+            skip:
+                MonoWave 查找终点时允许跳过的局部反向波动数量。
+                用户当前配置通常是 skip=15。
+
+            min_candles:
+                单个子浪要求的最小 K 线数量。
+                用户当前配置通常是 min_candles=3。
+
         Returns:
-            min_candles     - 安全稳妥的最小蜡烛数量
-            max_candles     - 最多蜡烛数量
+            ComputeWindow:
+                min / fast / normal / deep 四档窗口。
         """
-        if not is_valid_enum_wave_type(wave_type):
-            raise ValueError(
-                f"StructureUtil.{ SysUtil.current_method_name() } :: invalid wave_type",
-            )
-        if not is_valid_enum_timeframe(timeframe):
-            raise ValueError(
-                f"StructureUtil.{ SysUtil.current_method_name() } :: invalid timeframe",
-            )
 
-        # 基础安全最少蜡烛数
-        base_min = {
-            EnumWaveType.IMPULSE: 15,
-            EnumWaveType.DIAGONAL_LEADING: 15,
-            EnumWaveType.DIAGONAL_ENDING: 15,
-            EnumWaveType.TRIANGLE_CONTRACTING: 15,
-            EnumWaveType.TRIANGLE_EXPANDING: 15,
-            EnumWaveType.FLAT: 9,
-            EnumWaveType.ZIGZAG: 9,
-            EnumWaveType.ZIGZAG_DOUBLE: 20,
-            EnumWaveType.ZIGZAG_TRIPLE: 30,
-            EnumWaveType.SIDEWAYS_DOUBLE: 20,
-            EnumWaveType.SIDEWAYS_TRIPLE: 30,
-        }
-
-        # 周期系数（噪音越大 → 需要更多蜡烛确认）
-        timeframe_multiplier = {
-            EnumTimeframe.one_minutes: 2.0,
-            EnumTimeframe.five_minutes: 2.0,
-            EnumTimeframe.fifteen_minutes: 1.8,
-            EnumTimeframe.thirty_minutes: 1.5,
-            EnumTimeframe.one_hour: 1.3,
-            EnumTimeframe.four_hours: 1.2,
-            EnumTimeframe.one_day: 1.1,
-            EnumTimeframe.one_week: 1.0,
-            EnumTimeframe.one_month: 1.0,
-            EnumTimeframe.one_year: 1.0,
-        }
-
-        # 浪型复杂度系数（最大蜡烛数放大）
-        wave_complexity_multiplier = {
-            EnumWaveType.IMPULSE: 2.0,
-            EnumWaveType.DIAGONAL_LEADING: 2.0,
-            EnumWaveType.DIAGONAL_ENDING: 2.0,
-            EnumWaveType.TRIANGLE_CONTRACTING: 2.0,
-            EnumWaveType.TRIANGLE_EXPANDING: 2.0,
-            EnumWaveType.FLAT: 2.0,
-            EnumWaveType.ZIGZAG: 2.0,
-            EnumWaveType.ZIGZAG_DOUBLE: 2.5,
-            EnumWaveType.ZIGZAG_TRIPLE: 3.0,
-            EnumWaveType.SIDEWAYS_DOUBLE: 2.5,
-            EnumWaveType.SIDEWAYS_TRIPLE: 3.0,
-        }
-
-        if wave_type not in base_min:
-            raise ValueError(f"StructureUtil.{ SysUtil.current_method_name() } :: unknown wave type: wave_type={wave_type}")
-
-        if timeframe not in timeframe_multiplier:
-            raise ValueError(f"StructureUtil.{ SysUtil.current_method_name() } :: unknown timeframe: timeframe={timeframe}")
-
-        if wave_type not in wave_complexity_multiplier:
-            raise ValueError(
-                f"StructureUtil.{ SysUtil.current_method_name() } :: unknown wave complexity type: wave_type={wave_type}"
-            )
+        method_name = f"StructureUtil.{SysUtil.current_method_name()}"
 
         #
-        min_candles = int(base_min[wave_type])
-        max_candles = int(min_candles * timeframe_multiplier[timeframe] * wave_complexity_multiplier[wave_type])
+        #   1. 统一枚举类型
+        #
+        #   外部调用可能传入 EnumWaveType，也可能传入字符串；
+        #   timeframe 也可能是 EnumTimeframe 或字符串。
+        #   这里统一转成 enum，避免后续 dict lookup 出错。
+        #
+        wave_type = to_enum_wave_type(wave_type)
+        timeframe = to_enum_timeframe(timeframe)
 
-        return min_candles, max_candles
+        if not is_valid_enum_wave_type(wave_type):
+            raise ValueError(f"{method_name} :: invalid wave_type={wave_type}")
+
+        if not is_valid_enum_timeframe(timeframe):
+            raise ValueError(f"{method_name} :: invalid timeframe={timeframe}")
+
+        if not TypeUtil.is_int(skip) or skip < 0:
+            raise ValueError(f"{method_name} :: invalid skip={skip}")
+
+        if not TypeUtil.is_int(min_candles) or min_candles <= 0:
+            raise ValueError(f"{method_name} :: invalid min_candles={min_candles}")
+
+        #
+        #   2. 获取该结构包含几个一级子浪
+        #
+        #   IMPULSE / DIAGONAL / TRIANGLE:
+        #       5 个子浪
+        #
+        #   FLAT / ZIGZAG / DOUBLE:
+        #       3 个子浪
+        #
+        #   TRIPLE:
+        #       5 个子浪
+        #
+        subwave_count = get_subwave_size_by_wave_type(wave_type)
+        if not TypeUtil.is_int(subwave_count) or subwave_count <= 0:
+            raise ValueError(f"{method_name} :: failed to get subwave_count, wave_type={wave_type}")
+
+        #
+        #   3. 计算 ComputeWindow.min
+        #
+        #   min 是硬下限，表示“这个结构最少需要多少根 K 线才值得计算”。
+        #
+        #   对普通 5 浪结构：
+        #       IMPULSE = 5 * min_candles
+        #
+        #   对普通 3 浪结构：
+        #       ZIGZAG / FLAT = 3 * min_candles
+        #
+        #   对复合调整结构：
+        #       虽然 enum 里 ZIGZAG_DOUBLE / SIDEWAYS_DOUBLE 是 3 个一级子浪，
+        #       但 W / Y 往往本身又是子结构，所以保留更高的最低窗口。
+        #
+        min_floor_by_wave_type = {
+            EnumWaveType.IMPULSE: 5 * min_candles,
+            EnumWaveType.DIAGONAL_LEADING: 5 * min_candles,
+            EnumWaveType.DIAGONAL_ENDING: 5 * min_candles,
+            EnumWaveType.TRIANGLE_CONTRACTING: 5 * min_candles,
+            EnumWaveType.TRIANGLE_EXPANDING: 5 * min_candles,
+            EnumWaveType.FLAT: 3 * min_candles,
+            EnumWaveType.ZIGZAG: 3 * min_candles,
+            EnumWaveType.ZIGZAG_DOUBLE: max(20, 3 * min_candles),
+            EnumWaveType.SIDEWAYS_DOUBLE: max(20, 3 * min_candles),
+            EnumWaveType.ZIGZAG_TRIPLE: max(30, 5 * min_candles),
+            EnumWaveType.SIDEWAYS_TRIPLE: max(30, 5 * min_candles),
+        }
+
+        if wave_type not in min_floor_by_wave_type:
+            raise ValueError(f"{method_name} :: unknown wave_type={wave_type}")
+
+        win_size_min = int(min_floor_by_wave_type[wave_type])
+
+        #
+        #   4. timeframe 噪音系数
+        #
+        #   低周期噪音更多，同样一个 skip 值会覆盖更多局部小波动，
+        #   因此低周期需要更大的扫描窗口。
+        #
+        #   注意：
+        #       这个 multiplier 只用于“当前 timeframe 作为扫描周期”的场景。
+        #       下钻子浪验证已经有固定 timestamp_start / timestamp_end，
+        #       不应该在这里额外计算窗口。
+        #
+        timeframe_multiplier = {
+            EnumTimeframe.one_minutes: 2.20,
+            EnumTimeframe.five_minutes: 1.90,
+            EnumTimeframe.fifteen_minutes: 1.50,
+            EnumTimeframe.thirty_minutes: 1.25,
+            EnumTimeframe.one_hour: 1.00,
+            EnumTimeframe.four_hours: 0.85,
+            EnumTimeframe.one_day: 0.70,
+            EnumTimeframe.one_week: 0.55,
+            EnumTimeframe.one_month: 0.45,
+            EnumTimeframe.one_year: 0.35,
+        }
+
+        if timeframe not in timeframe_multiplier:
+            raise ValueError(f"{method_name} :: unknown timeframe={timeframe}")
+
+        tf_factor = float(timeframe_multiplier[timeframe])
+
+        #
+        #   5. wave_type 复杂度系数
+        #
+        #   IMPULSE 作为基准 1.00。
+        #
+        #   DIAGONAL:
+        #       比 IMPULSE 更容易拖沓，给 1.15。
+        #
+        #   TRIANGLE:
+        #       经常横向延展，给 1.20 / 1.25。
+        #
+        #   DOUBLE / TRIPLE:
+        #       复合结构天然需要更大的搜索空间。
+        #
+        #   FLAT / ZIGZAG:
+        #       结构通常比 IMPULSE 短，所以略低于 1。
+        #
+        wave_complexity_multiplier = {
+            EnumWaveType.IMPULSE: 1.00,
+            EnumWaveType.DIAGONAL_LEADING: 1.15,
+            EnumWaveType.DIAGONAL_ENDING: 1.15,
+            EnumWaveType.TRIANGLE_CONTRACTING: 1.20,
+            EnumWaveType.TRIANGLE_EXPANDING: 1.25,
+            EnumWaveType.FLAT: 0.90,
+            EnumWaveType.ZIGZAG: 0.90,
+            EnumWaveType.ZIGZAG_DOUBLE: 1.35,
+            EnumWaveType.SIDEWAYS_DOUBLE: 1.40,
+            EnumWaveType.ZIGZAG_TRIPLE: 1.60,
+            EnumWaveType.SIDEWAYS_TRIPLE: 1.70,
+        }
+
+        if wave_type not in wave_complexity_multiplier:
+            raise ValueError(f"{method_name} :: unknown wave complexity, wave_type={wave_type}")
+
+        complexity_factor = float(wave_complexity_multiplier[wave_type])
+
+        #
+        #   6. 三档扫描参数
+        #
+        #   skip_factor:
+        #       skip 每增加 1，给每个子浪增加多少额外 K 线预算。
+        #
+        #   safety:
+        #       安全系数，避免窗口刚好卡在边界。
+        #
+        #   以 IMPULSE + 1h + skip=15 + min_candles=3 为例：
+        #
+        #       min = 5 * 3 = 15
+        #
+        #       fast:
+        #           raw = (15 + 5 * 15 * 1.25) * 1.00 * 1.00 * 1.10
+        #               = 119.625
+        #           bucket 后得到 128
+        #
+        #       normal:
+        #           raw = (15 + 5 * 15 * 2.50) * 1.00 * 1.00 * 1.25
+        #               = 253.125
+        #           bucket 后得到 256
+        #
+        #       deep:
+        #           raw = (15 + 5 * 15 * 4.80) * 1.00 * 1.00 * 1.30
+        #               = 487.5
+        #           bucket 后得到 512
+        #
+        mode_params = {
+            "fast": {
+                "skip_factor": 1.25,
+                "safety": 1.10,
+            },
+            "normal": {
+                "skip_factor": 2.50,
+                "safety": 1.25,
+            },
+            "deep": {
+                "skip_factor": 4.80,
+                "safety": 1.30,
+            },
+        }
+
+        #
+        #   7. 取整到稳定的扫描档位
+        #
+        #   不建议返回 253 / 317 / 487 这种数字。
+        #   它们难观察、难配置，也不利于日志对比。
+        #
+        #   所以统一向上取整到扫描档位：
+        #
+        #       <= 128: 16 对齐
+        #       <= 512: 32 对齐
+        #       >  512: 64 对齐
+        #
+        def ceil_to_scan_bucket(value: float) -> int:
+            if value <= 128:
+                bucket = 16
+            elif value <= 512:
+                bucket = 32
+            else:
+                bucket = 64
+
+            value_int = int(value)
+            return int(((value_int + bucket - 1) // bucket) * bucket)
+
+        #
+        #   8. 计算单个级别的 win_size_max
+        #
+        #   公式：
+        #
+        #       raw_window =
+        #           (
+        #               win_size_min
+        #               + subwave_count * skip * skip_factor
+        #           )
+        #           * timeframe_multiplier
+        #           * wave_complexity_multiplier
+        #           * safety
+        #
+        #   解释：
+        #
+        #       win_size_min:
+        #           结构成立的基础窗口。
+        #
+        #       subwave_count * skip * skip_factor:
+        #           skip 带来的扩展预算。
+        #           子浪越多、skip 越大，结构越可能跨越更多 K 线。
+        #
+        #       timeframe_multiplier:
+        #           周期越小，窗口越大。
+        #
+        #       wave_complexity_multiplier:
+        #           结构越复杂，窗口越大。
+        #
+        #       safety:
+        #           防止窗口刚好卡边界。
+        #
+        def calc_window(skip_factor: float, safety: float) -> int:
+            skip_budget = subwave_count * skip * skip_factor
+
+            raw_window = (win_size_min + skip_budget) * tf_factor * complexity_factor * safety
+
+            win_size_max = ceil_to_scan_bucket(raw_window)
+
+            #
+            #   最大窗口不能小于最小窗口。
+            #
+            return max(win_size_max, win_size_min)
+
+        fast = calc_window(
+            skip_factor=mode_params["fast"]["skip_factor"],
+            safety=mode_params["fast"]["safety"],
+        )
+        normal = calc_window(
+            skip_factor=mode_params["normal"]["skip_factor"],
+            safety=mode_params["normal"]["safety"],
+        )
+        deep = calc_window(
+            skip_factor=mode_params["deep"]["skip_factor"],
+            safety=mode_params["deep"]["safety"],
+        )
+
+        #
+        #   9. 单调性兜底
+        #
+        #   逻辑上必须满足：
+        #
+        #       min <= fast <= normal <= deep
+        #
+        #   某些高周期、低复杂度结构可能因为 multiplier 较小，
+        #   导致 bucket 取整后 fast / normal / deep 接近甚至相等。
+        #   相等是允许的，但不能倒挂。
+        #
+        if fast < win_size_min:
+            fast = win_size_min
+
+        if normal < fast:
+            normal = fast
+
+        if deep < normal:
+            deep = normal
+
+        return ComputeWindow(
+            min=win_size_min,
+            fast=fast,
+            normal=normal,
+            deep=deep,
+        )
+
+    @staticmethod
+    def with_fixed_compute_window(
+        job_payload: JobPayload,
+        wave_type: EnumWaveType,
+        timeframe: EnumTimeframe = None,
+    ) -> JobPayload:
+        """
+        为固定 timestamp_start/timestamp_end 的下钻任务设置 compute window。
+
+        注意：
+            固定区间下钻不需要 compute_window_max。
+            因为 StructureBase.safe_query_dataframe() 在 timestamp_start/end 都存在时，
+            会直接查询固定时间范围，而不是按 limit=self.win_size_max 查询。
+
+        这里仍然要计算 compute_window_min：
+            compute_window_min 会参与 WaveBuilder / MonoWave 的最小蜡烛数量约束，
+            所以必须按 child structure 自己的 wave_type 计算，
+            不能继承 parent payload 的 min。
+        """
+        structure_type = to_enum_wave_type(wave_type)
+        if structure_type is None:
+            raise ValueError(f"StructureUtil.with_fixed_compute_window :: invalid wave_type={wave_type}")
+
+        target_timeframe = timeframe or job_payload.timeframe
+        target_timeframe = to_enum_timeframe(target_timeframe)
+        if target_timeframe is None:
+            raise ValueError(f"StructureUtil.with_fixed_compute_window :: invalid timeframe={timeframe}")
+
+        min_candles = YmlConfigUtil.load_int("scan.config.min_candles", 3)
+        compute_window = StructureUtil.calc_compute_window(
+            wave_type=structure_type,
+            timeframe=target_timeframe,
+            skip=job_payload.skip,
+            min_candles=min_candles,
+        )
+
+        #   compute_window_max=0 是刻意的，不是遗漏。
+
+        return job_payload.derive(
+            compute_window_level="fixed",
+            compute_window_min=compute_window.min,
+            compute_window_max=0,
+        )
 
     @staticmethod
     def load_structure_class(class_name: str, module_prefix: str = "structures.patterns"):
@@ -303,30 +630,43 @@ class StructureUtil:
         is_allowed_structure = False
         children_results = []
         for structure_cls_name in normalized_allowed_class_names:
-            #   转发 parent_id
+            child_structure_type = StructureUtil.class_name_to_type(structure_cls_name)
+            if child_structure_type is None:
+                continue
+
             child_tf_job_payload = job_payload.derive(
                 parent_job_id=job_payload.job_id,
-                parent_candidate_id=elliott_wave.candidate_id,  # analysis_candidates.id
+                parent_candidate_id=elliott_wave.candidate_id,
                 timeframe=job_payload.child_timeframe,
                 child_timeframe=None,
             )
+
+            child_tf_job_payload = StructureUtil.with_fixed_compute_window(
+                job_payload=child_tf_job_payload,
+                wave_type=child_structure_type,
+                timeframe=job_payload.child_timeframe,
+            )
+
             # remote_cls = UP_STRUCTURE_CLASS_MAP.get(structure_cls_name, None)
             # 获取类对象
             # remote_cls = globals()[structure_cls_name]
             remote_cls: "StructureBase" = StructureUtil.load_structure_class(class_name=structure_cls_name)
             if remote_cls is not None:
                 child: "StructureBase" = remote_cls(job_payload=child_tf_job_payload)
-                children_results.append(child.detect())
+                children_results.append(
+                    (structure_cls_name, child.detect()),
+                )
         #
         structure_type_list: List[EnumWaveType] = []
         if len(children_results) > 0:
-            for err, v_wave_set in children_results:
+            for structure_cls_name, (err, v_wave_set) in children_results:
                 if err is None and isinstance(v_wave_set, set):
                     is_allowed_structure = True
                     #   探测波浪类型
                     structure_type = StructureUtil.class_name_to_type(structure_cls_name)
                     if structure_type is not None:
                         structure_type_list.append(structure_type)
+
         #
         if is_allowed_structure:
             return None, structure_type_list

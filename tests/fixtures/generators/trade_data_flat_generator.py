@@ -69,11 +69,9 @@ class TradeDataFlatGenerator:
 
         step = TIMEFRAME_SECOND_MAP[timeframe]
         tf = EnumTimeframe(timeframe)
-        win_size_map = StructureUtil.get_safe_candle_range(wave_type=EnumWaveType.FLAT, timeframe=tf)
-        # if timeframe not in win_size_map:
-        #     raise ValueError(f"Invalid timeframe: {timeframe}")
-
-        min_candle, max_candle_range = win_size_map
+        compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.FLAT, timeframe=tf)
+        min_candle = compute_window.min
+        max_candle_range = compute_window.normal
         candles = min(max_candle, max_candle_range)
 
         # 平台型规则：A（下跌），B（至少70%的回撤），C（再次下跌，略破A）

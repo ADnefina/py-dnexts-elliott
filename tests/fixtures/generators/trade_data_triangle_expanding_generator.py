@@ -163,9 +163,11 @@ class TradeDataTriangleExpandingGenerator:
             try:
                 # 1. 验证并调整蜡烛数量
                 tf = EnumTimeframe(timeframe)
-                min_candles, max_candles = StructureUtil.get_safe_candle_range(
+                compute_window = StructureUtil.calc_compute_window(
                     wave_type=EnumWaveType.TRIANGLE_EXPANDING, timeframe=tf
                 )
+                min_candles = compute_window.min
+                max_candles = compute_window.normal
                 total_candles = min(max(max_candle, min_candles), max_candles)
 
                 # 2. 分配蜡烛给5个子浪 (A-B-C-D-E)

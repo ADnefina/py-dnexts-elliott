@@ -158,16 +158,29 @@ class StructureBase(ABC):
 
         #   波浪有几浪，例如：5 = 1-2-3-4-5浪；3 = A-B-C浪，W-X-Y浪等
         self.subwave_size: int = get_subwave_size_by_wave_type(wave_type=self.job_payload.wave_type)
-        #
-        self.win_size_min, self.win_size_max = StructureUtil.get_safe_candle_range(
-            wave_type=self.job_payload.wave_type,
-            timeframe=self.job_payload.timeframe,
-        )
 
+        #
+        #   获取计算窗口信息
+        #
+        if not TypeUtil.is_int(self.job_payload.compute_window_min) or self.job_payload.compute_window_min <= 0:
+            raise ValueError(
+                f"{self.__class__.__name__}.{SysUtil.current_method_name()} :: "
+                f"invalid compute_window_min={self.job_payload.compute_window_min}"
+            )
+
+        self.compute_window_level: str = self.job_payload.compute_window_level
+        self.win_size_min: int = int(self.job_payload.compute_window_min)
+        self.win_size_max: int = 0
+        if TypeUtil.is_int(self.job_payload.compute_window_max) and self.job_payload.compute_window_max > 0:
+            self.win_size_max = int(self.job_payload.compute_window_max)
+
+        #
+        #   is_termination
         #
         self.is_termination_timeframe = None
         self.is_termination_child_timeframe = None
 
+        #
         #   单子模式的数据库实例
         #
         self.price_service = PgPriceService()
@@ -351,6 +364,7 @@ class StructureBase(ABC):
         RayRunCheckpoint.check()
 
         find_wave_count = len(elliott_waves)
+        candidate_wave_count = find_wave_count
         LogUtil.trace(
             f"{ method_name } :: ⚡️⚡️⚡️ will check all {find_wave_count} waves, "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
@@ -468,9 +482,13 @@ class StructureBase(ABC):
                         geometries_error_set.add(wave.err)
             #
             elliott_waves = verified_waves
+
+        #
+        passed_validation_wave_count = len(elliott_waves)
         LogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[G] after geometries-check, "
-            f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"candidate_wave_count={ candidate_wave_count }, passed_validation_wave_count={ passed_validation_wave_count }, "
+            f"pair={ self.job_payload.pair }, exchange={ self.job_payload.exchange }, timeframe={ self.job_payload.timeframe }"
         )
 
         #
@@ -617,18 +635,35 @@ class StructureBase(ABC):
     #
     def safe_query_dataframe(self) -> Tuple[Optional[str], Optional[pd.DataFrame]]:
         """
-        从数据库读取数据
-        Returns
-            None, pd.DataFrame  - successful
-            Error desc, None    - failed
+        从数据库读取数据。
+
+        fixed range:
+            timestamp_start 和 timestamp_end 都有效。
+            通常用于下钻验证，范围已经由父浪确定，不依赖 compute_window_max。
+
+        non-fixed range:
+            只有 timestamp_start、只有 timestamp_end，或者两者都没有。
+            属于扫描场景，必须使用 compute_window_max 限制查询窗口。
         """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
         timestamp_start = self.job_payload.timestamp_start
         timestamp_end = self.job_payload.timestamp_end
-        fixed_range_data = False
-        if DatetimeUtil.is_valid_millisecond_timestamps([timestamp_start, timestamp_end]):
-            #   前后都指定时间戳的固定的区域内读取数据
-            fixed_range_data = True
+
+        fixed_range_data = DatetimeUtil.is_valid_millisecond_timestamps([timestamp_start, timestamp_end])
+
+        if not fixed_range_data:
+            if not TypeUtil.is_int(self.win_size_max) or self.win_size_max <= 0:
+                msg = (
+                    f"{method_name} :: invalid win_size_max={self.win_size_max} "
+                    f"for non-fixed range, compute_window_level={self.compute_window_level}"
+                )
+                LogUtil.warning(msg)
+                return (msg, None)
+
+        if fixed_range_data:
+            # 固定 timestamp_start/timestamp_end 区间用于下钻验证。
+            # 这个范围已经由父浪 pivot 明确限定，不属于扫描窗口，
+            # 所以不应该使用 compute_window_max 或硬编码 limit 截断。
             df = self.price_service.query_dataframe(
                 pair=self.job_payload.pair,
                 exchange=self.job_payload.exchange,
@@ -636,10 +671,10 @@ class StructureBase(ABC):
                 timestamp_start=timestamp_start,
                 timestamp_end=timestamp_end,
                 offset=0,
-                limit=StructureUtil.get_unlimited_candle_range()[1],
+                limit=None,
             )
         elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
-            #   从开始的时间戳读取一定量数据
+            # 从开始时间向后读取 compute_window_max 根 K 线。
             df = self.price_service.query_dataframe(
                 pair=self.job_payload.pair,
                 exchange=self.job_payload.exchange,
@@ -650,7 +685,7 @@ class StructureBase(ABC):
                 limit=self.win_size_max,
             )
         elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
-            #   从结束的时间戳向前读取一定量数据
+            # 从结束时间向前读取 compute_window_max 根 K 线。
             df = self.price_service.query_dataframe(
                 pair=self.job_payload.pair,
                 exchange=self.job_payload.exchange,
@@ -661,7 +696,7 @@ class StructureBase(ABC):
                 limit=self.win_size_max,
             )
         else:
-            #   获取最新数据
+            # 获取最新 compute_window_max 根 K 线。
             df = self.price_service.query_dataframe(
                 pair=self.job_payload.pair,
                 exchange=self.job_payload.exchange,
@@ -676,33 +711,23 @@ class StructureBase(ABC):
             msg = (
                 f"{ method_name } :: failed to query_dataframe, "
                 f"pair={self.job_payload.pair}, invalid DataFrame, "
-                f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
+                f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
+                f"timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
             LogUtil.warning(msg)
             return (msg, None)
 
         df_len = len(df)
-        # if df_len >= win_size_min:
-        #     LogUtil.debug(
-        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍄💚 result of query_dataframe pair={self.job_payload.pair}, df_len={df_len}, win_size_min={win_size_min}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
-        #     )
-        # else:
-        #     LogUtil.debug(
-        #         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍄⚠️ result of query_dataframe pair={self.job_payload.pair}, df_len={df_len}, win_size_min={win_size_min}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
-        #     )
+        if not fixed_range_data and df_len < self.win_size_min:
+            msg = (
+                f"{ method_name } :: failed to query_dataframe, "
+                f"pair={self.job_payload.pair}, df_len={df_len}, less than win_size_min={self.win_size_min}, "
+                f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
+                f"timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
+            )
+            LogUtil.warning(msg)
+            return (msg, None)
 
-        #
-        if not fixed_range_data:
-            #   仅对非固定时间区间检查
-            if df_len < self.win_size_min:
-                msg = (
-                    f"{ method_name } :: failed to query_dataframe, "
-                    f"pair={self.job_payload.pair}, df_len={df_len}, less than win_size_min={self.win_size_min}, "
-                    f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
-                )
-                LogUtil.warning(msg)
-                return (msg, None)
-        #
         return None, df
 
     #

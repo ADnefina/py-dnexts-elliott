@@ -184,9 +184,11 @@ class TradeDataZigzagDoubleGenerator:
         # 如果没传max_candle，则根据时间框架取中间值
         if max_candle is None:
             tf = EnumTimeframe(timeframe)
-            min_candle, max_candle_in_map = StructureUtil.get_safe_candle_range(
+            compute_window = StructureUtil.calc_compute_window(
                 wave_type=EnumWaveType.ZIGZAG_DOUBLE, timeframe=tf
             )
+            min_candle = compute_window.min
+            max_candle_in_map = compute_window.normal
             max_candle = (min_candle + max_candle_in_map) // 2
 
         total_candle = max_candle

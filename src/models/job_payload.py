@@ -22,6 +22,20 @@ from dnextsutils import TypeUtil
 @dataclass
 class JobPayload(DerivableDataclass):
 
+    #   当前 detect job 使用的计算窗口
+    #   compute_window_level:
+    #       fast / normal / deep / fixed
+    #
+    #   compute_window_min:
+    #       该 structure 的最小构成窗口。
+    #
+    #   compute_window_max:
+    #       当前 detect attempt 使用的最大扫描窗口。
+    #       非固定区间取数时使用；固定 timestamp_start/end 时通常不会用到。
+    compute_window_level: Optional[str] = None
+    compute_window_min: Optional[int] = None
+    compute_window_max: Optional[int] = None
+
     #   market trend, wave category, wave type
     market_trend: EnumMarketTrend = EnumMarketTrend.UPTREND
     wave_category: EnumWaveCategory = None

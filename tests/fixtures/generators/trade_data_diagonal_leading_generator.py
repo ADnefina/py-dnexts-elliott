@@ -144,7 +144,9 @@ class TradeDataDiagonalLeadingGenerator:
 
         tf = EnumTimeframe(timeframe)
         # 确定蜡烛数量
-        min_w, max_w = StructureUtil.get_safe_candle_range(wave_type=EnumWaveType.DIAGONAL_LEADING, timeframe=tf)
+        compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.DIAGONAL_LEADING, timeframe=tf)
+        min_w = compute_window.min
+        max_w = compute_window.normal
         n_candles = max(min_w, min(max_candle, max_w)) if max_candle is not None else (min_w + max_w) // 2
 
         # 时间序列

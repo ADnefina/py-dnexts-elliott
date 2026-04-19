@@ -9,6 +9,7 @@ from enums.enum_wave_type import EnumWaveType
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
+from utils.structure_util import StructureUtil
 
 
 @dataclass(frozen=True)
@@ -21,7 +22,18 @@ class DummySubwave:
 
 
 def make_payload(wave_type=EnumWaveType.IMPULSE, timeframe=EnumTimeframe.one_day):
+    skip = 15
+    compute_window = StructureUtil.calc_compute_window(
+        wave_type=wave_type,
+        timeframe=timeframe,
+        skip=skip,
+        min_candles=3,
+    )
+
     return JobPayload(
+        compute_window_level="normal",
+        compute_window_min=compute_window.min,
+        compute_window_max=compute_window.normal,
         market_trend=EnumMarketTrend.UPTREND,
         wave_category=EnumWaveCategory.MOTIVE,
         wave_type=wave_type,
@@ -29,7 +41,7 @@ def make_payload(wave_type=EnumWaveType.IMPULSE, timeframe=EnumTimeframe.one_day
         exchange="binance",
         timeframe=timeframe,
         timeframe_stop=EnumTimeframe.one_hour,
-        skip=15,
+        skip=skip,
         timestamp_start=1690000000000,
         timestamp_end=1690086400000,
         child_timeframe=EnumTimeframe.four_hours,

@@ -12,6 +12,7 @@ from utils.structure_util import StructureUtil
 from dnextsutils import TimeframeUtil
 from dnextsutils import LogUtil
 from dnextsutils import SysUtil
+from dnextsutils import TypeUtil
 
 
 #
@@ -21,59 +22,6 @@ class PgPriceService:
     def __init__(self):
         pass
 
-    def query_dataframe_by_latest_timestamp(
-        self,
-        pair: str,
-        exchange: str,
-        wave_type: EnumWaveType,
-        timeframe: str | EnumTimeframe,
-        latest_timestamp: int = 0,
-    ) -> pd.DataFrame:
-        """
-        从指定的时间戳开始，向后获取指定数量的数据。
-        """
-        if not _.is_string(pair) or _.is_empty(pair):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
-
-        if not _.is_string(exchange) or _.is_empty(exchange):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
-            )
-
-        timeframe = to_enum_timeframe(timeframe)
-        if not is_valid_enum_wave_type(wave_type):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid wave_type: {wave_type}"
-            )
-        if not is_valid_enum_timeframe(timeframe):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
-            )
-
-        #   通过 timeframe 先获取 window size，再得到 limit
-        win_size_min, win_size_max = StructureUtil.get_safe_candle_range(wave_type=wave_type, timeframe=timeframe)
-        if 0 == win_size_max:
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 failed to calc windowSize by timeframe: {timeframe}"
-            )
-
-        #   返回查询结果
-        df = self.query_dataframe(
-            pair=pair,
-            exchange=exchange,
-            timeframe=timeframe.value,
-            timestamp_start=0,
-            timestamp_end=latest_timestamp,
-            offset=0,
-            limit=win_size_max,
-            fetch_direction=EnumFetchDirection.TAIL,  #   从最后取数据，但是返回结果是正序的
-        )
-        if isinstance(df, pd.DataFrame) and len(df) >= win_size_min:
-            return df
-
-        # 返回空的 DataFrame
-        return pd.DataFrame()
-
     def query_dataframe(
         self,
         pair: str,
@@ -82,7 +30,7 @@ class PgPriceService:
         timestamp_start: int = 0,
         timestamp_end: int = 0,
         offset: int = 0,
-        limit: int = 300,
+        limit: Optional[int] = 300,
         fetch_direction: EnumFetchDirection = EnumFetchDirection.TAIL,
     ) -> pd.DataFrame:
         """
@@ -92,8 +40,8 @@ class PgPriceService:
             pair (str): 交易对，例如：BTC/USDT
             exchange 交易所，例如：binance
             timeframe 时间周期，例如：1d, 4h, 1h
-            offset 查询结果的开始 offset 便宜值，从 0 开始
-            limit 查询结果的最大行数
+            offset 查询结果的开始 offset 偏移值，从 0 开始
+            limit 查询结果的最大行数；None 表示不加 LIMIT，通常只用于固定 timestamp_start/timestamp_end 区间。
         Returns:
             (pd.DataFrame): 返回按照 timestamp 字段值从小到大排序的 pandas DataFrame 数组
         """
@@ -116,6 +64,24 @@ class PgPriceService:
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid sortOrder: {fetch_direction}"
             )
 
+        limit_value = None
+        if limit is not None:
+            if not TypeUtil.is_int(limit) or int(limit) <= 0:
+                raise ValueError(
+                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
+                    f"📀 invalid limit={limit}, expected positive int or None"
+                )
+            limit_value = int(limit)
+
+        if offset is None:
+            offset = 0
+        if not TypeUtil.is_int(offset) or int(offset) < 0:
+            raise ValueError(
+                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
+                f"📀 invalid offset={offset}, expected int >= 0"
+            )
+        offset_value = int(offset)
+
         #
         sql = """
             SELECT timestamp, open, high, low, close FROM prices
@@ -127,8 +93,6 @@ class PgPriceService:
             "pair": pair.strip().lower(),
             "exchange": exchange.strip().lower(),
             "timeframe": timeframe.value.strip().lower(),
-            "limit": int(limit),
-            "offset": int(offset),
         }
 
         #   确定从数据库的开头还是后面取数据
@@ -146,7 +110,14 @@ class PgPriceService:
             params["end_timestamp"] = int(timestamp_end)
 
         #
-        sql += f" ORDER BY timestamp {sortBy} LIMIT %(limit)s OFFSET %(offset)s"
+        sql += f" ORDER BY timestamp {sortBy}"
+        if limit_value is not None:
+            params["limit"] = limit_value
+            params["offset"] = offset_value
+            sql += " LIMIT %(limit)s OFFSET %(offset)s"
+        elif offset_value > 0:
+            params["offset"] = offset_value
+            sql += " OFFSET %(offset)s"
 
         #
         df = query_with_pandas(sql=sql, params=params)

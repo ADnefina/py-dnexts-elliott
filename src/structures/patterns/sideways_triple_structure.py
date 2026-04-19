@@ -102,7 +102,12 @@ class SidewaysTripleStructure(StructureBuilder):
         #
         #   检查 w-x-y 子浪
         #
-        err, up_sideways_double_valid_children = SidewaysDoubleStructure(job_payload=self.job_payload).check_children(
+        sideways_double_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=self.job_payload,
+            wave_type=EnumWaveType.SIDEWAYS_DOUBLE,
+            timeframe=self.job_payload.timeframe,
+        )
+        err, up_sideways_double_valid_children = SidewaysDoubleStructure(job_payload=sideways_double_payload).check_children(
             elliott_wave=elliott_wave
         )
         if not up_sideways_double_valid_children:

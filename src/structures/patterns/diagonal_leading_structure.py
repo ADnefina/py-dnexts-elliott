@@ -6,6 +6,7 @@ from typing import Optional, Tuple
 import ray
 
 from enums.enum_subwave_label import EnumSubwaveLabel
+from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
@@ -14,6 +15,7 @@ from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
 from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
+from utils.structure_util import StructureUtil
 
 from models.elliott_wave import ElliottWave
 
@@ -117,9 +119,19 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             timestamp_start=wave1_timestamp_start,
             timestamp_end=wave1_timestamp_extreme,
         )
-        err, wave1_detected_waves = ImpulseStructure(job_payload=child_job_payload).detect()
+        impulse_child_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=child_job_payload,
+            wave_type=EnumWaveType.IMPULSE,
+            timeframe=job_payload.child_timeframe,
+        )
+        err, wave1_detected_waves = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
-            err, wave1_detected_waves = DiagonalLeadingStructure(job_payload=child_job_payload).detect()
+            diagonal_child_payload = StructureUtil.with_fixed_compute_window(
+                job_payload=child_job_payload,
+                wave_type=EnumWaveType.DIAGONAL_LEADING,
+                timeframe=job_payload.child_timeframe,
+            )
+            err, wave1_detected_waves = DiagonalLeadingStructure(job_payload=diagonal_child_payload).detect()
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
@@ -142,7 +154,12 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             timestamp_start=wave3_timestamp_start,
             timestamp_end=wave3_timestamp_extreme,
         )
-        err, wave3_detected_waves = ImpulseStructure(job_payload=child_job_payload).detect()
+        impulse_child_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=child_job_payload,
+            wave_type=EnumWaveType.IMPULSE,
+            timeframe=job_payload.child_timeframe,
+        )
+        err, wave3_detected_waves = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
@@ -165,9 +182,19 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             timestamp_start=wave5_timestamp_start,
             timestamp_end=wave5_timestamp_extreme,
         )
-        err, wave5_detected_waves = ImpulseStructure(job_payload=child_job_payload).detect()
+        impulse_child_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=child_job_payload,
+            wave_type=EnumWaveType.IMPULSE,
+            timeframe=job_payload.child_timeframe,
+        )
+        err, wave5_detected_waves = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
-            err, wave5_detected_waves = DiagonalEndingStructure(job_payload=child_job_payload).detect()
+            diagonal_child_payload = StructureUtil.with_fixed_compute_window(
+                job_payload=child_job_payload,
+                wave_type=EnumWaveType.DIAGONAL_ENDING,
+                timeframe=job_payload.child_timeframe,
+            )
+            err, wave5_detected_waves = DiagonalEndingStructure(job_payload=diagonal_child_payload).detect()
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "

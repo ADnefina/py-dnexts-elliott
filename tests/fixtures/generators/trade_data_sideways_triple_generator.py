@@ -181,7 +181,9 @@ class TradeDataSidewaysTripleGenerator:
         else:
             # min_c, max_c = win_size_map.get(timeframe, (20, 40))
             # max_candle = max(min_c, min(max_candle, max_c))
-            min_c, max_candle = StructureUtil.get_safe_candle_range(wave_type=EnumWaveType.SIDEWAYS_TRIPLE, timeframe=tf)
+            compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.SIDEWAYS_TRIPLE, timeframe=tf)
+            min_c = compute_window.min
+            max_candle = compute_window.normal
 
         w_candles = int(max_candle * 0.22)
         x_candles = int(max_candle * 0.14)

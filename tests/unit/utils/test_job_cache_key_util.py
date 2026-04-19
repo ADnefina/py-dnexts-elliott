@@ -68,3 +68,32 @@ def test_job_cache_key_changes_for_business_inputs(monkeypatch):
     assert JobCacheKeyUtil.build(_payload(timestamp_end=1690200000000)) != base_key
     assert JobCacheKeyUtil.build(_payload(wave_type=EnumWaveType.ZIGZAG)) != base_key
     assert JobCacheKeyUtil.build(_payload(skip=16)) != base_key
+
+
+def test_job_cache_key_tracks_compute_window_but_normalizes_empty_fixed_max(monkeypatch):
+    _patch_config(monkeypatch)
+
+    fixed_zero_key = JobCacheKeyUtil.build(
+        _payload(
+            compute_window_level="fixed",
+            compute_window_min=15,
+            compute_window_max=0,
+        )
+    )
+    fixed_none_key = JobCacheKeyUtil.build(
+        _payload(
+            compute_window_level="fixed",
+            compute_window_min=15,
+            compute_window_max=None,
+        )
+    )
+    normal_key = JobCacheKeyUtil.build(
+        _payload(
+            compute_window_level="normal",
+            compute_window_min=15,
+            compute_window_max=256,
+        )
+    )
+
+    assert fixed_zero_key == fixed_none_key
+    assert normal_key != fixed_zero_key

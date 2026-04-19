@@ -152,10 +152,10 @@ def test_validate_waves_raises_when_candidate_id_is_missing(monkeypatch):
         structure.validate_waves([make_wave(option_values=(1, 0, 0, 0, 0))])
 
 
-def test_safe_query_dataframe_uses_expected_query_modes():
+def test_safe_query_dataframe_fixed_range_queries_without_limit():
     payload = make_payload()
     structure = ImpulseStructure(job_payload=payload)
-    df = make_df(row_count=40)
+    df = make_df(row_count=1)
     structure.price_service = FakePriceService(df=df)
 
     err, result = structure.safe_query_dataframe()
@@ -164,7 +164,82 @@ def test_safe_query_dataframe_uses_expected_query_modes():
     assert result is df
     assert structure.price_service.calls[0]["timestamp_start"] == payload.timestamp_start
     assert structure.price_service.calls[0]["timestamp_end"] == payload.timestamp_end
-    assert structure.price_service.calls[0]["limit"] == 1024
+    assert structure.price_service.calls[0]["limit"] is None
+
+
+def test_safe_query_dataframe_timestamp_start_only_uses_compute_window_max():
+    payload = make_payload()
+    payload.timestamp_end = 0
+    structure = ImpulseStructure(job_payload=payload)
+    df = make_df(row_count=payload.compute_window_min)
+    structure.price_service = FakePriceService(df=df)
+
+    err, result = structure.safe_query_dataframe()
+
+    assert err is None
+    assert result is df
+    assert structure.price_service.calls[0]["timestamp_start"] == payload.timestamp_start
+    assert structure.price_service.calls[0]["timestamp_end"] == 0
+    assert structure.price_service.calls[0]["limit"] == payload.compute_window_max
+
+
+def test_safe_query_dataframe_timestamp_end_only_uses_compute_window_max():
+    payload = make_payload()
+    payload.timestamp_start = 0
+    structure = ImpulseStructure(job_payload=payload)
+    df = make_df(row_count=payload.compute_window_min)
+    structure.price_service = FakePriceService(df=df)
+
+    err, result = structure.safe_query_dataframe()
+
+    assert err is None
+    assert result is df
+    assert structure.price_service.calls[0]["timestamp_start"] == 0
+    assert structure.price_service.calls[0]["timestamp_end"] == payload.timestamp_end
+    assert structure.price_service.calls[0]["limit"] == payload.compute_window_max
+
+
+def test_safe_query_dataframe_latest_uses_compute_window_max():
+    payload = make_payload()
+    payload.timestamp_start = 0
+    payload.timestamp_end = 0
+    structure = ImpulseStructure(job_payload=payload)
+    df = make_df(row_count=payload.compute_window_min)
+    structure.price_service = FakePriceService(df=df)
+
+    err, result = structure.safe_query_dataframe()
+
+    assert err is None
+    assert result is df
+    assert structure.price_service.calls[0]["timestamp_start"] == 0
+    assert structure.price_service.calls[0]["timestamp_end"] == 0
+    assert structure.price_service.calls[0]["limit"] == payload.compute_window_max
+
+
+def test_safe_query_dataframe_non_fixed_requires_compute_window_max():
+    payload = make_payload()
+    payload.timestamp_start = 0
+    payload.compute_window_max = 0
+    structure = ImpulseStructure(job_payload=payload)
+    structure.price_service = FakePriceService(df=make_df(row_count=payload.compute_window_min))
+
+    err, result = structure.safe_query_dataframe()
+
+    assert result is None
+    assert "invalid win_size_max=0 for non-fixed range" in err
+    assert structure.price_service.calls == []
+
+
+def test_safe_query_dataframe_non_fixed_requires_minimum_dataframe_length():
+    payload = make_payload()
+    payload.timestamp_start = 0
+    structure = ImpulseStructure(job_payload=payload)
+    structure.price_service = FakePriceService(df=make_df(row_count=payload.compute_window_min - 1))
+
+    err, result = structure.safe_query_dataframe()
+
+    assert result is None
+    assert f"less than win_size_min={payload.compute_window_min}" in err
 
 
 def test_auto_fix_timestamps_queries_when_start_is_zero():

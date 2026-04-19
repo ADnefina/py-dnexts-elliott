@@ -122,9 +122,19 @@ class ImpulseStructure(StructureBuilder):
             timestamp_start=wave1_timestamp_start,
             timestamp_end=wave1_timestamp_extreme,
         )
-        err, wave1_verified_wave_set = ImpulseStructure(job_payload=child_job_payload).detect()
+        impulse_child_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=child_job_payload,
+            wave_type=EnumWaveType.IMPULSE,
+            timeframe=job_payload.child_timeframe,
+        )
+        err, wave1_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
-            err, wave1_verified_wave_set = DiagonalLeadingStructure(job_payload=child_job_payload).detect()
+            diagonal_child_payload = StructureUtil.with_fixed_compute_window(
+                job_payload=child_job_payload,
+                wave_type=EnumWaveType.DIAGONAL_LEADING,
+                timeframe=job_payload.child_timeframe,
+            )
+            err, wave1_verified_wave_set = DiagonalLeadingStructure(job_payload=diagonal_child_payload).detect()
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
@@ -204,7 +214,12 @@ class ImpulseStructure(StructureBuilder):
             timestamp_start=wave3_timestamp_start,
             timestamp_end=wave3_timestamp_extreme,
         )
-        err, wave3_verified_wave_set = ImpulseStructure(job_payload=child_job_payload).detect()
+        impulse_child_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=child_job_payload,
+            wave_type=EnumWaveType.IMPULSE,
+            timeframe=job_payload.child_timeframe,
+        )
+        err, wave3_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
             msg = (
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
@@ -321,12 +336,22 @@ class ImpulseStructure(StructureBuilder):
             timestamp_start=wave5_timestamp_start,
             timestamp_end=wave5_timestamp_extreme,
         )
-        err, wave5_verified_wave_set = ImpulseStructure(job_payload=child_job_payload).detect()
+        impulse_child_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=child_job_payload,
+            wave_type=EnumWaveType.IMPULSE,
+            timeframe=job_payload.child_timeframe,
+        )
+        err, wave5_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
             if wave5_gross_price_mov <= wave3_gross_price_mov:
                 #   浪5的 结构运行总量 未超过 浪3，
                 #   再次看看浪5是否是终结楔形（Ending Diagonal）
-                err, wave5_verified_wave_set = DiagonalEndingStructure(job_payload=child_job_payload).detect()
+                diagonal_child_payload = StructureUtil.with_fixed_compute_window(
+                    job_payload=child_job_payload,
+                    wave_type=EnumWaveType.DIAGONAL_ENDING,
+                    timeframe=job_payload.child_timeframe,
+                )
+                err, wave5_verified_wave_set = DiagonalEndingStructure(job_payload=diagonal_child_payload).detect()
                 if err is not None:
                     msg = (
                         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "

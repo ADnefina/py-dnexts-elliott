@@ -105,7 +105,9 @@ class TradeDataImpulseGenerator:
         # 转换 timeframe
         tf = EnumTimeframe(timeframe)
         period_sec = TIMEFRAME_SECOND_MAP[tf]
-        win_min, win_max = StructureUtil.get_safe_candle_range(wave_type=EnumWaveType.IMPULSE, timeframe=tf)
+        compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.IMPULSE, timeframe=tf)
+        win_min = compute_window.min
+        win_max = compute_window.normal
 
         # 确定蜡烛数量：确保至少 win_min，且不超 win_max；max_candle 可用作上限
         if max_candle < win_min:

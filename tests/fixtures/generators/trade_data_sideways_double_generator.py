@@ -165,7 +165,9 @@ class TradeDataSidewaysDoubleGenerator:
     ) -> pd.DataFrame:
         tf_seconds = TIMEFRAME_SECOND_MAP[timeframe]
         tf = EnumTimeframe(timeframe)
-        min_candle, max_candle_range = StructureUtil.get_safe_candle_range(wave_type=EnumWaveType.SIDEWAYS_DOUBLE, timeframe=tf)
+        compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.SIDEWAYS_DOUBLE, timeframe=tf)
+        min_candle = compute_window.min
+        max_candle_range = compute_window.normal
 
         for _ in range(500):  # 尝试最多 500 次
             try:

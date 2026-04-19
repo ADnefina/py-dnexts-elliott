@@ -1,6 +1,8 @@
 import pytest
 from dnextsutils import EnumTimeframe
+from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_type import EnumWaveType
+from models.job_payload import JobPayload
 from utils.structure_util import StructureUtil
 
 
@@ -62,133 +64,98 @@ def test_batch_iter_365():
     assert loop_count >= 3
 
 
-def test_get_safe_candle_range():
-
-    expected_values = {
-        "impulse-tf1m": (15, 60),
-        "impulse-tf5m": (15, 60),
-        "impulse-tf15m": (15, 54),
-        "impulse-tf30m": (15, 45),
-        "impulse-tf1h": (15, 39),
-        "impulse-tf4h": (15, 36),
-        "impulse-tf1d": (15, 33),
-        "impulse-tf1w": (15, 30),
-        "impulse-tf1n": (15, 30),
-        "impulse-tf1y": (15, 30),
-        "diagonal_leading-tf1m": (15, 60),
-        "diagonal_leading-tf5m": (15, 60),
-        "diagonal_leading-tf15m": (15, 54),
-        "diagonal_leading-tf30m": (15, 45),
-        "diagonal_leading-tf1h": (15, 39),
-        "diagonal_leading-tf4h": (15, 36),
-        "diagonal_leading-tf1d": (15, 33),
-        "diagonal_leading-tf1w": (15, 30),
-        "diagonal_leading-tf1n": (15, 30),
-        "diagonal_leading-tf1y": (15, 30),
-        "diagonal_ending-tf1m": (15, 60),
-        "diagonal_ending-tf5m": (15, 60),
-        "diagonal_ending-tf15m": (15, 54),
-        "diagonal_ending-tf30m": (15, 45),
-        "diagonal_ending-tf1h": (15, 39),
-        "diagonal_ending-tf4h": (15, 36),
-        "diagonal_ending-tf1d": (15, 33),
-        "diagonal_ending-tf1w": (15, 30),
-        "diagonal_ending-tf1n": (15, 30),
-        "diagonal_ending-tf1y": (15, 30),
-        "triangle_contracting-tf1m": (15, 60),
-        "triangle_contracting-tf5m": (15, 60),
-        "triangle_contracting-tf15m": (15, 54),
-        "triangle_contracting-tf30m": (15, 45),
-        "triangle_contracting-tf1h": (15, 39),
-        "triangle_contracting-tf4h": (15, 36),
-        "triangle_contracting-tf1d": (15, 33),
-        "triangle_contracting-tf1w": (15, 30),
-        "triangle_contracting-tf1n": (15, 30),
-        "triangle_contracting-tf1y": (15, 30),
-        "triangle_expanding-tf1m": (15, 60),
-        "triangle_expanding-tf5m": (15, 60),
-        "triangle_expanding-tf15m": (15, 54),
-        "triangle_expanding-tf30m": (15, 45),
-        "triangle_expanding-tf1h": (15, 39),
-        "triangle_expanding-tf4h": (15, 36),
-        "triangle_expanding-tf1d": (15, 33),
-        "triangle_expanding-tf1w": (15, 30),
-        "triangle_expanding-tf1n": (15, 30),
-        "triangle_expanding-tf1y": (15, 30),
-        "flat-tf1m": (9, 36),
-        "flat-tf5m": (9, 36),
-        "flat-tf15m": (9, 32),
-        "flat-tf30m": (9, 27),
-        "flat-tf1h": (9, 23),
-        "flat-tf4h": (9, 21),
-        "flat-tf1d": (9, 19),
-        "flat-tf1w": (9, 18),
-        "flat-tf1n": (9, 18),
-        "flat-tf1y": (9, 18),
-        "zigzag-tf1m": (9, 36),
-        "zigzag-tf5m": (9, 36),
-        "zigzag-tf15m": (9, 32),
-        "zigzag-tf30m": (9, 27),
-        "zigzag-tf1h": (9, 23),
-        "zigzag-tf4h": (9, 21),
-        "zigzag-tf1d": (9, 19),
-        "zigzag-tf1w": (9, 18),
-        "zigzag-tf1n": (9, 18),
-        "zigzag-tf1y": (9, 18),
-        "zigzag_double-tf1m": (20, 100),
-        "zigzag_double-tf5m": (20, 100),
-        "zigzag_double-tf15m": (20, 90),
-        "zigzag_double-tf30m": (20, 75),
-        "zigzag_double-tf1h": (20, 65),
-        "zigzag_double-tf4h": (20, 60),
-        "zigzag_double-tf1d": (20, 55),
-        "zigzag_double-tf1w": (20, 50),
-        "zigzag_double-tf1n": (20, 50),
-        "zigzag_double-tf1y": (20, 50),
-        "zigzag_triple-tf1m": (30, 180),
-        "zigzag_triple-tf5m": (30, 180),
-        "zigzag_triple-tf15m": (30, 162),
-        "zigzag_triple-tf30m": (30, 135),
-        "zigzag_triple-tf1h": (30, 117),
-        "zigzag_triple-tf4h": (30, 108),
-        "zigzag_triple-tf1d": (30, 99),
-        "zigzag_triple-tf1w": (30, 90),
-        "zigzag_triple-tf1n": (30, 90),
-        "zigzag_triple-tf1y": (30, 90),
-        "sideways_double-tf1m": (20, 100),
-        "sideways_double-tf5m": (20, 100),
-        "sideways_double-tf15m": (20, 90),
-        "sideways_double-tf30m": (20, 75),
-        "sideways_double-tf1h": (20, 65),
-        "sideways_double-tf4h": (20, 60),
-        "sideways_double-tf1d": (20, 55),
-        "sideways_double-tf1w": (20, 50),
-        "sideways_double-tf1n": (20, 50),
-        "sideways_double-tf1y": (20, 50),
-        "sideways_triple-tf1m": (30, 180),
-        "sideways_triple-tf5m": (30, 180),
-        "sideways_triple-tf15m": (30, 162),
-        "sideways_triple-tf30m": (30, 135),
-        "sideways_triple-tf1h": (30, 117),
-        "sideways_triple-tf4h": (30, 108),
-        "sideways_triple-tf1d": (30, 99),
-        "sideways_triple-tf1w": (30, 90),
-        "sideways_triple-tf1n": (30, 90),
-        "sideways_triple-tf1y": (30, 90),
+def test_calc_compute_window_returns_min_and_monotonic_levels():
+    expected_min_by_wave_type = {
+        EnumWaveType.IMPULSE: 15,
+        EnumWaveType.DIAGONAL_LEADING: 15,
+        EnumWaveType.DIAGONAL_ENDING: 15,
+        EnumWaveType.TRIANGLE_CONTRACTING: 15,
+        EnumWaveType.TRIANGLE_EXPANDING: 15,
+        EnumWaveType.FLAT: 9,
+        EnumWaveType.ZIGZAG: 9,
+        EnumWaveType.ZIGZAG_DOUBLE: 20,
+        EnumWaveType.ZIGZAG_TRIPLE: 30,
+        EnumWaveType.SIDEWAYS_DOUBLE: 20,
+        EnumWaveType.SIDEWAYS_TRIPLE: 30,
     }
+
     for wt in EnumWaveType:
         for tf in EnumTimeframe:
-            min_candles, max_candles = StructureUtil.get_safe_candle_range(timeframe=tf, wave_type=wt)
-            key = f"{ wt.value.lower() }-tf{ tf.value }"
-            # expected_values.update({key: (min_candles, max_candles)})
-            e_values = expected_values.get(key)
-            assert min_candles >= 9
-            assert max_candles >= 9
-            assert min_candles == e_values[0]
-            assert max_candles == e_values[1]
+            compute_window = StructureUtil.calc_compute_window(timeframe=tf, wave_type=wt)
 
-    print(expected_values)
+            assert compute_window.min == expected_min_by_wave_type[wt]
+            assert compute_window.fast >= compute_window.min
+            assert compute_window.normal >= compute_window.fast
+            assert compute_window.deep >= compute_window.normal
+
+
+def test_calc_compute_window_uses_skip_and_min_candles():
+    compute_window = StructureUtil.calc_compute_window(
+        wave_type=EnumWaveType.IMPULSE,
+        timeframe=EnumTimeframe.one_hour,
+        skip=15,
+        min_candles=3,
+    )
+    larger_skip_window = StructureUtil.calc_compute_window(
+        wave_type=EnumWaveType.IMPULSE,
+        timeframe=EnumTimeframe.one_hour,
+        skip=30,
+        min_candles=3,
+    )
+    larger_min_window = StructureUtil.calc_compute_window(
+        wave_type=EnumWaveType.IMPULSE,
+        timeframe=EnumTimeframe.one_hour,
+        skip=15,
+        min_candles=4,
+    )
+
+    assert compute_window.as_dict() == {
+        "min": 15,
+        "fast": 128,
+        "normal": 256,
+        "deep": 512,
+    }
+    assert larger_skip_window.fast > compute_window.fast
+    assert larger_skip_window.normal > compute_window.normal
+    assert larger_skip_window.deep > compute_window.deep
+    assert larger_min_window.min == 20
+
+
+def test_with_fixed_compute_window_sets_min_and_clears_max():
+    payload = JobPayload(
+        market_trend=EnumMarketTrend.UPTREND,
+        wave_type=EnumWaveType.IMPULSE,
+        pair="BTC/USDT",
+        exchange="binance",
+        timeframe=EnumTimeframe.one_hour,
+        timeframe_stop=EnumTimeframe.fifteen_minutes,
+        skip=15,
+        timestamp_start=1690000000000,
+        timestamp_end=1690086400000,
+        compute_window_level="normal",
+        compute_window_min=15,
+        compute_window_max=256,
+    )
+
+    fixed_payload = StructureUtil.with_fixed_compute_window(
+        job_payload=payload,
+        wave_type=EnumWaveType.ZIGZAG_DOUBLE,
+        timeframe=EnumTimeframe.thirty_minutes,
+    )
+    expected_window = StructureUtil.calc_compute_window(
+        wave_type=EnumWaveType.ZIGZAG_DOUBLE,
+        timeframe=EnumTimeframe.thirty_minutes,
+        skip=payload.skip,
+        min_candles=3,
+    )
+
+    assert fixed_payload is not payload
+    assert fixed_payload.compute_window_level == "fixed"
+    assert fixed_payload.compute_window_min == expected_window.min
+    assert fixed_payload.compute_window_max == 0
+    assert payload.compute_window_level == "normal"
+    assert payload.compute_window_max == 256
 
 
 if __name__ == "__main__":
-    test_get_safe_candle_range()
+    test_calc_compute_window_returns_min_and_monotonic_levels()

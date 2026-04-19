@@ -70,6 +70,11 @@ runtime:
 #
 scan:
   config:
+    # fast   => 只试 fast
+    # normal => fast -> normal
+    # deep   => fast -> normal -> deep
+    compute_window_max_level: "normal" # fast / normal / deep
+
     max_processes: 16 # 最大 cpu 是用核心数
     head_trimming_search: False # 开启逐个缩短头部进行搜索
     check_geometries: True # 几何规则校验
@@ -80,6 +85,8 @@ scan:
     rule_version: "v1"
     algorithm_version: "v1"
   data_frame:
+    max_queries_per_wave_type: 0  # 0 不限制；否则限制单个 wave type 最大查询次数
+    max_found_per_wave_type: 1  # 0 不限制；否则限制单个 wave type 最大发现数量
     wave_types:
       - ZIGZAG
       - IMPULSE
@@ -95,4 +102,3 @@ scan:
       - 2024-08-05 00:00:00
       - 2025-01-20 00:00:00
       - 2025-04-07 00:00:00
-      - 2025-08-11 00:00:00

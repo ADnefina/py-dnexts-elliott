@@ -143,6 +143,10 @@ def run_analyzer():
             raise ValueError(f"invalid scan_wave_types.scan_wave_type={ scan_wave_type }")
 
     #
+    scan_compute_window_max_level = YmlConfigUtil.load_string("scan.config.compute_window_max_level", "normal")
+    scan_min_candles = YmlConfigUtil.load_int("scan.config.min_candles", 3)
+
+    #
     scan_pair = YmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
     scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
     scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
@@ -151,6 +155,20 @@ def run_analyzer():
 
     scan_time_start = YmlConfigUtil.load_string("scan.data_frame.time_start", None)  # 允许为空
     scan_time_end = YmlConfigUtil.load_string("scan.data_frame.time_end", None)
+
+    scan_max_queries_per_wave_type = YmlConfigUtil.load_int(
+        "scan.data_frame.max_queries_per_wave_type",
+        0,
+    )
+    scan_max_found_per_wave_type = YmlConfigUtil.load_int(
+        "scan.data_frame.max_found_per_wave_type",
+        0,
+    )
+    if scan_max_queries_per_wave_type < 0:
+        raise ValueError(f"invalid scan_max_queries_per_wave_type={scan_max_queries_per_wave_type}")
+
+    if scan_max_found_per_wave_type < 0:
+        raise ValueError(f"invalid scan_max_found_per_wave_type={scan_max_found_per_wave_type}")
 
     #
     #   解析配置
@@ -222,6 +240,8 @@ def run_analyzer():
     initial_timestamp_end = timestamp_end
     for scan_wave_type in scan_wave_types:
         timestamp_end = initial_timestamp_end
+        scan_query_count = 0
+        scan_found_count = 0
 
         #   run checkpoint
         RunCheckpoint.check()
@@ -231,15 +251,29 @@ def run_analyzer():
         structure_cls: StructureBase = StructureUtil.load_structure_class(class_name=structure_cls_name)
 
         #
-        win_size_min, win_size_max = StructureUtil.get_safe_candle_range(
-            wave_type=structure_type, timeframe=base_payload.timeframe
+        compute_window = StructureUtil.calc_compute_window(
+            wave_type=structure_type,
+            timeframe=base_payload.timeframe,
+            skip=base_payload.skip,
+            min_candles=scan_min_candles,
         )
-        if 0 == win_size_min:
-            raise ValueError(f"invalid timeframe[{scan_timeframe}]")
+        LogUtil.info(f"💎 compute_window={compute_window.as_dict()}, " f"max_level={scan_compute_window_max_level}")
+        #   TODO
+        #   compute_window 增加 is_valid 函数
 
         #
         unique_set = set()  #   这个 set 主要是用于除重
         while True:
+            if scan_max_queries_per_wave_type > 0 and scan_query_count >= scan_max_queries_per_wave_type:
+                LogUtil.success(
+                    f"🔚 reach max query limit for scan_wave_type={scan_wave_type}, "
+                    f"scan_query_count={scan_query_count}, "
+                    f"max={scan_max_queries_per_wave_type}"
+                )
+                break
+
+            # 1. 当前 timestamp_end 只计数一次
+            scan_query_count += 1
 
             #   run checkpoint
             RunCheckpoint.check()
@@ -248,38 +282,69 @@ def run_analyzer():
             LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
             LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
 
-            loop_payload = base_payload.derive(
-                timestamp_end=timestamp_end,
-                job_id=None,
-                child_timeframe=None,
-                parent_job_id=None,
-                parent_candidate_id=None,
-            )
-            dataframe_count = pg_price_service.query_dataframe_count(
-                pair=scan_pair,
-                exchange=scan_exchange,
-                timeframe=scan_timeframe,
-                timestamp_start=loop_payload.timestamp_start,
-                timestamp_end=loop_payload.timestamp_end,
-            )
-            if dataframe_count < win_size_max:
+            last_err = None
+            verified_wave_set = None
+            hit_payload = None
+            hit_compute_window_level = None
+            hit_compute_window_max = None
+            # 2. 同一个 timestamp_end 下逐级尝试
+            for compute_window_level, compute_window_max in compute_window.iter_until(scan_compute_window_max_level):
                 LogUtil.info(
-                    f"💡💡💡 dataframe_count={dataframe_count} is less than win_size_max={win_size_max}, so the constraint on timestamp_start is discarded."
+                    f"🧮 try compute_window_level={compute_window_level}, "
+                    f"win_size_min={compute_window.min}, win_size_max={compute_window_max}, "
+                    f"timestamp_end={timestamp_end}"
                 )
-                loop_payload.timestamp_start = 0
+
+                loop_payload = base_payload.derive(
+                    timestamp_end=timestamp_end,
+                    job_id=None,
+                    child_timeframe=None,
+                    parent_job_id=None,
+                    parent_candidate_id=None,
+                    compute_window_level=compute_window_level,
+                    compute_window_min=compute_window.min,
+                    compute_window_max=compute_window_max,
+                )
+                dataframe_count = pg_price_service.query_dataframe_count(
+                    pair=scan_pair,
+                    exchange=scan_exchange,
+                    timeframe=scan_timeframe,
+                    timestamp_start=loop_payload.timestamp_start,
+                    timestamp_end=loop_payload.timestamp_end,
+                )
+                if dataframe_count < compute_window_max:
+                    LogUtil.info(
+                        f"💡 dataframe_count={dataframe_count} is less than "
+                        f"compute_window_max={compute_window_max}, so timestamp_start is discarded."
+                    )
+                    loop_payload.timestamp_start = 0
+
+                #
+                #   verified_waves =
+                #   [
+                #       [MonoWaveUp, MonoWaveDown, MonoWaveUp, MonoWaveDown, MonoWaveUp],
+                #       ...
+                #   ]
+                #
+                structure_instance: StructureBase = structure_cls(job_payload=loop_payload)
+                err, verified_wave_set = structure_instance.detect()
+                last_err = err
+
+                if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
+                    hit_payload = loop_payload
+                    break
 
             #
-            #   verified_waves =
-            #   [
-            #       [MonoWaveUp, MonoWaveDown, MonoWaveUp, MonoWaveDown, MonoWaveUp],
-            #       ...
-            #   ]
+            # 3. 内层所有窗口结束后，再统一处理成功/失败
             #
-            structure_instance: StructureBase = structure_cls(job_payload=loop_payload)
-            err, verified_wave_set = structure_instance.detect()
-
             if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
-                LogUtil.success("✅ 发现目标")
+                # 处理 unique_set / scan_found_count / plot
+                hit_compute_window_level = compute_window_level
+                hit_compute_window_max = compute_window_max
+                LogUtil.success(
+                    f"✅ found target, compute_window_level={hit_compute_window_level}, "
+                    f"compute_window_max={hit_compute_window_max}"
+                )
                 wave: ElliottWave
                 for wave in verified_wave_set:
                     if not wave:
@@ -289,6 +354,8 @@ def run_analyzer():
                         LogUtil.warning("🐱 已经存在的波浪，不重复绘制")
                         continue
                     unique_set.add(wave)
+                    scan_found_count += 1  #   增加成功计数器
+
                     #
                     chart_title = (
                         f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
@@ -300,19 +367,28 @@ def run_analyzer():
                     )
                     PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
             else:
-                LogUtil.warning(f"⚠️ detect error: {err}")
+                LogUtil.warning(f"⚠️ detect error: {last_err}")
+
+            #   判断是否达到最大成功发现计数器
+            if scan_max_found_per_wave_type > 0 and scan_found_count >= scan_max_found_per_wave_type:
+                LogUtil.success(
+                    f"🎯 reach max found limit for scan_wave_type={scan_wave_type}, "
+                    f"scan_found_count={scan_found_count}, "
+                    f"max={scan_max_found_per_wave_type}"
+                )
+                break
 
             #   手动垃圾处理
             RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
-            #
+            # 4. 当前 timestamp_end 的所有窗口都处理完，最后才移动 timestamp
             count, previous_timestamp = pg_price_service.query_previous_scan_state(
                 pair=scan_pair,
                 exchange=scan_exchange,
                 timeframe=scan_timeframe,
                 timestamp=timestamp_end,
             )
-            if count is None or count < win_size_min:
+            if count is None or count < compute_window.min:
                 LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
                 break
             if not DatetimeUtil.is_valid_millisecond_timestamp(previous_timestamp):
