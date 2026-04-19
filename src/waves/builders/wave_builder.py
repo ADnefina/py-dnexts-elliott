@@ -11,7 +11,7 @@ from dnextsutils import LogUtil
 from dnextsutils import SysUtil
 from dnextsutils import YmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
-from utils.analysis_log_context import payload_context
+from utils.analysis_log_context import payload_context, prefix_timestamp_range
 
 
 class WaveBuilder(ABC):
@@ -44,8 +44,15 @@ class WaveBuilder(ABC):
             wxy_wave    - wxy_wave / wxyxxz_wave
         """
         LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🦄[S] | len_df={len(df)} will build waves. "
-            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            prefix_timestamp_range(
+                (
+                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🦄[S] | len_df={len(df)} will build waves. "
+                    f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
+                    f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}"
+                ),
+                self.job_payload.timestamp_start,
+                self.job_payload.timestamp_end,
+            )
         )
         AnalysisEventLogger.emit(
             "BUILD_WAVES_START",
@@ -138,7 +145,16 @@ class WaveBuilder(ABC):
         for __chunk_index, chunk_result in waves_batches:
             find_waves.extend(chunk_result)
         #
-        LogUtil.debug(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🦄[E] built { len(find_waves) } waves")
+        LogUtil.debug(
+            prefix_timestamp_range(
+                (
+                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🦄[E] built { len(find_waves) } waves, "
+                    f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}"
+                ),
+                self.job_payload.timestamp_start,
+                self.job_payload.timestamp_end,
+            )
+        )
         AnalysisEventLogger.emit(
             "BUILD_WAVES_END",
             payload_context(

@@ -30,7 +30,7 @@ from dnextsutils import SysUtil
 from dnextsutils import TypeUtil
 from dnextsutils import YmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
-from utils.analysis_log_context import payload_context, result_summary, summarize_error, timestamp_fields
+from utils.analysis_log_context import payload_context, prefix_timestamp_range, result_summary, summarize_error, timestamp_fields
 
 
 @ray.remote
@@ -267,13 +267,18 @@ class StructureBase(ABC):
         #   自动修补 job_payload.timestamp_start
         self.auto_fix_timestamps()
         LogUtil.debug(
-            f"{ method_name } :: 🌟🌟🌟[S] will start detecting, "
-            f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
-            f"market_trend={ self.job_payload.market_trend.value }, "
-            f"wave_category={ self.job_payload.wave_category.value }, wave_type={ self.job_payload.wave_type.value }, "
-            f"child_label={ self.job_payload.child_label_wave_name }, "
-            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
-            f"timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+            prefix_timestamp_range(
+                (
+                    f"{ method_name } :: 🌟🌟🌟[S] will start detecting, "
+                    f"market_trend={ self.job_payload.market_trend.value }, "
+                    f"wave_category={ self.job_payload.wave_category.value }, wave_type={ self.job_payload.wave_type.value }, "
+                    f"child_label={ self.job_payload.child_label_wave_name }, "
+                    f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
+                    f"timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+                ),
+                self.job_payload.timestamp_start,
+                self.job_payload.timestamp_end,
+            )
         )
         AnalysisEventLogger.emit(
             "DETECT_START",
@@ -362,9 +367,15 @@ class StructureBase(ABC):
                 self.pg_analysis_service.update_job_error(id=self.job_payload.job_id, error=normal_error)
 
                 LogUtil.debug(
-                    f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
-                    f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
-                    f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+                    prefix_timestamp_range(
+                        (
+                            f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
+                            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
+                            f"timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+                        ),
+                        self.job_payload.timestamp_start,
+                        self.job_payload.timestamp_end,
+                    )
                 )
                 AnalysisEventLogger.emit(
                     "DETECT_END",
@@ -388,9 +399,15 @@ class StructureBase(ABC):
         self.pg_analysis_service.update_job_result(id=self.job_payload.job_id, result=detect_result)
         self.pg_analysis_service.update_job_error(id=self.job_payload.job_id, error=normal_error)
         LogUtil.debug(
-            f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
-            f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
-            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+            prefix_timestamp_range(
+                (
+                    f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
+                    f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
+                    f"timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+                ),
+                self.job_payload.timestamp_start,
+                self.job_payload.timestamp_end,
+            )
         )
         AnalysisEventLogger.emit(
             "DETECT_END",
@@ -792,7 +809,7 @@ class StructureBase(ABC):
                     f"{method_name} :: invalid win_size_max={self.win_size_max} "
                     f"for non-fixed range, compute_window_level={self.compute_window_level}"
                 )
-                LogUtil.warning(msg)
+                LogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
                 AnalysisEventLogger.emit(
                     "DATAFRAME_QUERY_FAIL",
                     payload_context(
@@ -867,7 +884,7 @@ class StructureBase(ABC):
                 f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
                 f"timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
             AnalysisEventLogger.emit(
                 "DATAFRAME_QUERY_FAIL",
                 payload_context(
@@ -900,7 +917,7 @@ class StructureBase(ABC):
                 f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
                 f"timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
             AnalysisEventLogger.emit(
                 "DATAFRAME_QUERY_FAIL",
                 payload_context(

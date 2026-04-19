@@ -12,6 +12,7 @@ from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from structures.structure_builder import StructureBuilder
 from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
+from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
 
@@ -34,7 +35,7 @@ class DiagonalBaseStructure(StructureBuilder):
         err, find_waves = self.build_motive_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive 12345 wave, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -99,7 +100,7 @@ class DiagonalBaseStructure(StructureBuilder):
                 f"the structure did not unfold within the two channel lines, or its deviation exceeded 10% of the total price movement range, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_checker.check_channel_lines_converge():
@@ -113,7 +114,7 @@ class DiagonalBaseStructure(StructureBuilder):
                 f"the channel lines of the formation failed to converge, were not inclined in the same direction, or were completely horizontal, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_checker.check_intersection_beyond_pattern():
@@ -128,7 +129,7 @@ class DiagonalBaseStructure(StructureBuilder):
                 f"the channel lines of the formation failed to converge, were not inclined in the same direction, or were completely horizontal, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #
@@ -184,7 +185,7 @@ class DiagonalBaseStructure(StructureBuilder):
                 f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                 f"timestamp_start={wave2_timestamp_start}, timestamp_end={wave2_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -218,7 +219,7 @@ class DiagonalBaseStructure(StructureBuilder):
                 f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                 f"timestamp_start={wave4_timestamp_start}, timestamp_end={wave4_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -259,7 +260,7 @@ class DiagonalBaseStructure(StructureBuilder):
                     f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
-                LogUtil.warning(msg)
+                LogUtil.warning(prefix_embedded_timestamp_range(msg))
                 return (msg, False)
 
         #

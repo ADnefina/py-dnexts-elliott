@@ -9,6 +9,7 @@ from options.wave_option import WaveOption
 from options.wave_option_generator3 import WaveOptionGenerator3
 from dnextsutils import LogUtil
 from utils.structure_util import StructureUtil
+from utils.analysis_log_context import prefix_timestamp_range
 from dnextsutils import SysUtil
 from waves.analyzers.wave_analyzer_corrective3 import WaveAnalyzerCorrective3
 from waves.builders.wave_builder import WaveBuilder
@@ -70,7 +71,15 @@ class WaveBuilderCorrective3(WaveBuilder):
         candle_count = len_df - (wa.idx_start + 1)
         if candle_count < 9 - 1:  #   3浪，共9根，中间有一根可以共用
             LogUtil.warning(
-                f"WaveBuilderUpCorrectiveAbc.batch_build_waves_with_options :: not enough candles left, candle_count={ candle_count }"
+                prefix_timestamp_range(
+                    (
+                        f"WaveBuilderUpCorrectiveAbc.batch_build_waves_with_options :: not enough candles left, "
+                        f"candle_count={ candle_count }, timestamp_start={job_payload.timestamp_start}, "
+                        f"timestamp_end={job_payload.timestamp_end}"
+                    ),
+                    job_payload.timestamp_start,
+                    job_payload.timestamp_end,
+                )
             )
             return loop_index, []
 

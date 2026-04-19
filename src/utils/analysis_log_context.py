@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
-from dnextsutils import YmlConfigUtil, get_enum_timeframe_value
+from dnextsutils import DatetimeUtil, YmlConfigUtil, get_enum_timeframe_value
 
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
@@ -30,6 +31,51 @@ def timestamp_fields(prefix: str, timestamp: Any) -> dict[str, Any]:
         f"{prefix}_utc": utc_dt.isoformat().replace("+00:00", "Z"),
         f"{prefix}_local": utc_dt.astimezone(local_tz).isoformat(),
     }
+
+
+def timestamp_range_text(timestamp_start: Any, timestamp_end: Any) -> Optional[str]:
+    if not isinstance(timestamp_start, int) or not isinstance(timestamp_end, int):
+        return None
+    if timestamp_start <= 0 or timestamp_end <= 0:
+        return None
+
+    timezone_name = YmlConfigUtil.load_string("log.analysis.local_timezone", "Asia/Shanghai")
+    fmt = "%Y-%m-%d %H:%M:%S"
+    return (
+        f"[{DatetimeUtil.format_timestamp(timestamp_start, timezone_str=timezone_name, fmt=fmt)} ~ "
+        f"{DatetimeUtil.format_timestamp(timestamp_end, timezone_str=timezone_name, fmt=fmt)}]"
+    )
+
+
+def prefix_timestamp_range(message: str, timestamp_start: Any, timestamp_end: Any) -> str:
+    range_text = timestamp_range_text(timestamp_start=timestamp_start, timestamp_end=timestamp_end)
+    if range_text is None:
+        return message
+    return f"{range_text} {message}"
+
+
+def prefix_embedded_timestamp_range(message: str) -> str:
+    """
+    Prefix a plain LogUtil message when it already contains timestamp_start and
+    timestamp_end values. This keeps older f-string logs readable without
+    changing their existing diagnostic payload.
+    """
+    if not isinstance(message, str):
+        return message
+    if re.match(r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ~ ", message):
+        return message
+
+    for start_key, end_key in (
+        ("timestamp_start", "timestamp_end"),
+        ("timestamps_start", "timestamps_end"),
+        ("wave_timestamp_start", "wave_timestamp_end"),
+        ("wave5_timestamp_start", "wave5_timestamp_extreme"),
+    ):
+        match = re.search(rf"{start_key}=([0-9]+),\s*{end_key}=([0-9]+)", message)
+        if match:
+            return prefix_timestamp_range(message, int(match.group(1)), int(match.group(2)))
+
+    return message
 
 
 def payload_context(payload: Optional[JobPayload], **extra: Any) -> dict[str, Any]:

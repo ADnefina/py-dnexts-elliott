@@ -44,7 +44,7 @@ from dnextsutils import TimeframeUtil
 from dnextsutils import TypeUtil
 from dnextsutils import YmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
-from utils.analysis_log_context import payload_context, result_summary, summarize_error
+from utils.analysis_log_context import payload_context, prefix_timestamp_range, result_summary, summarize_error
 
 from dnextscompute import PgRunAgent
 from dnextscompute import set_run_token, get_run_token
@@ -244,7 +244,11 @@ def detect_main_wave(
 
             #
             LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
-            LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
+            LogUtil.info(prefix_timestamp_range(
+                f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}",
+                scan_timestamp_start,
+                timestamp_end,
+            ))
             scan_id = f"{scan_pair}-{scan_exchange}-{scan_timeframe.value}-{structure_type.value}-{timestamp_end}"
             AnalysisEventLogger.emit(
                 "SCAN_ATTEMPT_START",
@@ -267,12 +271,6 @@ def detect_main_wave(
             # 2. 同一个 timestamp_end 下逐级尝试
             for compute_window_level, compute_window_max in compute_window.iter_until(scan_compute_window_max_level):
                 attempt_id = f"{scan_id}-{compute_window_level}"
-                LogUtil.info(
-                    f"🧮 try compute_window_level={compute_window_level}, "
-                    f"win_size_min={compute_window.min}, win_size_max={compute_window_max}, "
-                    f"timestamp_end={timestamp_end}"
-                )
-
                 loop_payload = base_payload.derive(
                     timestamp_end=timestamp_end,
                     job_id=None,
@@ -284,6 +282,17 @@ def detect_main_wave(
                     compute_window_level=compute_window_level,
                     compute_window_min=compute_window.min,
                     compute_window_max=compute_window_max,
+                )
+                LogUtil.info(
+                    prefix_timestamp_range(
+                        (
+                            f"🧮 try compute_window_level={compute_window_level}, "
+                            f"win_size_min={compute_window.min}, win_size_max={compute_window_max}, "
+                            f"timestamp_start={loop_payload.timestamp_start}, timestamp_end={loop_payload.timestamp_end}"
+                        ),
+                        loop_payload.timestamp_start,
+                        loop_payload.timestamp_end,
+                    )
                 )
 
                 dataframe_count = pg_price_service.query_dataframe_count(

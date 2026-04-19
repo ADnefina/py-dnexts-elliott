@@ -19,7 +19,13 @@ from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
 from dnextsutils import TypeUtil
 from utils.analysis_event_logger import AnalysisEventLogger
-from utils.analysis_log_context import payload_context, result_summary, summarize_error, wave_context
+from utils.analysis_log_context import (
+    payload_context,
+    prefix_embedded_timestamp_range,
+    result_summary,
+    summarize_error,
+    wave_context,
+)
 from utils.structure_util import StructureUtil
 
 from models.elliott_wave import ElliottWave
@@ -42,7 +48,7 @@ class ImpulseStructure(StructureBuilder):
         err, find_waves = self.build_motive_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive/UpImpulse wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, None
 
         #
@@ -152,7 +158,7 @@ class ImpulseStructure(StructureBuilder):
                     f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={wave1_timestamp_start}, timestamp_end={wave1_timestamp_extreme}, err={err}"
                 )
-                LogUtil.warning(msg)
+                LogUtil.warning(prefix_embedded_timestamp_range(msg))
                 _emit_child_verify_fail(
                     parent_payload=job_payload,
                     elliott_wave=elliott_wave,
@@ -194,7 +200,7 @@ class ImpulseStructure(StructureBuilder):
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave2_timestamp_start}, timestamp_end={wave2_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -216,7 +222,7 @@ class ImpulseStructure(StructureBuilder):
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave2_gross_price_mov_greater_than_wave1_child24={ wave2_gross_price_mov_greater_than_wave1_child24 }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -246,7 +252,7 @@ class ImpulseStructure(StructureBuilder):
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave3_timestamp_start}, timestamp_end={wave3_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             _emit_child_verify_fail(
                 parent_payload=job_payload,
                 elliott_wave=elliott_wave,
@@ -277,7 +283,7 @@ class ImpulseStructure(StructureBuilder):
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave2_gross_price_mov_greater_than_wave3_child24={ wave2_gross_price_mov_greater_than_wave3_child24 }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -312,7 +318,7 @@ class ImpulseStructure(StructureBuilder):
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave4_timestamp_start}, timestamp_end={wave4_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return err, False
 
         #
@@ -334,7 +340,7 @@ class ImpulseStructure(StructureBuilder):
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave4_gross_price_mov_greater_than_wave3_child24={ wave4_gross_price_mov_greater_than_wave3_child24 }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -347,7 +353,7 @@ class ImpulseStructure(StructureBuilder):
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"wave5_timestamp_start={wave5_timestamp_start}, wave5_timestamp_extreme={wave5_timestamp_extreme}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -393,7 +399,7 @@ class ImpulseStructure(StructureBuilder):
                         f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                         f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                     )
-                    LogUtil.warning(msg)
+                    LogUtil.warning(prefix_embedded_timestamp_range(msg))
                     _emit_child_verify_fail(
                         parent_payload=job_payload,
                         elliott_wave=elliott_wave,
@@ -411,7 +417,7 @@ class ImpulseStructure(StructureBuilder):
                     f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
-                LogUtil.warning(msg)
+                LogUtil.warning(prefix_embedded_timestamp_range(msg))
                 _emit_child_verify_fail(
                     parent_payload=job_payload,
                     elliott_wave=elliott_wave,
@@ -446,7 +452,7 @@ class ImpulseStructure(StructureBuilder):
                 f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave4_gross_price_mov_greater_than_wave5_child24={ wave4_gross_price_mov_greater_than_wave5_child24 }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #

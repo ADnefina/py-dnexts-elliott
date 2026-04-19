@@ -13,6 +13,7 @@ from rules.conditions.zigzag_rule import ZigzagRule
 from structures.structure_builder import StructureBuilder
 from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
+from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
 if TYPE_CHECKING:
@@ -35,7 +36,7 @@ class ZigzagStructure(StructureBuilder):
         err, find_waves = self.build_corrective3_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective abc wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -115,7 +116,7 @@ class ZigzagStructure(StructureBuilder):
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveA_timestamp_start}, timestamp_end={waveA_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #   是否是引导楔形
@@ -152,7 +153,7 @@ class ZigzagStructure(StructureBuilder):
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -193,7 +194,7 @@ class ZigzagStructure(StructureBuilder):
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #   浪C 是终结楔形
@@ -209,7 +210,7 @@ class ZigzagStructure(StructureBuilder):
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #

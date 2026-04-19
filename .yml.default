@@ -26,8 +26,16 @@ agent:
 # 'NOTSET': NOTSET,
 log:
   dir: "logs"
-  level: "DEBUG"
+  level: "TRACE"
   console: False
+  analysis:
+    enabled: true
+    file: "logs/analysis-events-{date}.jsonl"
+    local_timezone: "Asia/Shanghai"
+    rule_violation_detail: false
+    rule_violation_top_n: 20
+    cache_hit_detail: "first_only"
+    detect_result_full: false
 
 console:
   dir: "consoles"

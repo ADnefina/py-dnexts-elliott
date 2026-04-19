@@ -13,6 +13,7 @@ from rules.conditions.triangle_base_rule import TriangleBaseRule
 from structures.structure_builder import StructureBuilder
 from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
+from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ class TriangleBaseStructure(StructureBuilder):
         err, find_waves = self.build_corrective5_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/TriangleBaseStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -97,7 +98,7 @@ class TriangleBaseStructure(StructureBuilder):
                 f"do not show convergence or divergence; they are already parallel, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_result["is_all_waves_bcd_within_channel_tolerance"]:
@@ -108,7 +109,7 @@ class TriangleBaseStructure(StructureBuilder):
                 f"price fluctuations exceed the outer 10% range of the A-C and B-D channel lines, which are based on the length of Wave C, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_result["is_wave_e_within_bd_channel_tolerance"]:
@@ -119,7 +120,7 @@ class TriangleBaseStructure(StructureBuilder):
                 f"channel line or its price fluctuation exceeds 10% of the length of Wave D, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if EnumWaveType.TRIANGLE_EXPANDING == job_payload.wave_type:
@@ -132,7 +133,7 @@ class TriangleBaseStructure(StructureBuilder):
                     f"the A-C channel line or its price fluctuation exceeds 10% of the length of Wave B, "
                     f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
                 )
-                LogUtil.warning(msg)
+                LogUtil.warning(prefix_embedded_timestamp_range(msg))
                 return (msg, False)
 
         if not geometry_result["is_valid_ct_et_intersections"]:
@@ -143,7 +144,7 @@ class TriangleBaseStructure(StructureBuilder):
                 f"channel lines fails to occur both beyond the end of a CT and before the beginning of an ET, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_result["is_channel_intersection_within_future_limit"]:
@@ -154,7 +155,7 @@ class TriangleBaseStructure(StructureBuilder):
                 f"channel lines intersect in the future exceeds six times the length of Wave E, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #
@@ -201,7 +202,7 @@ class TriangleBaseStructure(StructureBuilder):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #

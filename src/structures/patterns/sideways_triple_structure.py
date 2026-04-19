@@ -16,6 +16,7 @@ from structures.structure_builder import StructureBuilder
 from dnextsutils import LogUtil, RuntimeUtil
 from utils.structure_util import StructureUtil
 from dnextsutils import SysUtil
+from utils.analysis_log_context import prefix_embedded_timestamp_range
 
 if TYPE_CHECKING:
     from models.elliott_wave import ElliottWave
@@ -36,7 +37,7 @@ class SidewaysTripleStructure(StructureBuilder):
         err, find_waves = self.build_corrective5_waves(wxyxxz_wave=True)
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/SidewaysTripleStructure wave : err={err}"
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -116,7 +117,7 @@ class SidewaysTripleStructure(StructureBuilder):
                 f"up_sideways_double_valid_children={up_sideways_double_valid_children}, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -181,7 +182,7 @@ class SidewaysTripleStructure(StructureBuilder):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveXX_timestamp_start}, timestamp_end={waveXX_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -221,7 +222,7 @@ class SidewaysTripleStructure(StructureBuilder):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveZ_timestamp_start}, timestamp_end={waveZ_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #

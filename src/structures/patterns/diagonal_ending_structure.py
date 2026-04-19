@@ -15,6 +15,7 @@ from rules.conditions.diagonal_ending_rule import DiagonalEndingRule
 from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
 from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
+from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
 if TYPE_CHECKING:
@@ -34,7 +35,7 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
         err, super_verified_wave_set = super().detect_waves()
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to call super()->detect, pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, None
 
         #
@@ -127,7 +128,7 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave1_timestamp_start}, timestamp_end={wave1_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #
@@ -154,7 +155,7 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave3_timestamp_start}, timestamp_end={wave3_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #
@@ -181,7 +182,7 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #

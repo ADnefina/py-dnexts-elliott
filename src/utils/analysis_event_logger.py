@@ -3,7 +3,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from dnextsutils import YmlConfigUtil
+from dnextsutils import DatetimeUtil, YmlConfigUtil
 
 
 class AnalysisEventLogger:
@@ -93,6 +93,7 @@ class AnalysisEventLogger:
         }
         if payload:
             record.update(_json_safe(payload))
+        _add_timestamp_display_fields(record)
 
         line = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
         encoded = line.encode("utf-8")
@@ -119,3 +120,46 @@ def _json_safe(value: Any) -> Any:
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     return str(value)
+
+
+def _add_timestamp_display_fields(record: dict[str, Any]) -> None:
+    """
+    Keep millisecond timestamps for filtering, and add Beijing-time strings for
+    offline reading. The common start/end pairs cover scan payloads, candidate
+    waves and dataframe query windows.
+    """
+    timezone_str = YmlConfigUtil.load_string("log.analysis.local_timezone", "Asia/Shanghai")
+    fmt = "%Y-%m-%d %H:%M:%S"
+
+    for key, value in list(record.items()):
+        if not str(key).endswith("timestamp_start") and not str(key).endswith("timestamp_end"):
+            continue
+        formatted = _format_timestamp_display(value, timezone_str=timezone_str, fmt=fmt)
+        if formatted is not None:
+            record[f"{key}_text"] = formatted
+
+    _add_timestamp_range(record, "timestamp", timezone_str=timezone_str, fmt=fmt)
+    _add_timestamp_range(record, "wave_timestamp", timezone_str=timezone_str, fmt=fmt)
+    _add_timestamp_range(record, "df_timestamp", timezone_str=timezone_str, fmt=fmt)
+
+
+def _add_timestamp_range(record: dict[str, Any], prefix: str, *, timezone_str: str, fmt: str) -> None:
+    start = _format_timestamp_display(record.get(f"{prefix}_start"), timezone_str=timezone_str, fmt=fmt)
+    end = _format_timestamp_display(record.get(f"{prefix}_end"), timezone_str=timezone_str, fmt=fmt)
+    if start is not None and end is not None:
+        record[f"{prefix}_range"] = f"[{start} ~ {end}]"
+
+
+def _format_timestamp_display(value: Any, *, timezone_str: str, fmt: str) -> Optional[str]:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        timestamp = value
+    elif isinstance(value, str) and value.isdigit():
+        timestamp = int(value)
+    else:
+        return None
+
+    if timestamp <= 0:
+        return None
+    return DatetimeUtil.format_timestamp(timestamp, timezone_str=timezone_str, fmt=fmt)

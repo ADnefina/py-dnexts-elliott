@@ -7,7 +7,12 @@ from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from utils.analysis_event_logger import AnalysisEventLogger
-from utils.analysis_log_context import payload_context
+from utils.analysis_log_context import (
+    payload_context,
+    prefix_embedded_timestamp_range,
+    prefix_timestamp_range,
+    timestamp_range_text,
+)
 
 
 def test_analysis_event_logger_writes_jsonl(tmp_path):
@@ -39,6 +44,34 @@ def test_analysis_event_logger_can_be_disabled(tmp_path):
         AnalysisEventLogger.reset_for_tests()
 
     assert not path.exists()
+
+
+def test_analysis_event_logger_adds_beijing_timestamp_ranges(tmp_path):
+    path = tmp_path / "events.jsonl"
+    AnalysisEventLogger.configure_for_tests(enabled=True, path=str(path), run_id="test-run")
+
+    try:
+        AnalysisEventLogger.emit(
+            "UNIT_EVENT",
+            {
+                "timestamp_start": 1775368800000,
+                "timestamp_end": 1775653200000,
+                "wave_timestamp_start": 1775368800000,
+                "wave_timestamp_end": 1775653200000,
+                "df_timestamp_start": "1775368800000",
+                "df_timestamp_end": "1775653200000",
+            },
+        )
+    finally:
+        AnalysisEventLogger.reset_for_tests()
+
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    row = rows[0]
+    assert row["timestamp_start_text"] == "2026-04-05 14:00:00"
+    assert row["timestamp_end_text"] == "2026-04-08 21:00:00"
+    assert row["timestamp_range"] == "[2026-04-05 14:00:00 ~ 2026-04-08 21:00:00]"
+    assert row["wave_timestamp_range"] == "[2026-04-05 14:00:00 ~ 2026-04-08 21:00:00]"
+    assert row["df_timestamp_range"] == "[2026-04-05 14:00:00 ~ 2026-04-08 21:00:00]"
 
 
 def test_payload_context_contains_filterable_business_fields():
@@ -97,3 +130,27 @@ def test_payload_context_does_not_override_logger_run_id_when_payload_has_none(t
 
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert rows[0]["run_id"] == "fallback-run"
+
+
+def test_timestamp_range_text_formats_beijing_range_for_text_logs():
+    assert timestamp_range_text(1775368800000, 1775653200000) == "[2026-04-05 14:00:00 ~ 2026-04-08 21:00:00]"
+    assert (
+        prefix_timestamp_range("message", 1775368800000, 1775653200000)
+        == "[2026-04-05 14:00:00 ~ 2026-04-08 21:00:00] message"
+    )
+    assert prefix_timestamp_range("message", 0, 1775653200000) == "message"
+
+
+def test_prefix_embedded_timestamp_range_parses_existing_log_messages():
+    msg = "detect failed, timestamp_start=1775368800000, timestamp_end=1775653200000, err=bad"
+    wave_msg = "rule failed, wave_timestamp_start=1775368800000, wave_timestamp_end=1775653200000"
+
+    assert prefix_embedded_timestamp_range(msg) == (
+        "[2026-04-05 14:00:00 ~ 2026-04-08 21:00:00] "
+        "detect failed, timestamp_start=1775368800000, timestamp_end=1775653200000, err=bad"
+    )
+    assert prefix_embedded_timestamp_range(wave_msg) == (
+        "[2026-04-05 14:00:00 ~ 2026-04-08 21:00:00] "
+        "rule failed, wave_timestamp_start=1775368800000, wave_timestamp_end=1775653200000"
+    )
+    assert prefix_embedded_timestamp_range("no timestamp here") == "no timestamp here"

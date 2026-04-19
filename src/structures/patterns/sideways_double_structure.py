@@ -13,6 +13,7 @@ from rules.conditions.sideways_double_rule import SidewaysDoubleRule
 from structures.structure_builder import StructureBuilder
 from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
+from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
 if TYPE_CHECKING:
@@ -33,7 +34,7 @@ class SidewaysDoubleStructure(StructureBuilder):
         err, find_waves = self.build_corrective3_waves(wxy_wave=True)
         if err is not None:
             msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/SidewaysDoubleStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -118,7 +119,7 @@ class SidewaysDoubleStructure(StructureBuilder):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveW_timestamp_start}, timestamp_end={waveW_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #   浪W 是否是锯齿结构
@@ -160,7 +161,7 @@ class SidewaysDoubleStructure(StructureBuilder):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveX_timestamp_start}, timestamp_end={waveX_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -197,7 +198,7 @@ class SidewaysDoubleStructure(StructureBuilder):
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveY_timestamp_start}, timestamp_end={waveY_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(msg)
+            LogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -230,7 +231,7 @@ class SidewaysDoubleStructure(StructureBuilder):
                     f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={waveY_timestamp_start}, timestamp_end={waveY_timestamp_extreme}, err={err}"
                 )
-                LogUtil.warning(msg)
+                LogUtil.warning(prefix_embedded_timestamp_range(msg))
                 return (msg, False)
 
         #

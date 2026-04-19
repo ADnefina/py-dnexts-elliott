@@ -10,7 +10,7 @@ from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
 from dnextsutils import LogUtil
 from utils.analysis_event_logger import AnalysisEventLogger
-from utils.analysis_log_context import payload_context, wave_context
+from utils.analysis_log_context import payload_context, prefix_embedded_timestamp_range, wave_context
 
 
 #
@@ -148,9 +148,11 @@ class RuleValidator:
             if not rule_function(wave0, wave1):
                 self.__emit_rule_fail(wave_rule=wave_rule, rule_key=rule_key, rule_message=rule_message)
                 LogUtil.info(
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
-                    f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
-                    f"pivot_timestamps={ self.elliott_wave.get_pivot_timestamps() }"
+                    prefix_embedded_timestamp_range(
+                        f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
+                        f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
+                        f"pivot_timestamps={ self.elliott_wave.get_pivot_timestamps() }"
+                    )
                 )
                 return False
 
@@ -162,9 +164,11 @@ class RuleValidator:
             if not rule_function(wave0, wave1, wave2):
                 self.__emit_rule_fail(wave_rule=wave_rule, rule_key=rule_key, rule_message=rule_message)
                 LogUtil.info(
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
-                    f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
-                    f"pivot_timestamps={ self.elliott_wave.get_pivot_timestamps() }"
+                    prefix_embedded_timestamp_range(
+                        f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
+                        f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
+                        f"pivot_timestamps={ self.elliott_wave.get_pivot_timestamps() }"
+                    )
                 )
                 return False
 
@@ -177,9 +181,11 @@ class RuleValidator:
             if not rule_function(wave0, wave1, wave2, wave3):
                 self.__emit_rule_fail(wave_rule=wave_rule, rule_key=rule_key, rule_message=rule_message)
                 LogUtil.info(
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
-                    f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
-                    f"pivot_timestamps={ self.elliott_wave.get_pivot_timestamps() }"
+                    prefix_embedded_timestamp_range(
+                        f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
+                        f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
+                        f"pivot_timestamps={ self.elliott_wave.get_pivot_timestamps() }"
+                    )
                 )
                 return False
 
@@ -193,9 +199,11 @@ class RuleValidator:
             if not rule_function(wave0, wave1, wave2, wave3, wave4):
                 self.__emit_rule_fail(wave_rule=wave_rule, rule_key=rule_key, rule_message=rule_message)
                 LogUtil.info(
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
-                    f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
-                    f"pivot_timestamps={ self.elliott_wave.get_pivot_timestamps() }"
+                    prefix_embedded_timestamp_range(
+                        f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
+                        f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
+                        f"pivot_timestamps={ self.elliott_wave.get_pivot_timestamps() }"
+                    )
                 )
                 return False
 
