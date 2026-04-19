@@ -13,6 +13,8 @@ import gc
 from dnextsutils import RuntimeUtil, SysUtil
 from dnextsutils import LogUtil
 from structures.structure_base import StructureBase
+from utils.analysis_event_logger import AnalysisEventLogger
+from utils.analysis_log_context import payload_context, summarize_error
 from waves.builders.wave_builder_corrective3 import WaveBuilderCorrective3
 from waves.builders.wave_builder_corrective5 import WaveBuilderCorrective5
 from waves.builders.wave_builder_motive import WaveBuilderMotive
@@ -76,6 +78,15 @@ class StructureBuilder(StructureBase):
         #
         if find_waves is None:
             LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
+            AnalysisEventLogger.emit(
+                "BUILD_WAVES_EMPTY",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    error_summary=summarize_error(err),
+                ),
+                level="WARNING",
+            )
             return err, None
 
         find_wave_count = len(find_waves)
@@ -86,6 +97,15 @@ class StructureBuilder(StructureBase):
             return None, find_waves
         else:
             LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no waves were found")
+            AnalysisEventLogger.emit(
+                "BUILD_WAVES_EMPTY",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    error_summary="no motive waves were found",
+                ),
+                level="WARNING",
+            )
             return f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no motive waves were found", None
 
     #
@@ -126,6 +146,15 @@ class StructureBuilder(StructureBase):
         #
         if find_waves is None:
             LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
+            AnalysisEventLogger.emit(
+                "BUILD_WAVES_EMPTY",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    error_summary=summarize_error(err),
+                ),
+                level="WARNING",
+            )
             return err, None
 
         find_wave_count = len(find_waves)
@@ -136,6 +165,15 @@ class StructureBuilder(StructureBase):
             return None, find_waves
         else:
             LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no waves were found")
+            AnalysisEventLogger.emit(
+                "BUILD_WAVES_EMPTY",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    error_summary="no corrective abc wave were found",
+                ),
+                level="WARNING",
+            )
             return f"{ self.__class__.__name__ } :: no corrective abc wave were found", None
 
     #
@@ -176,6 +214,15 @@ class StructureBuilder(StructureBase):
         #
         if find_waves is None:
             LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
+            AnalysisEventLogger.emit(
+                "BUILD_WAVES_EMPTY",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    error_summary=summarize_error(err),
+                ),
+                level="WARNING",
+            )
             return err, None
 
         find_wave_count = len(find_waves)
@@ -186,4 +233,13 @@ class StructureBuilder(StructureBase):
             return None, find_waves
         else:
             LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no waves were found")
+            AnalysisEventLogger.emit(
+                "BUILD_WAVES_EMPTY",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    error_summary="no corrective abcde wave were found",
+                ),
+                level="WARNING",
+            )
             return f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no corrective abcde wave were found", None

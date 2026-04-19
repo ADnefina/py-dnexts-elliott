@@ -9,6 +9,8 @@ from rules.wave_rule import WaveRule
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
 from dnextsutils import LogUtil
+from utils.analysis_event_logger import AnalysisEventLogger
+from utils.analysis_log_context import payload_context, wave_context
 
 
 #
@@ -144,6 +146,7 @@ class RuleValidator:
             wave0 = self.wave_dict.get(rule_subwave_names[0])
             wave1 = self.wave_dict.get(rule_subwave_names[1])
             if not rule_function(wave0, wave1):
+                self.__emit_rule_fail(wave_rule=wave_rule, rule_key=rule_key, rule_message=rule_message)
                 LogUtil.info(
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
                     f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
@@ -157,6 +160,7 @@ class RuleValidator:
             wave1 = self.wave_dict.get(rule_subwave_names[1])
             wave2 = self.wave_dict.get(rule_subwave_names[2])
             if not rule_function(wave0, wave1, wave2):
+                self.__emit_rule_fail(wave_rule=wave_rule, rule_key=rule_key, rule_message=rule_message)
                 LogUtil.info(
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
                     f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
@@ -171,6 +175,7 @@ class RuleValidator:
             wave2 = self.wave_dict.get(rule_subwave_names[2])
             wave3 = self.wave_dict.get(rule_subwave_names[3])
             if not rule_function(wave0, wave1, wave2, wave3):
+                self.__emit_rule_fail(wave_rule=wave_rule, rule_key=rule_key, rule_message=rule_message)
                 LogUtil.info(
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
                     f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
@@ -186,6 +191,7 @@ class RuleValidator:
             wave3 = self.wave_dict.get(rule_subwave_names[3])
             wave4 = self.wave_dict.get(rule_subwave_names[4])
             if not rule_function(wave0, wave1, wave2, wave3, wave4):
+                self.__emit_rule_fail(wave_rule=wave_rule, rule_key=rule_key, rule_message=rule_message)
                 LogUtil.info(
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
                     f"rule violation : {wave_rule.name} > {rule_key} : {rule_message} | { common_debug_info }, "
@@ -201,6 +207,16 @@ class RuleValidator:
 
         #
         return True
+
+    def __emit_rule_fail(self, wave_rule: WaveRule, rule_key: str, rule_message: str) -> None:
+        context = payload_context(
+            self.job_payload,
+            rule_name=wave_rule.name,
+            rule_key=rule_key,
+            message=rule_message,
+        )
+        context.update(wave_context(self.elliott_wave))
+        AnalysisEventLogger.emit("RULE_FAIL", context, level="DEBUG")
 
     @property
     def low(self) -> float:

@@ -29,6 +29,8 @@ from dnextsutils import LogUtil
 from dnextsutils import SysUtil
 from dnextsutils import TypeUtil
 from dnextsutils import YmlConfigUtil
+from utils.analysis_event_logger import AnalysisEventLogger
+from utils.analysis_log_context import payload_context, result_summary, summarize_error, timestamp_fields
 
 
 @ray.remote
@@ -220,6 +222,14 @@ class StructureBase(ABC):
             # 是否是有效的可以终止计算的 timeframe
             # 此时，可以成功终止递归计算
             LogUtil.trace(f"{ method_name } :: is already in the terminated state, timeframe[{self.job_payload.timeframe}]")
+            AnalysisEventLogger.emit(
+                "TERMINATION_TIMEFRAME_HIT",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    reason=err,
+                ),
+            )
             normal_error = "already in the terminated state"
             detect_result = DetectResult(
                 err=None,
@@ -265,6 +275,13 @@ class StructureBase(ABC):
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
             f"timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
         )
+        AnalysisEventLogger.emit(
+            "DETECT_START",
+            payload_context(
+                self.job_payload,
+                structure=self.__class__.__name__,
+            ),
+        )
 
         #
         if not DatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_start):
@@ -283,6 +300,14 @@ class StructureBase(ABC):
             raise RuntimeError(
                 f"{ method_name } :: failed to create_job_placeholder, job_id={ self.job_payload.job_id }, err={ err }"
             )
+        AnalysisEventLogger.emit(
+            "JOB_CREATED",
+            payload_context(
+                self.job_payload,
+                structure=self.__class__.__name__,
+                job_cache_key=JobCacheKeyUtil.build(self.job_payload),
+            ),
+        )
 
         #
         # [新增] completed job cache
@@ -303,6 +328,16 @@ class StructureBase(ABC):
                     LogUtil.debug(
                         f"{ method_name } :: 🟢 completed job cache hit, "
                         f"job_id={ self.job_payload.job_id }, job_cache_key={ expected_job_cache_key }"
+                    )
+                    cached_err, cached_wave_set = cached_job.result.to_tuple()
+                    AnalysisEventLogger.emit(
+                        "CACHE_HIT",
+                        payload_context(
+                            self.job_payload,
+                            structure=self.__class__.__name__,
+                            job_cache_key=expected_job_cache_key,
+                            **result_summary(cached_err, cached_wave_set),
+                        ),
                     )
                     return cached_job.result.to_tuple()
 
@@ -331,6 +366,15 @@ class StructureBase(ABC):
                     f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
                     f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
                 )
+                AnalysisEventLogger.emit(
+                    "DETECT_END",
+                    payload_context(
+                        self.job_payload,
+                        structure=self.__class__.__name__,
+                        job_cache_key=expected_job_cache_key,
+                        **result_summary(*detect_result.to_tuple()),
+                    ),
+                )
                 return detect_result.to_tuple()
 
         #
@@ -347,6 +391,15 @@ class StructureBase(ABC):
             f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
             f"[ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_start) } ~ { DatetimeUtil.format_timestamp(self.job_payload.timestamp_end) } ], "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, timestamp_start={ self.job_payload.timestamp_start }, timestamp_end={ self.job_payload.timestamp_end }"
+        )
+        AnalysisEventLogger.emit(
+            "DETECT_END",
+            payload_context(
+                self.job_payload,
+                structure=self.__class__.__name__,
+                job_cache_key=JobCacheKeyUtil.build(self.job_payload),
+                **result_summary(*detect_result.to_tuple()),
+            ),
         )
         return detect_result.to_tuple()
 
@@ -395,6 +448,19 @@ class StructureBase(ABC):
         LogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[P] after pre-check, "
             f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        )
+        AnalysisEventLogger.emit(
+            "VALIDATION_STAGE_SUMMARY",
+            payload_context(
+                self.job_payload,
+                structure=self.__class__.__name__,
+                stage="precheck",
+                candidate_count=candidate_wave_count,
+                checked_count=candidate_wave_count,
+                passed_count=len(elliott_waves),
+                failed_count=max(candidate_wave_count - len(elliott_waves), 0),
+                top_errors=[],
+            ),
         )
 
         #
@@ -456,6 +522,20 @@ class StructureBase(ABC):
             f"{ method_name } :: ⚡️🐟🐟[R] after rules-check, "
             f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
+        rules_failed_count = len([wave for wave in elliott_waves if TypeUtil.is_non_empty_str(wave.err)])
+        AnalysisEventLogger.emit(
+            "VALIDATION_STAGE_SUMMARY",
+            payload_context(
+                self.job_payload,
+                structure=self.__class__.__name__,
+                stage="rules",
+                candidate_count=candidate_wave_count,
+                checked_count=len(elliott_waves),
+                passed_count=max(len(elliott_waves) - rules_failed_count, 0),
+                failed_count=rules_failed_count,
+                top_errors=_top_error_items(violated_rule_key_set),
+            ),
+        )
 
         #
         #   第二步：
@@ -489,6 +569,20 @@ class StructureBase(ABC):
             f"{ method_name } :: ⚡️🐟🐟[G] after geometries-check, "
             f"candidate_wave_count={ candidate_wave_count }, passed_validation_wave_count={ passed_validation_wave_count }, "
             f"pair={ self.job_payload.pair }, exchange={ self.job_payload.exchange }, timeframe={ self.job_payload.timeframe }"
+        )
+        geometries_failed_count = len([wave for wave in elliott_waves if TypeUtil.is_non_empty_str(wave.err)])
+        AnalysisEventLogger.emit(
+            "VALIDATION_STAGE_SUMMARY",
+            payload_context(
+                self.job_payload,
+                structure=self.__class__.__name__,
+                stage="geometries",
+                candidate_count=candidate_wave_count,
+                checked_count=len(elliott_waves),
+                passed_count=max(len(elliott_waves) - geometries_failed_count, 0),
+                failed_count=geometries_failed_count,
+                top_errors=_top_error_items(geometries_error_set),
+            ),
         )
 
         #
@@ -560,6 +654,20 @@ class StructureBase(ABC):
             f"{ method_name } :: ⚡️🐟🐟[C] after children-check, "
             f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
+        children_failed_count = len([wave for wave in elliott_waves if TypeUtil.is_non_empty_str(wave.err)])
+        AnalysisEventLogger.emit(
+            "VALIDATION_STAGE_SUMMARY",
+            payload_context(
+                self.job_payload,
+                structure=self.__class__.__name__,
+                stage="children",
+                candidate_count=candidate_wave_count,
+                checked_count=len(elliott_waves),
+                passed_count=max(len(elliott_waves) - children_failed_count, 0),
+                failed_count=children_failed_count,
+                top_errors=_top_error_items(children_error_set),
+            ),
+        )
 
         #
         #   🚀 update candidate results
@@ -620,12 +728,39 @@ class StructureBase(ABC):
 
         #
         if len(verified_wave_set) > 0:
+            AnalysisEventLogger.emit(
+                "VALIDATION_STAGE_SUMMARY",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    stage="final",
+                    candidate_count=candidate_wave_count,
+                    passed_count=len(verified_wave_set),
+                    failed_count=max(candidate_wave_count - len(verified_wave_set), 0),
+                    result="SUCCESS",
+                ),
+            )
             return None, verified_wave_set
         else:
             error = (
                 f"violated_rule_key_set={ ',,,'.join(violated_rule_key_set) };;; "
                 f"geometries_error_set={ ',,,'.join( geometries_error_set ) };;; "
                 f"children_error_set={ ',,,'.join( children_error_set ) };;; "
+            )
+            AnalysisEventLogger.emit(
+                "FAILURE_SUMMARY",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    stage="final",
+                    candidate_count=candidate_wave_count,
+                    result="FAIL",
+                    error_summary=summarize_error(error),
+                    top_rule_errors=_top_error_items(violated_rule_key_set),
+                    top_geometry_errors=_top_error_items(geometries_error_set),
+                    top_child_errors=_top_error_items(children_error_set),
+                ),
+                level="WARNING",
             )
             return error, None
 
@@ -658,6 +793,16 @@ class StructureBase(ABC):
                     f"for non-fixed range, compute_window_level={self.compute_window_level}"
                 )
                 LogUtil.warning(msg)
+                AnalysisEventLogger.emit(
+                    "DATAFRAME_QUERY_FAIL",
+                    payload_context(
+                        self.job_payload,
+                        structure=self.__class__.__name__,
+                        range_type="non_fixed",
+                        error_summary=summarize_error(msg),
+                    ),
+                    level="WARNING",
+                )
                 return (msg, None)
 
         if fixed_range_data:
@@ -673,6 +818,8 @@ class StructureBase(ABC):
                 offset=0,
                 limit=None,
             )
+            range_type = "fixed"
+            query_limit = None
         elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
             # 从开始时间向后读取 compute_window_max 根 K 线。
             df = self.price_service.query_dataframe(
@@ -684,6 +831,8 @@ class StructureBase(ABC):
                 offset=0,
                 limit=self.win_size_max,
             )
+            range_type = "scan_from_start"
+            query_limit = self.win_size_max
         elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
             # 从结束时间向前读取 compute_window_max 根 K 线。
             df = self.price_service.query_dataframe(
@@ -695,6 +844,8 @@ class StructureBase(ABC):
                 offset=0,
                 limit=self.win_size_max,
             )
+            range_type = "scan_from_end"
+            query_limit = self.win_size_max
         else:
             # 获取最新 compute_window_max 根 K 线。
             df = self.price_service.query_dataframe(
@@ -706,6 +857,8 @@ class StructureBase(ABC):
                 offset=0,
                 limit=self.win_size_max,
             )
+            range_type = "latest"
+            query_limit = self.win_size_max
 
         if not isinstance(df, pd.DataFrame):
             msg = (
@@ -715,9 +868,31 @@ class StructureBase(ABC):
                 f"timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
             LogUtil.warning(msg)
+            AnalysisEventLogger.emit(
+                "DATAFRAME_QUERY_FAIL",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    error_summary=summarize_error(msg),
+                ),
+                level="WARNING",
+            )
             return (msg, None)
 
         df_len = len(df)
+        first_timestamp = int(df.loc[0, "timestamp"]) if df_len > 0 and "timestamp" in df.columns else None
+        last_timestamp = int(df.loc[df_len - 1, "timestamp"]) if df_len > 0 and "timestamp" in df.columns else None
+        AnalysisEventLogger.emit(
+            "DATAFRAME_QUERY_OK",
+            payload_context(
+                self.job_payload,
+                structure=self.__class__.__name__,
+                range_type=range_type,
+                limit=query_limit,
+                df_len=df_len,
+                **timestamp_fields_for_query(first_timestamp, last_timestamp),
+            ),
+        )
         if not fixed_range_data and df_len < self.win_size_min:
             msg = (
                 f"{ method_name } :: failed to query_dataframe, "
@@ -726,6 +901,18 @@ class StructureBase(ABC):
                 f"timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
             LogUtil.warning(msg)
+            AnalysisEventLogger.emit(
+                "DATAFRAME_QUERY_FAIL",
+                payload_context(
+                    self.job_payload,
+                    structure=self.__class__.__name__,
+                    range_type=range_type,
+                    limit=query_limit,
+                    df_len=df_len,
+                    error_summary=summarize_error(msg),
+                ),
+                level="WARNING",
+            )
             return (msg, None)
 
         return None, df
@@ -748,3 +935,19 @@ class StructureBase(ABC):
             raise ValueError(f"{ method_name } :: invalid job_payload.timestamp_start, invalid first_timestamp")
         self.job_payload.timestamp_start = int(first_timestamp)
         return True
+
+
+def _top_error_items(errors: set, limit: int = 10) -> list[dict]:
+    items = []
+    for err in sorted(errors):
+        items.append({"error": summarize_error(err), "count": 1})
+        if len(items) >= limit:
+            break
+    return items
+
+
+def timestamp_fields_for_query(first_timestamp: int | None, last_timestamp: int | None) -> dict:
+    fields = {}
+    fields.update(timestamp_fields("df_timestamp_start", first_timestamp))
+    fields.update(timestamp_fields("df_timestamp_end", last_timestamp))
+    return fields

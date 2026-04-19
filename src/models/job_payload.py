@@ -22,6 +22,14 @@ from dnextsutils import TypeUtil
 @dataclass
 class JobPayload(DerivableDataclass):
 
+    #   结构化日志上下文。
+    #   这些字段只用于跨进程日志关联，不参与 JobCacheKeyUtil.build()。
+    #   Ray worker 会序列化 JobPayload，因此把 scan/attempt id 放在 payload
+    #   上可以保证子任务日志仍能追溯到外层扫描。
+    log_run_id: Optional[str] = None
+    log_scan_id: Optional[str] = None
+    log_attempt_id: Optional[str] = None
+
     #   当前 detect job 使用的计算窗口
     #   compute_window_level:
     #       fast / normal / deep / fixed

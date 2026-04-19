@@ -97,3 +97,18 @@ def test_job_cache_key_tracks_compute_window_but_normalizes_empty_fixed_max(monk
 
     assert fixed_zero_key == fixed_none_key
     assert normal_key != fixed_zero_key
+
+
+def test_job_cache_key_ignores_structured_log_context(monkeypatch):
+    _patch_config(monkeypatch)
+
+    base_key = JobCacheKeyUtil.build(_payload())
+    log_context_key = JobCacheKeyUtil.build(
+        _payload(
+            log_run_id="run-1",
+            log_scan_id="scan-1",
+            log_attempt_id="attempt-1",
+        )
+    )
+
+    assert log_context_key == base_key

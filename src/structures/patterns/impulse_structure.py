@@ -18,6 +18,8 @@ from structures.structure_builder import StructureBuilder
 from dnextsutils import LogUtil, RuntimeUtil
 from dnextsutils import SysUtil
 from dnextsutils import TypeUtil
+from utils.analysis_event_logger import AnalysisEventLogger
+from utils.analysis_log_context import payload_context, result_summary, summarize_error, wave_context
 from utils.structure_util import StructureUtil
 
 from models.elliott_wave import ElliottWave
@@ -122,12 +124,16 @@ class ImpulseStructure(StructureBuilder):
             timestamp_start=wave1_timestamp_start,
             timestamp_end=wave1_timestamp_extreme,
         )
+        child_attempts = []
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
             wave_type=EnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave1_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
+        child_attempts.append(
+            _child_attempt("ImpulseStructure", impulse_child_payload, err, wave1_verified_wave_set)
+        )
         if err is not None:
             diagonal_child_payload = StructureUtil.with_fixed_compute_window(
                 job_payload=child_job_payload,
@@ -135,6 +141,9 @@ class ImpulseStructure(StructureBuilder):
                 timeframe=job_payload.child_timeframe,
             )
             err, wave1_verified_wave_set = DiagonalLeadingStructure(job_payload=diagonal_child_payload).detect()
+            child_attempts.append(
+                _child_attempt("DiagonalLeadingStructure", diagonal_child_payload, err, wave1_verified_wave_set)
+            )
             if err is not None:
                 msg = (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
@@ -144,6 +153,15 @@ class ImpulseStructure(StructureBuilder):
                     f"timestamp_start={wave1_timestamp_start}, timestamp_end={wave1_timestamp_extreme}, err={err}"
                 )
                 LogUtil.warning(msg)
+                _emit_child_verify_fail(
+                    parent_payload=job_payload,
+                    elliott_wave=elliott_wave,
+                    child_payload=child_job_payload,
+                    parent_structure=self.__class__.__name__,
+                    attempts=child_attempts,
+                    final_reason="Wave1 is neither ImpulseStructure nor DiagonalLeadingStructure",
+                    error_summary=msg,
+                )
                 return (msg, False)
 
         #
@@ -229,6 +247,15 @@ class ImpulseStructure(StructureBuilder):
                 f"timestamp_start={wave3_timestamp_start}, timestamp_end={wave3_timestamp_extreme}, err={err}"
             )
             LogUtil.warning(msg)
+            _emit_child_verify_fail(
+                parent_payload=job_payload,
+                elliott_wave=elliott_wave,
+                child_payload=child_job_payload,
+                parent_structure=self.__class__.__name__,
+                attempts=[_child_attempt("ImpulseStructure", impulse_child_payload, err, wave3_verified_wave_set)],
+                final_reason="Wave3 is not ImpulseStructure",
+                error_summary=msg,
+            )
             return (msg, False)
 
         #
@@ -336,12 +363,16 @@ class ImpulseStructure(StructureBuilder):
             timestamp_start=wave5_timestamp_start,
             timestamp_end=wave5_timestamp_extreme,
         )
+        child_attempts = []
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
             wave_type=EnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave5_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
+        child_attempts.append(
+            _child_attempt("ImpulseStructure", impulse_child_payload, err, wave5_verified_wave_set)
+        )
         if err is not None:
             if wave5_gross_price_mov <= wave3_gross_price_mov:
                 #   浪5的 结构运行总量 未超过 浪3，
@@ -352,6 +383,9 @@ class ImpulseStructure(StructureBuilder):
                     timeframe=job_payload.child_timeframe,
                 )
                 err, wave5_verified_wave_set = DiagonalEndingStructure(job_payload=diagonal_child_payload).detect()
+                child_attempts.append(
+                    _child_attempt("DiagonalEndingStructure", diagonal_child_payload, err, wave5_verified_wave_set)
+                )
                 if err is not None:
                     msg = (
                         f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
@@ -360,6 +394,15 @@ class ImpulseStructure(StructureBuilder):
                         f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                     )
                     LogUtil.warning(msg)
+                    _emit_child_verify_fail(
+                        parent_payload=job_payload,
+                        elliott_wave=elliott_wave,
+                        child_payload=child_job_payload,
+                        parent_structure=self.__class__.__name__,
+                        attempts=child_attempts,
+                        final_reason="Wave5 is neither ImpulseStructure nor DiagonalEndingStructure",
+                        error_summary=msg,
+                    )
                     return (msg, False)
             else:
                 msg = (
@@ -369,6 +412,15 @@ class ImpulseStructure(StructureBuilder):
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
                 LogUtil.warning(msg)
+                _emit_child_verify_fail(
+                    parent_payload=job_payload,
+                    elliott_wave=elliott_wave,
+                    child_payload=child_job_payload,
+                    parent_structure=self.__class__.__name__,
+                    attempts=child_attempts,
+                    final_reason="Wave5 must be ImpulseStructure when Wave5 movement exceeds Wave3",
+                    error_summary=msg,
+                )
                 return (msg, False)
 
         #
@@ -441,3 +493,39 @@ class ImpulseStructure(StructureBuilder):
                     return True
         #
         return False
+
+
+def _child_attempt(structure: str, payload: JobPayload, err: Optional[str], wave_set: Optional[Set[ElliottWave]]) -> dict:
+    summary = result_summary(err, wave_set)
+    return {
+        "structure": structure,
+        "job_id": payload.job_id,
+        "wave_type": payload.wave_type.value if hasattr(payload.wave_type, "value") else str(payload.wave_type),
+        **summary,
+    }
+
+
+def _emit_child_verify_fail(
+    *,
+    parent_payload: JobPayload,
+    elliott_wave: ElliottWave,
+    child_payload: JobPayload,
+    parent_structure: str,
+    attempts: list[dict],
+    final_reason: str,
+    error_summary: str,
+) -> None:
+    context = payload_context(
+        child_payload,
+        parent_structure=parent_structure,
+        parent_timeframe=parent_payload.timeframe,
+        parent_wave_type=parent_payload.wave_type,
+        parent_job_id=parent_payload.job_id,
+        parent_candidate_id=elliott_wave.candidate_id,
+        child_timeframe=parent_payload.child_timeframe,
+        attempts=attempts,
+        final_reason=final_reason,
+        error_summary=summarize_error(error_summary),
+    )
+    context.update(wave_context(elliott_wave))
+    AnalysisEventLogger.emit("CHILD_VERIFY_FAIL", context, level="WARNING")

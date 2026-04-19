@@ -22,6 +22,8 @@ from models.job_payload import JobPayload
 from dnextsutils import SysUtil
 from dnextsutils import TimeframeUtil
 from dnextsutils import TypeUtil
+from utils.analysis_event_logger import AnalysisEventLogger
+from utils.analysis_log_context import payload_context, result_summary, summarize_error, wave_context
 
 
 if TYPE_CHECKING:
@@ -624,11 +626,24 @@ class StructureUtil:
         err, is_termination_child_tf = StructureUtil.is_valid_termination_timeframe(child_tf_job_payload)
         if is_termination_child_tf:
             #   已经是可以停止的 timeframe
+            AnalysisEventLogger.emit(
+                "CHILD_VERIFY_OK",
+                payload_context(
+                    child_tf_job_payload,
+                    parent_job_id=job_payload.job_id,
+                    parent_candidate_id=elliott_wave.candidate_id,
+                    parent_wave_type=job_payload.wave_type,
+                    parent_timeframe=job_payload.timeframe,
+                    allowed_structures=normalized_allowed_class_names,
+                    final_reason="child timeframe is termination timeframe",
+                ),
+            )
             return None, StructureUtil.class_names_to_types(normalized_allowed_class_names)
 
         #
         is_allowed_structure = False
         children_results = []
+        child_attempts = []
         for structure_cls_name in normalized_allowed_class_names:
             child_structure_type = StructureUtil.class_name_to_type(structure_cls_name)
             if child_structure_type is None:
@@ -653,8 +668,15 @@ class StructureUtil:
             remote_cls: "StructureBase" = StructureUtil.load_structure_class(class_name=structure_cls_name)
             if remote_cls is not None:
                 child: "StructureBase" = remote_cls(job_payload=child_tf_job_payload)
-                children_results.append(
-                    (structure_cls_name, child.detect()),
+                err, v_wave_set = child.detect()
+                children_results.append((structure_cls_name, (err, v_wave_set)))
+                child_attempts.append(
+                    {
+                        "structure": structure_cls_name,
+                        "job_id": child_tf_job_payload.job_id,
+                        "wave_type": child_structure_type.value if hasattr(child_structure_type, "value") else str(child_structure_type),
+                        **result_summary(err, v_wave_set),
+                    }
                 )
         #
         structure_type_list: List[EnumWaveType] = []
@@ -669,14 +691,48 @@ class StructureUtil:
 
         #
         if is_allowed_structure:
+            AnalysisEventLogger.emit(
+                "CHILD_VERIFY_OK",
+                {
+                    **payload_context(
+                        job_payload,
+                        parent_job_id=job_payload.parent_job_id,
+                        parent_candidate_id=elliott_wave.candidate_id,
+                        parent_wave_type=job_payload.wave_type,
+                        parent_timeframe=job_payload.timeframe,
+                        attempts=child_attempts,
+                        allowed_structures=normalized_allowed_class_names,
+                    ),
+                    **wave_context(elliott_wave),
+                },
+            )
             return None, structure_type_list
         else:
+            final_error = (
+                f"StructureUtil.{ method_name } :: { job_payload.child_label.wave_name }, "
+                f"disallowed child structure, structure_type_list={ structure_type_list }, "
+                f"pair={ job_payload.pair }, exchange={ job_payload.exchange }, child_timeframe={ job_payload.child_timeframe }, err={ err }"
+            )
+            AnalysisEventLogger.emit(
+                "CHILD_VERIFY_FAIL",
+                {
+                    **payload_context(
+                        job_payload,
+                        parent_job_id=job_payload.parent_job_id,
+                        parent_candidate_id=elliott_wave.candidate_id,
+                        parent_wave_type=job_payload.wave_type,
+                        parent_timeframe=job_payload.timeframe,
+                        attempts=child_attempts,
+                        allowed_structures=normalized_allowed_class_names,
+                        final_reason="disallowed child structure",
+                        error_summary=summarize_error(final_error),
+                    ),
+                    **wave_context(elliott_wave),
+                },
+                level="WARNING",
+            )
             return (
-                (
-                    f"StructureUtil.{ method_name } :: { job_payload.child_label.wave_name }, "
-                    f"disallowed child structure, structure_type_list={ structure_type_list }, "
-                    f"pair={ job_payload.pair }, exchange={ job_payload.exchange }, child_timeframe={ job_payload.child_timeframe }, err={ err }"
-                ),
+                final_error,
                 structure_type_list,
             )
 

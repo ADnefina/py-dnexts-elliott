@@ -10,6 +10,8 @@ from models.job_payload import JobPayload
 from dnextsutils import LogUtil
 from dnextsutils import SysUtil
 from dnextsutils import YmlConfigUtil
+from utils.analysis_event_logger import AnalysisEventLogger
+from utils.analysis_log_context import payload_context
 
 
 class WaveBuilder(ABC):
@@ -45,7 +47,29 @@ class WaveBuilder(ABC):
             f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🦄[S] | len_df={len(df)} will build waves. "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
+        AnalysisEventLogger.emit(
+            "BUILD_WAVES_START",
+            payload_context(
+                self.job_payload,
+                builder=self.__class__.__name__,
+                df_len=len(df),
+                win_size_min=self.win_size_min,
+                pivot_timestamps=self.job_payload.get_pivot_timestamps(),
+                head_trimming_search=self.config_head_trimming_search,
+            ),
+        )
         if len(df) < self.win_size_min:
+            AnalysisEventLogger.emit(
+                "BUILD_WAVES_EMPTY",
+                payload_context(
+                    self.job_payload,
+                    builder=self.__class__.__name__,
+                    df_len=len(df),
+                    win_size_min=self.win_size_min,
+                    error_summary="not enough data for computation",
+                ),
+                level="WARNING",
+            )
             return (
                 (
                     f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: not enough data for computation, len_df={len(df)}, self.win_size_min={ self.win_size_min }. ",
@@ -115,4 +139,12 @@ class WaveBuilder(ABC):
             find_waves.extend(chunk_result)
         #
         LogUtil.debug(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🦄[E] built { len(find_waves) } waves")
+        AnalysisEventLogger.emit(
+            "BUILD_WAVES_END",
+            payload_context(
+                self.job_payload,
+                builder=self.__class__.__name__,
+                built_wave_count=len(find_waves),
+            ),
+        )
         return None, find_waves

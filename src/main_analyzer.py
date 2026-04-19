@@ -35,6 +35,8 @@ from dnextsutils import LogUtil
 from utils.plot_util import PlotUtil
 from dnextsutils import SysUtil
 from dnextsutils import YmlConfigUtil
+from utils.analysis_event_logger import AnalysisEventLogger
+from utils.analysis_log_context import payload_context, result_summary, summarize_error
 
 from dnextscompute import ComputeDatabase, PgRunAgent, RunCheckpoint, RayRunControl
 from dnextscompute import StopRequestedError, EnumComputeCommandType
@@ -123,6 +125,7 @@ def run_analyzer():
     #
     pg_price_service = PgPriceService()
     pg_analysis_service = PgAnalysisService()
+    analysis_run_id = AnalysisEventLogger.current_run_id()
 
     #   清理缓存
     deleted = pg_analysis_service.clear_all()
@@ -216,6 +219,7 @@ def run_analyzer():
 
     #
     base_payload = JobPayload(
+        log_run_id=analysis_run_id,
         pair=scan_pair,
         exchange=scan_exchange,
         timeframe=scan_timeframe,
@@ -223,6 +227,17 @@ def run_analyzer():
         skip=scan_skip,
         timestamp_start=timestamp_start,
         timestamp_end=timestamp_end,
+    )
+    AnalysisEventLogger.emit(
+        "SCAN_CONFIG",
+        payload_context(
+            base_payload,
+            scan_wave_types=[str(wave_type) for wave_type in scan_wave_types],
+            compute_window_max_level=scan_compute_window_max_level,
+            max_queries_per_wave_type=scan_max_queries_per_wave_type,
+            max_found_per_wave_type=scan_max_found_per_wave_type,
+            min_candles=scan_min_candles,
+        ),
     )
     if scan_pivot_timestamps is not None:
         #   用户指定 pivot_timestamp_dict
@@ -281,14 +296,27 @@ def run_analyzer():
             #
             LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
             LogUtil.info(f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}")
+            scan_id = f"{scan_pair}-{scan_exchange}-{scan_timeframe.value}-{structure_type.value}-{timestamp_end}"
+            AnalysisEventLogger.emit(
+                "SCAN_ATTEMPT_START",
+                payload_context(
+                    base_payload,
+                    scan_id=scan_id,
+                    scan_wave_type=structure_type,
+                    timestamp_end=timestamp_end,
+                    query_index=scan_query_count,
+                ),
+            )
 
             last_err = None
             verified_wave_set = None
             hit_payload = None
             hit_compute_window_level = None
             hit_compute_window_max = None
+            attempt_summaries = []
             # 2. 同一个 timestamp_end 下逐级尝试
             for compute_window_level, compute_window_max in compute_window.iter_until(scan_compute_window_max_level):
+                attempt_id = f"{scan_id}-{compute_window_level}"
                 LogUtil.info(
                     f"🧮 try compute_window_level={compute_window_level}, "
                     f"win_size_min={compute_window.min}, win_size_max={compute_window_max}, "
@@ -301,6 +329,8 @@ def run_analyzer():
                     child_timeframe=None,
                     parent_job_id=None,
                     parent_candidate_id=None,
+                    log_scan_id=scan_id,
+                    log_attempt_id=attempt_id,
                     compute_window_level=compute_window_level,
                     compute_window_min=compute_window.min,
                     compute_window_max=compute_window_max,
@@ -329,6 +359,14 @@ def run_analyzer():
                 structure_instance: StructureBase = structure_cls(job_payload=loop_payload)
                 err, verified_wave_set = structure_instance.detect()
                 last_err = err
+                attempt_summary = {
+                    "attempt_id": attempt_id,
+                    "compute_window_level": compute_window_level,
+                    "compute_window_max": compute_window_max,
+                    "job_id": loop_payload.job_id,
+                    **result_summary(err, verified_wave_set),
+                }
+                attempt_summaries.append(attempt_summary)
 
                 if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
                     hit_payload = loop_payload
@@ -344,6 +382,17 @@ def run_analyzer():
                 LogUtil.success(
                     f"✅ found target, compute_window_level={hit_compute_window_level}, "
                     f"compute_window_max={hit_compute_window_max}"
+                )
+                AnalysisEventLogger.emit(
+                    "SCAN_FOUND",
+                    payload_context(
+                        hit_payload,
+                        scan_id=scan_id,
+                        attempts=attempt_summaries,
+                        compute_window_level=hit_compute_window_level,
+                        compute_window_max=hit_compute_window_max,
+                        found_count=len(verified_wave_set),
+                    ),
                 )
                 wave: ElliottWave
                 for wave in verified_wave_set:
@@ -368,6 +417,18 @@ def run_analyzer():
                     PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
             else:
                 LogUtil.warning(f"⚠️ detect error: {last_err}")
+                AnalysisEventLogger.emit(
+                    "SCAN_ATTEMPT_END",
+                    payload_context(
+                        base_payload,
+                        scan_id=scan_id,
+                        timestamp_end=timestamp_end,
+                        result="FAIL",
+                        attempts=attempt_summaries,
+                        error_summary=summarize_error(last_err),
+                    ),
+                    level="WARNING",
+                )
 
             #   判断是否达到最大成功发现计数器
             if scan_max_found_per_wave_type > 0 and scan_found_count >= scan_max_found_per_wave_type:
