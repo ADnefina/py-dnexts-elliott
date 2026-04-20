@@ -91,7 +91,7 @@ def build_manual_elliott_wave(
         market_trend=market_trend,
         wave_category=wave_category,
         wave_type=wave_type,
-        wave_result=EnumWaveResult.SUCCESSFUL,
+        wave_result=EnumWaveResult.FULL_SUCCESSFUL,
         wave_option=None,
         timeframe=timeframe,
         wave_timestamp_start=int(timestamps[0]),

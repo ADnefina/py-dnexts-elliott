@@ -30,7 +30,13 @@ from dnextsutils import SysUtil
 from dnextsutils import TypeUtil
 from dnextsutils import YmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
-from utils.analysis_log_context import payload_context, prefix_timestamp_range, result_summary, summarize_error, timestamp_fields
+from utils.analysis_log_context import (
+    payload_context,
+    prefix_timestamp_range,
+    result_summary,
+    summarize_error,
+    timestamp_fields,
+)
 
 
 @ray.remote
@@ -435,6 +441,11 @@ class StructureBase(ABC):
 
         find_wave_count = len(elliott_waves)
         candidate_wave_count = find_wave_count
+        current_passed: List[EnumCheckType] = []
+
+        def _passed_wave_count(waves: List[ElliottWave]) -> int:
+            return len([wave for wave in waves if wave.err is None])
+
         LogUtil.trace(
             f"{ method_name } :: ⚡️⚡️⚡️ will check all {find_wave_count} waves, "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
@@ -483,16 +494,6 @@ class StructureBase(ABC):
         #
         #   🚀 create_candidate_placeholder
         #
-        # elliott_wave: ElliottWave
-        # for elliott_wave in elliott_waves:
-        #     err, elliott_wave.candidate_id = self.pg_analysis_service.create_candidate_placeholder(
-        #         ana_job_id=self.job_payload.job_id,
-        #         wave_option=elliott_wave.wave_option,
-        #     )
-        #     if err or elliott_wave.candidate_id <= 0:
-        #         raise RuntimeError(
-        #             f"{ method_name } :: failed to create_candidate_placeholder, job_id={ self.job_payload.job_id }, elliott_wave.candidate_id={ elliott_wave.candidate_id }, err={ err }"
-        #         )
         err, candidate_id_map = self.pg_analysis_service.bulk_create_candidate_placeholders(
             ana_job_id=self.job_payload.job_id,
             wave_options=[elliott_wave.wave_option for elliott_wave in elliott_waves],
@@ -512,9 +513,10 @@ class StructureBase(ABC):
             elliott_wave.candidate_id = candidate_id
 
         #
-        #   第一步：
+        #   ❇️ 第一步：
         #   分布式批量计算 check_rules
         #
+        remaining_checkable_count = _passed_wave_count(elliott_waves)
         verified_waves: List[ElliottWave] = []
         violated_rule_key_set = set()
         futures = []
@@ -535,11 +537,17 @@ class StructureBase(ABC):
                     violated_rule_key_set.add(wave.err)
         #
         elliott_waves = verified_waves
+        rules_passed_count = _passed_wave_count(elliott_waves)
+        rules_failed_count = max(remaining_checkable_count - rules_passed_count, 0)
+        if rules_passed_count > 0:
+            # 有 rules 检测通过的波浪
+            current_passed.append(EnumCheckType.rules)
+
         LogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[R] after rules-check, "
-            f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{remaining_checkable_count} waves left, {rules_passed_count} waves passed, "
+            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
-        rules_failed_count = len([wave for wave in elliott_waves if TypeUtil.is_non_empty_str(wave.err)])
         AnalysisEventLogger.emit(
             "VALIDATION_STAGE_SUMMARY",
             payload_context(
@@ -547,19 +555,20 @@ class StructureBase(ABC):
                 structure=self.__class__.__name__,
                 stage="rules",
                 candidate_count=candidate_wave_count,
-                checked_count=len(elliott_waves),
-                passed_count=max(len(elliott_waves) - rules_failed_count, 0),
+                remaining_checkable_count=remaining_checkable_count,
+                passed_count=rules_passed_count,
                 failed_count=rules_failed_count,
                 top_errors=_top_error_items(violated_rule_key_set),
             ),
         )
 
         #
-        #   第二步：
+        #   ❇️ 第二步：
         #   分布式批量计算 check_geometries
         #
         geometries_error_set = set()
-        if self.config_check_geometries:
+        remaining_checkable_count = _passed_wave_count(elliott_waves)
+        if self.config_check_geometries and remaining_checkable_count > 0:
             verified_waves: List[ElliottWave] = []
             futures = []
             for index_start, index_end, chunk in StructureUtil.batch_iter(elliott_waves, batch_size=64):
@@ -575,19 +584,24 @@ class StructureBase(ABC):
             for v_waves in ray.get(futures):
                 for wave in v_waves:
                     verified_waves.append(wave)
-                    if TypeUtil.is_non_empty_str(wave.err):
+                    if TypeUtil.is_non_empty_str(wave.err) and wave.err.startswith(f"{EnumCheckType.geometries.value}::"):
                         geometries_error_set.add(wave.err)
             #
             elliott_waves = verified_waves
 
         #
-        passed_validation_wave_count = len(elliott_waves)
+        geometries_passed_count = _passed_wave_count(elliott_waves)
+        geometries_failed_count = max(remaining_checkable_count - geometries_passed_count, 0)
+        if self.config_check_geometries and geometries_passed_count > 0:
+            #   有 geometries 验证通过
+            current_passed.append(EnumCheckType.geometries)
+
         LogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[G] after geometries-check, "
-            f"candidate_wave_count={ candidate_wave_count }, passed_validation_wave_count={ passed_validation_wave_count }, "
+            f"candidate_wave_count={ candidate_wave_count }, checked_count={ remaining_checkable_count }, "
+            f"geometries_passed_count={ geometries_passed_count }, "
             f"pair={ self.job_payload.pair }, exchange={ self.job_payload.exchange }, timeframe={ self.job_payload.timeframe }"
         )
-        geometries_failed_count = len([wave for wave in elliott_waves if TypeUtil.is_non_empty_str(wave.err)])
         AnalysisEventLogger.emit(
             "VALIDATION_STAGE_SUMMARY",
             payload_context(
@@ -595,50 +609,32 @@ class StructureBase(ABC):
                 structure=self.__class__.__name__,
                 stage="geometries",
                 candidate_count=candidate_wave_count,
-                checked_count=len(elliott_waves),
-                passed_count=max(len(elliott_waves) - geometries_failed_count, 0),
+                remaining_checkable_count=remaining_checkable_count,
+                passed_count=geometries_passed_count,
                 failed_count=geometries_failed_count,
                 top_errors=_top_error_items(geometries_error_set),
             ),
         )
 
         #
-        #   第三步：
+        #   保存 current state
+        #
+        if geometries_passed_count > 0:
+            current_wave_set: Set[ElliottWave] = set()
+            for elliott_wave in elliott_waves:
+                if elliott_wave.err is None and elliott_wave not in current_wave_set:
+                    current_wave_set.add(elliott_wave)
+            self.pg_analysis_service.update_job_current_state(
+                id=self.job_payload.job_id,
+                current_result=DetectResult(err=None, elliott_wave_set=current_wave_set),
+                current_passed=current_passed,
+            )
+
+        #
+        #   ❇️ 第三步：
         #   分布式批量计算 check_children
         #
-        # csv_data = [
-        #     [
-        #         "wave-start",
-        #         "wave-end",
-        #         "w1-start",
-        #         "w1-end",
-        #         "w2-start",
-        #         "w2-end",
-        #         "w3-start",
-        #         "w3-end",
-        #         "w4-start",
-        #         "w4-end",
-        #         "w5-start",
-        #         "w5-end",
-        #     ]
-        # ]
-        # for ev in elliott_waves:
-        #     ev_item = [
-        #         ev.wave_timestamp_start,
-        #         ev.wave_timestamp_end,
-        #     ]
-        #     for ev_sub in ev.subwaves:
-        #         ev_item.extend(
-        #             [
-        #                 ev_sub.timestamp_start,
-        #                 ev_sub.timestamp_end,
-        #             ]
-        #         )
-        #     csv_data.append(ev_item)
-        # # 写入 CSV 文件
-        # with open("elliott_waves.csv", mode="w", newline="", encoding="utf-8") as file:
-        #     writer = csv.writer(file)
-        #     writer.writerows(csv_data)
+        remaining_checkable_count = _passed_wave_count(elliott_waves)
         verified_waves: List[ElliottWave] = []
         children_error_set = set()
         futures = []
@@ -656,22 +652,25 @@ class StructureBase(ABC):
             wave: ElliottWave
             for wave in v_waves:
                 if wave.err is None:
-                    wave.wave_result = EnumWaveResult.SUCCESSFUL
+                    wave.wave_result = EnumWaveResult.FULL_SUCCESSFUL
                 elif TypeUtil.is_non_empty_str(wave.err):
                     if WAVE_RESULT_TRUNCATED_FIFTH_LABEL in wave.err:
                         #   截断的第五浪
-                        wave.wave_result = EnumWaveResult.TRUNCATED
-                    else:
+                        wave.wave_result = EnumWaveResult.TRUNCATED_SUCCESSFUL
+                    elif wave.err.startswith(f"{EnumCheckType.children.value}::"):
                         children_error_set.add(wave.err)
                 #
                 verified_waves.append(wave)
         #
         elliott_waves = verified_waves
+        children_passed_count = _passed_wave_count(elliott_waves)
+        children_failed_count = max(remaining_checkable_count - children_passed_count, 0)
+
         LogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[C] after children-check, "
-            f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+            f"{remaining_checkable_count} waves checked, {children_passed_count} waves passed, "
+            f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
-        children_failed_count = len([wave for wave in elliott_waves if TypeUtil.is_non_empty_str(wave.err)])
         AnalysisEventLogger.emit(
             "VALIDATION_STAGE_SUMMARY",
             payload_context(
@@ -679,30 +678,12 @@ class StructureBase(ABC):
                 structure=self.__class__.__name__,
                 stage="children",
                 candidate_count=candidate_wave_count,
-                checked_count=len(elliott_waves),
-                passed_count=max(len(elliott_waves) - children_failed_count, 0),
+                remaining_checkable_count=remaining_checkable_count,
+                passed_count=children_passed_count,
                 failed_count=children_failed_count,
                 top_errors=_top_error_items(children_error_set),
             ),
         )
-
-        #
-        #   🚀 update candidate results
-        #
-        # elliott_wave: ElliottWave
-        # for elliott_wave in elliott_waves:
-        #     error_type = StructureUtil.get_check_type_by_err(err=elliott_wave.err)
-        #     error_desc = StructureUtil.get_desc_by_err(err=elliott_wave.err)
-        #     err, affected_rows = self.pg_analysis_service.update_candidate_results(
-        #         id=elliott_wave.candidate_id,
-        #         elliott_wave=elliott_wave,
-        #         error_type=error_type,
-        #         error_desc=error_desc,
-        #     )
-        #     if err:
-        #         raise RuntimeError(
-        #             f"{ method_name } :: failed to update_candidate_results, job_id={ self.job_payload.job_id }, elliott_wave.candidate_id={ elliott_wave.candidate_id }, err={ err }"
-        #         )
 
         #
         #   🚀 bulk upsert candidate results

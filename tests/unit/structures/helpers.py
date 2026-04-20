@@ -1,3 +1,4 @@
+import copy
 from dataclasses import dataclass
 
 import pandas as pd
@@ -106,6 +107,7 @@ class FakeAnalysisService:
         self.created_wave_options = []
         self.updated_items = []
         self.jobs = []
+        self.updated_current_states = []
 
     def create_job_placeholder(self, payload):
         self.jobs.append(payload)
@@ -115,6 +117,16 @@ class FakeAnalysisService:
         return None, 1
 
     def update_job_error(self, id, error):
+        return None, 1
+
+    def update_job_current_state(self, id, current_result=None, current_passed=None):
+        self.updated_current_states.append(
+            {
+                "id": id,
+                "current_result": copy.deepcopy(current_result),
+                "current_passed": list(current_passed or []),
+            }
+        )
         return None, 1
 
     def bulk_create_candidate_placeholders(self, ana_job_id, wave_options):

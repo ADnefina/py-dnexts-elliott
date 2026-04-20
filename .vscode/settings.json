@@ -18,6 +18,7 @@
         "dnextsutils",
         "hashs",
         "ibroker",
+        "jsonable",
         "ndarray",
         "otoco",
         "subwave",

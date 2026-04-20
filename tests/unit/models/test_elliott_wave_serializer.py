@@ -35,7 +35,7 @@ def test_serialize_elliott_waves_dict():
             market_trend=EnumMarketTrend.UPTREND,
             wave_category=EnumWaveCategory.MOTIVE,
             wave_type=EnumWaveType.IMPULSE,
-            wave_result=EnumWaveResult.SUCCESSFUL,
+            wave_result=EnumWaveResult.FULL_SUCCESSFUL,
             wave_option=wave_option,
             timeframe=EnumTimeframe.one_week,
             wave_timestamp_start=1636329600000,

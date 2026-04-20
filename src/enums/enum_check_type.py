@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Optional
+from typing import List, Optional
 
 
 #
@@ -14,6 +14,20 @@ class EnumCheckType(str, Enum):
 def is_valid_enum_check_type(value: str) -> bool:
     try:
         EnumCheckType(value)
+        return True
+    except ValueError:
+        return False
+
+
+def is_valid_enum_check_type_list(values: List[any]) -> bool:
+    try:
+        if not isinstance(values, list):
+            return False
+
+        for check_type in values:
+            if not is_valid_enum_check_type(check_type):
+                return False
+
         return True
     except ValueError:
         return False

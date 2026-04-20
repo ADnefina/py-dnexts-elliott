@@ -1,4 +1,5 @@
-from typing import Optional, Tuple
+import json
+from typing import List, Optional, Tuple
 
 from sqlalchemy import select, text
 
@@ -6,7 +7,7 @@ from database import get_session
 from entities.analysis_candidates import AnalysisCandidates
 from entities.analysis_jobs import AnalysisJobs
 
-from enums.enum_check_type import EnumCheckType, is_valid_enum_check_type, to_enum_check_type
+from enums.enum_check_type import EnumCheckType, is_valid_enum_check_type, is_valid_enum_check_type_list, to_enum_check_type
 from dnextsutils import get_enum_timeframe_value
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type, to_enum_wave_type
 from models.detect_result import DetectResult
@@ -162,6 +163,78 @@ class PgAnalysisService:
                         "result": result.to_json() if result is not None else None,  # nullable
                         "wave_type": wave_type,
                         "wave_count": wave_count,
+                        "id": id,
+                    },
+                )
+                affected_rows = res.rowcount
+                return None, affected_rows
+
+        return f"{ method_name } :: unknown error", -1
+
+    def update_job_current_state(
+        self,
+        id: int,
+        current_result: DetectResult = None,
+        current_passed: List[EnumCheckType] = None,
+    ) -> Tuple[Optional[str], int]:
+        """
+        用于更新当前timeframe的波浪计算结果，不考虑下钻
+
+        Returns:
+            err, affected_rows
+        """
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        if current_result is not None:
+            if not isinstance(current_result, DetectResult):
+                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid current_result={ current_result }"
+                return msg, -1
+        if current_passed is not None:
+            if not is_valid_enum_check_type_list(current_passed):
+                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid current_passed={ current_passed }"
+                return msg, -1
+
+        #
+        #   从 result 中提取 wave_type、wave_count
+        #
+        current_wave_type: EnumWaveType = None
+        current_wave_count: int = 0
+        if isinstance(current_result, DetectResult) and isinstance(current_result.elliott_wave_set, set):
+            elliott_wave: ElliottWave
+            for elliott_wave in current_result.elliott_wave_set:
+                if is_valid_enum_wave_type(elliott_wave.wave_type):
+                    current_wave_type = to_enum_wave_type(elliott_wave.wave_type)
+                    break
+            current_wave_count = len(current_result.elliott_wave_set)
+
+        #
+        analysis_job: AnalysisJobs = self.get_job_by_id(id=id)
+        if analysis_job is None:
+            msg = f"{ method_name } :: analysis_job not found by id={ id }"
+            return msg, -1
+
+        #
+        current_passed_json = json.dumps([])  # 默认值 [] 表示“已计算但无通过项”
+        if current_passed is not None:
+            current_passed_json = json.dumps([to_enum_check_type(x).value for x in current_passed])
+
+        with get_session() as session:
+            with session.begin():
+                res = session.execute(
+                    text(
+                        """
+                        UPDATE analysis_jobs
+                        SET current_result = CAST(:current_result AS jsonb),
+                            current_wave_type = :current_wave_type,
+                            current_wave_count = :current_wave_count,
+                            current_passed = CAST(:current_passed AS jsonb)
+                        WHERE id = :id
+                        """
+                    ),
+                    {
+                        "current_result": current_result.to_json() if current_result is not None else None,  # nullable
+                        "current_wave_type": current_wave_type,
+                        "current_wave_count": current_wave_count,
+                        "current_passed": current_passed_json,
                         "id": id,
                     },
                 )

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import List
 
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
@@ -8,6 +9,7 @@ from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String, Text, 
 
 from entities.commons.json_encoded_object import JSONEncodedObject
 from entities.commons.registry import mapper_registry
+from enums.enum_check_type import EnumCheckType
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_type import EnumWaveType
 from sqlalchemy import Enum as SAEnum
@@ -68,6 +70,12 @@ class AnalysisJobs:
 
     # 市场趋势：牛市（向上）、熊市（向下）
     market_trend: Mapped[EnumMarketTrend | None] = mapped_column(SAEnum(EnumMarketTrend), nullable=True, default=None)
+
+    #
+    payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)
+
+    #   已经完整达到目标深度的最终结果
+    result: Mapped[DetectResult | None] = mapped_column(JSONEncodedObject(DetectResult), nullable=True, default=None)
     wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
     wave_count: Mapped[int] = mapped_column(
         Integer,
@@ -76,9 +84,25 @@ class AnalysisJobs:
         server_default=text("0"),  # 数据库层默认
     )
 
+    #   当前timeframe通过了哪些检测项，例如：[EnumCheckType.rules,EnumCheckType.geometries]
+    current_passed: Mapped[List[EnumCheckType] | None] = mapped_column(
+        JSONEncodedObject(List[EnumCheckType]),
+        nullable=True,
+        default=None,
+    )
+
+    # 当前 timeframe 本层通过所有检测的波浪，不表达下钻是否成功
+    # 无论下钻成功还是失败，只要当前 timeframe 本层检测通过，就写 current_result
+    current_result: Mapped[DetectResult | None] = mapped_column(JSONEncodedObject(DetectResult), nullable=True, default=None)
+    current_wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
+    current_wave_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,  # Python 层默认
+        server_default=text("0"),  # 数据库层默认
+    )
+
     #
-    payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)
-    result: Mapped[DetectResult | None] = mapped_column(JSONEncodedObject(DetectResult), nullable=True, default=None)
     error: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
 
     #

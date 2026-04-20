@@ -105,7 +105,7 @@ def test_validate_waves_bulk_creates_candidates_before_children(monkeypatch):
     assert child_error_wave.candidate_id > 0
     assert valid_wave.candidate_id != child_error_wave.candidate_id
     assert set(child_candidate_ids) == {valid_wave.candidate_id, child_error_wave.candidate_id}
-    assert valid_wave.wave_result == EnumWaveResult.SUCCESSFUL
+    assert valid_wave.wave_result == EnumWaveResult.FULL_SUCCESSFUL
     assert child_error_wave.wave_result is None
     assert sorted(wave_option.string_values for wave_option in structure.pg_analysis_service.created_wave_options) == [
         "1,0,0,0,0",
@@ -118,6 +118,137 @@ def test_validate_waves_bulk_creates_candidates_before_children(monkeypatch):
     assert error_type_by_option == {
         "1,0,0,0,0": None,
         "3,0,0,0,0": EnumCheckType.children,
+    }
+
+
+def test_validate_waves_stage_summaries_count_unerrored_waves(monkeypatch):
+    child_candidate_ids = []
+    emitted_events = []
+    _install_direct_validate_chunks(monkeypatch, child_candidate_ids)
+    monkeypatch.setattr(ImpulseStructure, "config_check_geometries", True)
+    monkeypatch.setattr(
+        structure_base_module.AnalysisEventLogger,
+        "emit",
+        lambda event_name, context, level=None: emitted_events.append((event_name, context, level)),
+    )
+
+    structure = ImpulseStructure(job_payload=make_payload())
+    structure.pg_analysis_service = FakeAnalysisService()
+
+    valid_wave = make_wave(option_values=(1, 0, 0, 0, 0))
+    rule_error_wave = make_wave(
+        option_values=(2, 0, 0, 0, 0),
+        gross_movements=[11.0, 10.0, 10.0, 10.0, 10.0],
+    )
+    geometry_error_wave = make_wave(
+        option_values=(3, 0, 0, 0, 0),
+        gross_movements=[12.0, 10.0, 10.0, 10.0, 10.0],
+    )
+    child_error_wave = make_wave(
+        option_values=(4, 0, 0, 0, 0),
+        gross_movements=[13.0, 10.0, 10.0, 10.0, 10.0],
+    )
+    rule_error_wave.rule_error = "rule rejected"
+    geometry_error_wave.geometry_error = "geometry rejected"
+    child_error_wave.child_error = "child rejected"
+
+    err, verified_wave_set = structure.validate_waves(
+        [valid_wave, rule_error_wave, geometry_error_wave, child_error_wave]
+    )
+
+    assert err is None
+    assert verified_wave_set == {valid_wave}
+    summaries = [
+        context
+        for event_name, context, _level in emitted_events
+        if event_name == "VALIDATION_STAGE_SUMMARY"
+    ]
+    summary_by_stage = {summary["stage"]: summary for summary in summaries}
+    assert summary_by_stage["rules"]["remaining_checkable_count"] == 4
+    assert summary_by_stage["rules"]["passed_count"] == 3
+    assert summary_by_stage["rules"]["failed_count"] == 1
+    assert summary_by_stage["rules"]["top_errors"] == [{"error": "rules::rule rejected", "count": 1}]
+    assert summary_by_stage["geometries"]["remaining_checkable_count"] == 3
+    assert summary_by_stage["geometries"]["passed_count"] == 2
+    assert summary_by_stage["geometries"]["failed_count"] == 1
+    assert summary_by_stage["geometries"]["top_errors"] == [
+        {"error": "geometries::geometry rejected", "count": 1}
+    ]
+    assert summary_by_stage["children"]["remaining_checkable_count"] == 2
+    assert summary_by_stage["children"]["passed_count"] == 1
+    assert summary_by_stage["children"]["failed_count"] == 1
+    assert summary_by_stage["children"]["top_errors"] == [
+        {"error": "children::child rejected", "count": 1}
+    ]
+
+
+def test_validate_waves_saves_current_state_before_children_mutate_waves(monkeypatch):
+    child_candidate_ids = []
+    _install_direct_validate_chunks(monkeypatch, child_candidate_ids)
+    monkeypatch.setattr(ImpulseStructure, "config_check_geometries", True)
+
+    structure = ImpulseStructure(job_payload=make_payload())
+    structure.pg_analysis_service = FakeAnalysisService()
+
+    valid_wave = make_wave(option_values=(1, 0, 0, 0, 0))
+    child_error_wave = make_wave(
+        option_values=(2, 0, 0, 0, 0),
+        gross_movements=[11.0, 10.0, 10.0, 10.0, 10.0],
+    )
+    child_error_wave.child_error = "child rejected"
+
+    err, verified_wave_set = structure.validate_waves([valid_wave, child_error_wave])
+
+    assert err is None
+    assert verified_wave_set == {valid_wave}
+    assert len(structure.pg_analysis_service.updated_current_states) == 1
+    current_state = structure.pg_analysis_service.updated_current_states[0]
+    assert current_state["id"] == structure.job_payload.job_id
+    assert current_state["current_passed"] == [EnumCheckType.rules, EnumCheckType.geometries]
+
+    current_err, current_wave_set = current_state["current_result"].to_tuple()
+    assert current_err is None
+    assert {wave.wave_option.string_values for wave in current_wave_set} == {
+        valid_wave.wave_option.string_values,
+        child_error_wave.wave_option.string_values,
+    }
+    assert child_error_wave.err == "children::child rejected"
+
+    current_child_error_wave = next(
+        wave for wave in current_wave_set if wave.wave_option.string_values == child_error_wave.wave_option.string_values
+    )
+    assert current_child_error_wave.err is None
+    assert current_child_error_wave.wave_result is None
+
+
+def test_validate_waves_current_passed_omits_geometries_when_geometry_check_disabled(monkeypatch):
+    child_candidate_ids = []
+    _install_direct_validate_chunks(monkeypatch, child_candidate_ids)
+    monkeypatch.setattr(ImpulseStructure, "config_check_geometries", False)
+
+    structure = ImpulseStructure(job_payload=make_payload())
+    structure.pg_analysis_service = FakeAnalysisService()
+
+    valid_wave = make_wave(option_values=(1, 0, 0, 0, 0))
+    child_error_wave = make_wave(
+        option_values=(2, 0, 0, 0, 0),
+        gross_movements=[11.0, 10.0, 10.0, 10.0, 10.0],
+    )
+    child_error_wave.child_error = "child rejected"
+
+    err, verified_wave_set = structure.validate_waves([valid_wave, child_error_wave])
+
+    assert err is None
+    assert verified_wave_set == {valid_wave}
+    assert len(structure.pg_analysis_service.updated_current_states) == 1
+    current_state = structure.pg_analysis_service.updated_current_states[0]
+    assert current_state["current_passed"] == [EnumCheckType.rules]
+
+    current_err, current_wave_set = current_state["current_result"].to_tuple()
+    assert current_err is None
+    assert {wave.wave_option.string_values for wave in current_wave_set} == {
+        valid_wave.wave_option.string_values,
+        child_error_wave.wave_option.string_values,
     }
 
 
