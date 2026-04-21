@@ -21,6 +21,7 @@ from options.wave_option import WaveOption
 
 @dataclass
 class ElliottWave(DerivableDataclass):
+    STORAGE_SUBWAVES_ARRAYS_FIELD = "subwaves_arrays"
 
     #   市场趋势：牛市（向上）、熊市（向下）
     market_trend: EnumMarketTrend = None
@@ -456,6 +457,112 @@ class ElliottWave(DerivableDataclass):
 
         # 构造 ElliottWave
         return cls(**{field_name: data.get(field_name) for field_name in cls.__dataclass_fields__})
+
+    ############################################################
+    #   for storage
+    @staticmethod
+    def _arrays_equal(left, right) -> bool:
+        if left is None or right is None:
+            return left is right
+        return np.array_equal(left, right)
+
+    def _get_shared_subwaves_arrays(self) -> Optional[Dict[str, Any]]:
+        if not self.subwaves:
+            return None
+
+        first_wave = self.subwaves[0]
+        if not isinstance(first_wave, MonoWave):
+            return None
+
+        shared = {}
+        for field in MonoWave.NP_ARRAY_FIELDS:
+            value = getattr(first_wave, field, None)
+            if not isinstance(value, np.ndarray):
+                return None
+            shared[field] = value.tolist()
+
+        for wave in self.subwaves[1:]:
+            if not isinstance(wave, MonoWave):
+                return None
+            for field in MonoWave.NP_ARRAY_FIELDS:
+                if not self._arrays_equal(getattr(wave, field, None), getattr(first_wave, field, None)):
+                    return None
+
+        return shared
+
+    def to_storage_dict(self) -> Dict[str, Any]:
+        result = self.to_dict()
+
+        shared_arrays = self._get_shared_subwaves_arrays()
+        if shared_arrays is None:
+            # 子浪数组不一致时，回退老格式，保证正确性优先。
+            return result
+
+        compact_subwaves = []
+        for wave in self.subwaves:
+            compact_subwaves.append(wave.to_storage_dict(include_arrays=False))
+
+        result["subwaves"] = compact_subwaves
+        result[self.STORAGE_SUBWAVES_ARRAYS_FIELD] = shared_arrays
+        result["storage_format"] = "elliott_wave_compact_subwaves_v1"
+        return result
+
+    @classmethod
+    def from_storage_dict(cls, data: Dict[str, Any]) -> "ElliottWave":
+        restored = dict(data)
+
+        # wave_option 反序列化
+        if "wave_option" in restored and restored["wave_option"]:
+            restored["wave_option"] = WaveOption.from_dict(restored["wave_option"])
+
+        shared_arrays = restored.get(cls.STORAGE_SUBWAVES_ARRAYS_FIELD)
+
+        wave_list = []
+        for w in restored.get("subwaves") or []:
+            if isinstance(w, (MonoWaveUp, MonoWaveDown)):
+                wave_list.append(w)
+                continue
+
+            if not isinstance(w, dict):
+                raise TypeError(f"Unexpected type in subwaves: {type(w)}")
+
+            sw_data = dict(w)
+            if shared_arrays is not None:
+                for field in MonoWave.NP_ARRAY_FIELDS:
+                    if field not in sw_data and field in shared_arrays:
+                        sw_data[field] = shared_arrays[field]
+
+            mono_type = sw_data.get("mono_type")
+            if mono_type == "MonoWaveUp":
+                wave_list.append(MonoWaveUp.from_dict(sw_data))
+            elif mono_type == "MonoWaveDown":
+                wave_list.append(MonoWaveDown.from_dict(sw_data))
+            else:
+                raise TypeError(f"Unknown subwave type: {mono_type}")
+
+        restored["subwaves"] = wave_list
+
+        # 删除 storage 额外字段，避免传给 dataclass 构造函数。
+        restored.pop(cls.STORAGE_SUBWAVES_ARRAYS_FIELD, None)
+        restored.pop("storage_format", None)
+
+        return cls(**{field_name: restored.get(field_name) for field_name in cls.__dataclass_fields__})
+
+    def to_storage_json(self) -> str:
+        try:
+            return json.dumps(self.to_storage_dict())
+        except Exception as e:
+            print(f"{self.__class__.__name__}.to_storage_json error: {e}")
+            return None
+
+    @classmethod
+    def from_storage_json(cls, json_str) -> "ElliottWave":
+        try:
+            data = json.loads(json_str)
+            return cls.from_storage_dict(data)
+        except Exception as e:
+            print(f"{cls.__name__}.from_storage_json error: {e}")
+            return None
 
     #
     #   序列化成 JSON 字符串

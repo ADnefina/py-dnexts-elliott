@@ -59,6 +59,40 @@ class DetectResult(DerivableDataclass):
             elliott_wave_set=(set(ElliottWave.from_dict(w) for w in waves) if waves is not None else None),
         )
 
+    ############################################################
+    #   for storage
+    def to_storage_dict(self) -> Dict[str, Any]:
+        return {
+            "err": self.err,
+            "elliott_wave_set": (
+                [wave.to_storage_dict() for wave in self.elliott_wave_set] if self.elliott_wave_set is not None else None
+            ),
+        }
+
+    @classmethod
+    def from_storage_dict(cls, data: Dict[str, Any]) -> "DetectResult":
+        waves = data.get("elliott_wave_set")
+        return cls(
+            err=data.get("err"),
+            elliott_wave_set=(set(ElliottWave.from_storage_dict(w) for w in waves) if waves is not None else None),
+        )
+
+    def to_storage_json(self) -> str:
+        try:
+            return json.dumps(self.to_storage_dict(), ensure_ascii=False)
+        except Exception as e:
+            print(f"{self.__class__.__name__}.to_storage_json error: {e}")
+            return None
+
+    @classmethod
+    def from_storage_json(cls, json_str) -> "DetectResult":
+        try:
+            data = json.loads(json_str)
+            return cls.from_storage_dict(data)
+        except Exception as e:
+            print(f"{cls.__name__}.from_storage_json error: {e}")
+            return None
+
     #
     #   序列化成 JSON 字符串
     #

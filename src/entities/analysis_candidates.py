@@ -48,7 +48,11 @@ class AnalysisCandidates:
     #   参数
     wave_option: Mapped[str] = mapped_column(String(64))  #   例如："1,1,1,1,1"
 
-    elliott_wave: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
+    elliott_wave: Mapped[ElliottWave | None] = mapped_column(
+        JSONEncodedObject(ElliottWave, decoder=ElliottWave.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
     error_type: Mapped[EnumCheckType | None] = mapped_column(SAEnum(EnumCheckType), nullable=True, default=None)
     error_desc: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
 

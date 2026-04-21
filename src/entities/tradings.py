@@ -59,14 +59,38 @@ class Tradings:
 
     #
     payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)
-    elliott_wave: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
+    elliott_wave: Mapped[ElliottWave | None] = mapped_column(
+        JSONEncodedObject(ElliottWave, decoder=ElliottWave.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
 
     #
-    predicted_subwave1: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
-    predicted_subwave2: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
-    predicted_subwave3: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
-    predicted_subwave4: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
-    predicted_subwave5: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)
+    predicted_subwave1: Mapped[ElliottWave | None] = mapped_column(
+        JSONEncodedObject(ElliottWave, decoder=ElliottWave.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
+    predicted_subwave2: Mapped[ElliottWave | None] = mapped_column(
+        JSONEncodedObject(ElliottWave, decoder=ElliottWave.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
+    predicted_subwave3: Mapped[ElliottWave | None] = mapped_column(
+        JSONEncodedObject(ElliottWave, decoder=ElliottWave.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
+    predicted_subwave4: Mapped[ElliottWave | None] = mapped_column(
+        JSONEncodedObject(ElliottWave, decoder=ElliottWave.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
+    predicted_subwave5: Mapped[ElliottWave | None] = mapped_column(
+        JSONEncodedObject(ElliottWave, decoder=ElliottWave.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
 
     status: Mapped[EnumTradingStatus | None] = mapped_column(
         SAEnum(EnumTradingStatus),

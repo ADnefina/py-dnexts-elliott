@@ -75,7 +75,12 @@ class AnalysisJobs:
     payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)
 
     #   已经完整达到目标深度的最终结果
-    result: Mapped[DetectResult | None] = mapped_column(JSONEncodedObject(DetectResult), nullable=True, default=None)
+    result: Mapped[DetectResult | None] = mapped_column(
+        JSONEncodedObject(DetectResult, decoder=DetectResult.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
+
     wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
     wave_count: Mapped[int] = mapped_column(
         Integer,
@@ -93,7 +98,12 @@ class AnalysisJobs:
 
     # 当前 timeframe 本层通过所有检测的波浪，不表达下钻是否成功
     # 无论下钻成功还是失败，只要当前 timeframe 本层检测通过，就写 current_result
-    current_result: Mapped[DetectResult | None] = mapped_column(JSONEncodedObject(DetectResult), nullable=True, default=None)
+    current_result: Mapped[DetectResult | None] = mapped_column(
+        JSONEncodedObject(DetectResult, decoder=DetectResult.from_storage_dict),
+        nullable=True,
+        default=None,
+    )
+
     current_wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
     current_wave_count: Mapped[int] = mapped_column(
         Integer,

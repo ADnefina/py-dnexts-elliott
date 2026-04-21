@@ -295,11 +295,13 @@ def run_analyzer():
 
             #
             LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
-            LogUtil.info(prefix_timestamp_range(
-                f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}",
-                timestamp_start,
-                timestamp_end,
-            ))
+            LogUtil.info(
+                prefix_timestamp_range(
+                    f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}",
+                    timestamp_start,
+                    timestamp_end,
+                )
+            )
             scan_id = f"{scan_pair}-{scan_exchange}-{scan_timeframe.value}-{structure_type.value}-{timestamp_end}"
             AnalysisEventLogger.emit(
                 "SCAN_ATTEMPT_START",

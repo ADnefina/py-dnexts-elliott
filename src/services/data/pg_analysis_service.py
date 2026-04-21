@@ -160,7 +160,7 @@ class PgAnalysisService:
                         """
                     ),
                     {
-                        "result": result.to_json() if result is not None else None,  # nullable
+                        "result": result.to_storage_json() if result is not None else None,  # nullable
                         "wave_type": wave_type,
                         "wave_count": wave_count,
                         "id": id,
@@ -231,7 +231,7 @@ class PgAnalysisService:
                         """
                     ),
                     {
-                        "current_result": current_result.to_json() if current_result is not None else None,  # nullable
+                        "current_result": current_result.to_storage_json() if current_result is not None else None,  # nullable
                         "current_wave_type": current_wave_type,
                         "current_wave_count": current_wave_count,
                         "current_passed": current_passed_json,
@@ -385,7 +385,7 @@ class PgAnalysisService:
                         """
                     ),
                     {
-                        "elliott_wave": elliott_wave.to_json() if elliott_wave is not None else None,  # nullable
+                        "elliott_wave": elliott_wave.to_storage_json() if elliott_wave is not None else None,  # nullable
                         "error_type": error_type,
                         "error_desc": error_desc,
                         "id": id,
@@ -539,7 +539,7 @@ class PgAnalysisService:
                 {
                     "ana_job_id": ana_job_id,
                     "wave_option": wave_option,
-                    "elliott_wave": elliott_wave.to_json(),
+                    "elliott_wave": elliott_wave.to_storage_json(),
                     "error_type": error_type,
                     "error_desc": error_desc,
                 }
@@ -650,7 +650,7 @@ class PgAnalysisService:
                     {
                         "ana_job_id": ana_job_id,
                         "wave_option": wave_option.string_values,
-                        "elliott_wave": elliott_wave.to_json() if elliott_wave is not None else None,  # nullable
+                        "elliott_wave": elliott_wave.to_storage_json() if elliott_wave is not None else None,  # nullable
                         "error_type": error_type,
                         "error_desc": error_desc,
                     },

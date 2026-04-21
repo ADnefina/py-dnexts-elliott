@@ -508,6 +508,28 @@ class MonoWave:
         #
         return wave
 
+    ############################################################
+    #   for storage
+    def to_storage_dict(self, include_arrays: bool = False):
+        result = self.to_dict()
+        if not include_arrays:
+            for field in self.NP_ARRAY_FIELDS:
+                result.pop(field, None)
+        return result
+
+    ############################################################
+    #   for storage
+    @classmethod
+    def from_storage_dict(cls, data, shared_arrays=None):
+        restored = dict(data)
+
+        if shared_arrays is not None:
+            for field in cls.NP_ARRAY_FIELDS:
+                if field not in restored and field in shared_arrays:
+                    restored[field] = shared_arrays[field]
+
+        return cls.from_dict(restored)
+
     #
     #   序列化成 JSON 字符串
     #

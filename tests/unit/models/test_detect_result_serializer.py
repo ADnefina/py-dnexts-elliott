@@ -1,14 +1,38 @@
 import random
 from typing import Set
+import numpy as np
 from tests.fixtures.generators.mono_wave_generator import MonoWaveGenerator
 from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave
+from waves.mono_wave import MonoWave
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
 from dnextsutils import EnumTimeframe, is_valid_enum_timeframe
 from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_category
 from enums.enum_wave_result import EnumWaveResult, is_valid_enum_wave_result
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
 from options.wave_option_generator2 import WaveOptionGenerator2
+from options.wave_option_generator5 import WaveOptionGenerator5
+
+
+def _build_elliott_wave_with_shared_subwave_arrays():
+    wave_option = WaveOptionGenerator5(up_to=15).sorted_options[0]
+    subwaves = MonoWaveGenerator.generate_valid_mono_waves(count=5, num_candles=46)
+    first_wave = subwaves[0]
+    for wave in subwaves[1:]:
+        for field in MonoWave.NP_ARRAY_FIELDS:
+            setattr(wave, field, getattr(first_wave, field))
+
+    return ElliottWave(
+        market_trend=EnumMarketTrend.UPTREND,
+        wave_category=EnumWaveCategory.MOTIVE,
+        wave_type=EnumWaveType.IMPULSE,
+        wave_result=EnumWaveResult.FULL_SUCCESSFUL,
+        wave_option=wave_option,
+        timeframe=EnumTimeframe.one_week,
+        wave_timestamp_start=1636329600000,
+        wave_timestamp_end=1737619200000,
+        subwaves=subwaves,
+    )
 
 
 def test_serialize_detect_result_dict():
@@ -88,6 +112,40 @@ def test_serialize_detect_result_dict():
     elliott_waves_usl = list(detect_result_unserialized.elliott_wave_set)
     for index, elliott_wave in enumerate(elliott_waves_org):
         __check(elliott_wave, elliott_waves_usl[index])
+
+
+def test_storage_json_round_trips_detect_result_with_compact_elliott_waves():
+    elliott_wave = _build_elliott_wave_with_shared_subwave_arrays()
+    detect_result = DetectResult(err=None, elliott_wave_set={elliott_wave})
+
+    storage_json = detect_result.to_storage_json()
+
+    assert isinstance(storage_json, str)
+    assert ElliottWave.STORAGE_SUBWAVES_ARRAYS_FIELD in storage_json
+
+    detect_result_unserialized = DetectResult.from_storage_json(storage_json)
+
+    assert detect_result_unserialized
+    assert detect_result.err == detect_result_unserialized.err
+    elliott_wave_unserialized = next(iter(detect_result_unserialized.elliott_wave_set))
+    __check(elliott_wave, elliott_wave_unserialized)
+    for index, mono_wave_org in enumerate(elliott_wave.subwaves):
+        mono_wave_unserialized = elliott_wave_unserialized.subwaves[index]
+        for field in MonoWave.NP_ARRAY_FIELDS:
+            assert np.array_equal(getattr(mono_wave_org, field), getattr(mono_wave_unserialized, field))
+
+
+def test_from_storage_dict_reads_legacy_detect_result_dict():
+    elliott_wave = _build_elliott_wave_with_shared_subwave_arrays()
+    detect_result = DetectResult(err=None, elliott_wave_set={elliott_wave})
+    legacy_dict = detect_result.to_dict()
+
+    detect_result_unserialized = DetectResult.from_storage_dict(legacy_dict)
+
+    assert detect_result_unserialized
+    assert detect_result.err == detect_result_unserialized.err
+    elliott_wave_unserialized = next(iter(detect_result_unserialized.elliott_wave_set))
+    __check(elliott_wave, elliott_wave_unserialized)
 
 
 def __check(elliott_wave_org: ElliottWave, elliott_wave_unserialized: ElliottWave):

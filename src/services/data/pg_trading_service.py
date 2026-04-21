@@ -136,7 +136,7 @@ class PgTradingService:
                         "wave_type": wave_type.value,
                         "last_subwave_extreme_price": elliott_wave.get_last_subwave_extreme_price(),
                         "payload": payload.to_json(),
-                        "elliott_wave": elliott_wave.to_json(),
+                        "elliott_wave": elliott_wave.to_storage_json(),
                         "status": EnumTradingStatus.LOCKED,
                         "error": error,
                     },
@@ -504,7 +504,5 @@ class PgTradingService:
         with get_session() as session:
             with session.begin():
                 session.execute(text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_main_order_id VARCHAR(64)"))
-                session.execute(
-                    text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_take_profit_order_id VARCHAR(64)")
-                )
+                session.execute(text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_take_profit_order_id VARCHAR(64)"))
                 session.execute(text("ALTER TABLE tradings ADD COLUMN IF NOT EXISTS exchange_stop_loss_order_id VARCHAR(64)"))

@@ -1,6 +1,8 @@
 import random
+import numpy as np
 from tests.fixtures.generators.mono_wave_generator import MonoWaveGenerator
 from models.elliott_wave import ElliottWave
+from waves.mono_wave import MonoWave
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
 from dnextsutils import EnumTimeframe, is_valid_enum_timeframe
 from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_category
@@ -9,6 +11,33 @@ from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
 from options.wave_option_generator2 import WaveOptionGenerator2
 from options.wave_option_generator3 import WaveOptionGenerator3
 from options.wave_option_generator5 import WaveOptionGenerator5
+
+
+def _build_elliott_wave(subwaves=None):
+    wave_option = WaveOptionGenerator5(up_to=15).sorted_options[0]
+    if subwaves is None:
+        subwaves = MonoWaveGenerator.generate_valid_mono_waves(count=5, num_candles=46)
+
+    return ElliottWave(
+        market_trend=EnumMarketTrend.UPTREND,
+        wave_category=EnumWaveCategory.MOTIVE,
+        wave_type=EnumWaveType.IMPULSE,
+        wave_result=EnumWaveResult.FULL_SUCCESSFUL,
+        wave_option=wave_option,
+        timeframe=EnumTimeframe.one_week,
+        wave_timestamp_start=1636329600000,
+        wave_timestamp_end=1737619200000,
+        subwaves=subwaves,
+    )
+
+
+def _build_elliott_wave_with_shared_subwave_arrays():
+    subwaves = MonoWaveGenerator.generate_valid_mono_waves(count=5, num_candles=46)
+    first_wave = subwaves[0]
+    for wave in subwaves[1:]:
+        for field in MonoWave.NP_ARRAY_FIELDS:
+            setattr(wave, field, getattr(first_wave, field))
+    return _build_elliott_wave(subwaves=subwaves)
 
 
 def test_serialize_elliott_waves_dict():
@@ -68,6 +97,68 @@ def test_serialize_elliott_waves_dict():
 
         #
         __check(elliott_wave_org, elliott_wave_unserialized)
+
+
+def test_storage_dict_compacts_shared_subwave_arrays():
+    elliott_wave_org = _build_elliott_wave_with_shared_subwave_arrays()
+
+    storage_dict = elliott_wave_org.to_storage_dict()
+
+    assert storage_dict["storage_format"] == "elliott_wave_compact_subwaves_v1"
+    assert ElliottWave.STORAGE_SUBWAVES_ARRAYS_FIELD in storage_dict
+    for field in MonoWave.NP_ARRAY_FIELDS:
+        assert field in storage_dict[ElliottWave.STORAGE_SUBWAVES_ARRAYS_FIELD]
+    for subwave in storage_dict["subwaves"]:
+        for field in MonoWave.NP_ARRAY_FIELDS:
+            assert field not in subwave
+
+    elliott_wave_unserialized = ElliottWave.from_storage_dict(storage_dict)
+
+    __check(elliott_wave_org, elliott_wave_unserialized)
+    for index, mono_wave_org in enumerate(elliott_wave_org.subwaves):
+        mono_wave_unserialized = elliott_wave_unserialized.subwaves[index]
+        for field in MonoWave.NP_ARRAY_FIELDS:
+            assert np.array_equal(getattr(mono_wave_org, field), getattr(mono_wave_unserialized, field))
+        assert mono_wave_org.gross_price_movement == mono_wave_unserialized.gross_price_movement
+        assert mono_wave_org.gross_percentage_movement == mono_wave_unserialized.gross_percentage_movement
+
+
+def test_storage_json_round_trips_compact_elliott_wave():
+    elliott_wave_org = _build_elliott_wave_with_shared_subwave_arrays()
+
+    storage_json = elliott_wave_org.to_storage_json()
+
+    assert isinstance(storage_json, str)
+    assert ElliottWave.STORAGE_SUBWAVES_ARRAYS_FIELD in storage_json
+
+    elliott_wave_unserialized = ElliottWave.from_storage_json(storage_json)
+
+    __check(elliott_wave_org, elliott_wave_unserialized)
+
+
+def test_storage_dict_falls_back_when_subwave_arrays_are_not_shared():
+    elliott_wave_org = _build_elliott_wave()
+
+    storage_dict = elliott_wave_org.to_storage_dict()
+
+    assert ElliottWave.STORAGE_SUBWAVES_ARRAYS_FIELD not in storage_dict
+    assert "storage_format" not in storage_dict
+    for subwave in storage_dict["subwaves"]:
+        for field in MonoWave.NP_ARRAY_FIELDS:
+            assert field in subwave
+
+    elliott_wave_unserialized = ElliottWave.from_storage_dict(storage_dict)
+
+    __check(elliott_wave_org, elliott_wave_unserialized)
+
+
+def test_from_storage_dict_reads_legacy_elliott_wave_dict():
+    elliott_wave_org = _build_elliott_wave()
+    legacy_dict = elliott_wave_org.to_dict()
+
+    elliott_wave_unserialized = ElliottWave.from_storage_dict(legacy_dict)
+
+    __check(elliott_wave_org, elliott_wave_unserialized)
 
 
 def __check(elliott_wave_org: ElliottWave, elliott_wave_unserialized: ElliottWave):
