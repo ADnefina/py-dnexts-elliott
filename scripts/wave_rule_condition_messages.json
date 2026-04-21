@@ -1,0 +1,388 @@
+{
+  "DIAGONAL_ENDING": {
+    "w12_a": {
+      "message": "The gross price movement of Wave 2 is longer than that of Wave 1",
+      "message_chs": "第 2 浪的结构运行总量大于第 1 浪"
+    },
+    "w135_a": {
+      "message": "Wave 3 is shorter than both Wave 1 and Wave 5",
+      "message_chs": "第 3 浪同时短于第 1 浪和第 5 浪"
+    },
+    "w135_b": {
+      "message": "The gross price movement of Wave 5 is the longest when compared to Waves 1 and 3",
+      "message_chs": "与第 1 浪和第 3 浪相比，第 5 浪的结构运行总量最长"
+    },
+    "w14_a": {
+      "message": "Wave 4 is not allowed to go beyond the beginning of Wave 1",
+      "message_chs": "第 4 浪不允许越过第 1 浪的起点"
+    },
+    "w234_a": {
+      "message": "Wave 4 did not overlap with Wave 2, or the distance between them was no less than 10% of the length of Wave 3",
+      "message_chs": "第 4 浪未与第 2 浪重叠，或两者之间的距离不小于第 3 浪长度的 10%"
+    },
+    "w23_a": {
+      "message": "The gross price movement of Wave 3 is shorter than that of Wave 2",
+      "message_chs": "第 3 浪的结构运行总量短于第 2 浪"
+    },
+    "w24_a": {
+      "message": "The duration of Wave 4 does not fall within 10% to 10 times the duration of Wave 2",
+      "message_chs": "第 4 浪的持续时间不在第 2 浪持续时间的 10% 到 10 倍之间"
+    },
+    "w345_a": {
+      "message": "The minimum duration of Wave 5 is less than 10% of Wave 4, or the maximum duration exceeds 5 times that of Wave 3",
+      "message_chs": "第 5 浪的最短持续时间少于第 4 浪的 10%，或最长持续时间超过第 3 浪的 5 倍"
+    },
+    "w35_a": {
+      "message": "The gross price movement of Wave 5 was not less than that of Wave 3",
+      "message_chs": "第 5 浪的结构运行总量未小于第 3 浪"
+    },
+    "w45_a": {
+      "message": "The gross price movement of Wave 5 did not reach 80% of Wave 4",
+      "message_chs": "第 5 浪的结构运行总量未达到第 4 浪的 80%"
+    }
+  },
+  "DIAGONAL_LEADING": {
+    "w12_a": {
+      "message": "The gross price movement of Wave 2 is longer than that of Wave 1",
+      "message_chs": "第 2 浪的结构运行总量大于第 1 浪"
+    },
+    "w135_a": {
+      "message": "Wave 3 is shorter than both Wave 1 and Wave 5",
+      "message_chs": "第 3 浪同时短于第 1 浪和第 5 浪"
+    },
+    "w135_b": {
+      "message": "The gross price movement of Wave 5 is the longest when compared to Waves 1 and 3",
+      "message_chs": "与第 1 浪和第 3 浪相比，第 5 浪的结构运行总量最长"
+    },
+    "w14_a": {
+      "message": "Wave 4 is not allowed to go beyond the beginning of Wave 1",
+      "message_chs": "第 4 浪不允许越过第 1 浪的起点"
+    },
+    "w234_a": {
+      "message": "Wave 4 did not overlap with Wave 2, or the distance between them was no less than 10% of the length of Wave 3",
+      "message_chs": "第 4 浪未与第 2 浪重叠，或两者之间的距离不小于第 3 浪长度的 10%"
+    },
+    "w23_a": {
+      "message": "The gross price movement of Wave 3 is shorter than that of Wave 2",
+      "message_chs": "第 3 浪的结构运行总量短于第 2 浪"
+    },
+    "w24_a": {
+      "message": "The duration of Wave 4 does not fall within 10% to 10 times the duration of Wave 2",
+      "message_chs": "第 4 浪的持续时间不在第 2 浪持续时间的 10% 到 10 倍之间"
+    },
+    "w345_a": {
+      "message": "The minimum duration of Wave 5 is less than 10% of Wave 4, or the maximum duration exceeds 5 times that of Wave 3",
+      "message_chs": "第 5 浪的最短持续时间少于第 4 浪的 10%，或最长持续时间超过第 3 浪的 5 倍"
+    },
+    "w35_a": {
+      "message": "The gross price movement of Wave 5 was not less than that of Wave 3",
+      "message_chs": "第 5 浪的结构运行总量未小于第 3 浪"
+    },
+    "w45_a": {
+      "message": "The gross price movement of Wave 5 did not reach 80% of Wave 4",
+      "message_chs": "第 5 浪的结构运行总量未达到第 4 浪的 80%"
+    }
+  },
+  "FLAT": {
+    "wab_a": {
+      "message": "Wave B did not retrace more than 70% of Wave A",
+      "message_chs": "B 浪未回撤超过 A 浪的 70%"
+    },
+    "wab_b": {
+      "message": "The length of Wave B is more than twice the gross price movement of Wave A",
+      "message_chs": "B 浪的长度超过 A 浪结构运行总量的 2 倍"
+    },
+    "wab_c": {
+      "message": "The duration of Wave B is more than 10 times that of Wave A",
+      "message_chs": "B 浪的持续时间超过 A 浪的 10 倍"
+    },
+    "wabc_a": {
+      "message": "The gross price movement of Wave C is more than twice that of the longer of waves A and B",
+      "message_chs": "C 浪的结构运行总量超过 A 浪和 B 浪中较长者的 2 倍"
+    },
+    "wabc_b": {
+      "message": "The gross price movement of Wave C is more than 10 times that of either waves A or B",
+      "message_chs": "C 浪的结构运行总量超过 A 浪或 B 浪任一者的 10 倍"
+    },
+    "wabc_c": {
+      "message": "The duration of Wave C is more than 10 times that of either waves A or B",
+      "message_chs": "C 浪的持续时间超过 A 浪或 B 浪任一者的 10 倍"
+    },
+    "wac_a": {
+      "message": "Wave C did not overlap with Wave A",
+      "message_chs": "C 浪未与 A 浪重叠"
+    },
+    "wac_b": {
+      "message": "The gross price movement of Wave C is more than 3 times that of Wave A",
+      "message_chs": "C 浪的结构运行总量超过 A 浪的 3 倍"
+    }
+  },
+  "IMPULSE": {
+    "w124_a": {
+      "message": "The price territory of Wave 4 overlaps with that of Wave 1 or Wave 2",
+      "message_chs": "第 4 浪的价格区间与第 1 浪或第 2 浪重叠"
+    },
+    "w12_a": {
+      "message": "End of Wave2 is lower than Start of Wave1.",
+      "message_chs": "第 2 浪的终点低于第 1 浪的起点。"
+    },
+    "w12_b": {
+      "message": "Wave2 is shorten than 20% of Wave1.",
+      "message_chs": "第 2 浪短于第 1 浪的 20%。"
+    },
+    "w12_c": {
+      "message": "Wave2 is longer than 9x Wave1",
+      "message_chs": "第 2 浪的持续时间超过第 1 浪的 9 倍"
+    },
+    "w135_a": {
+      "message": "The gross price movement of Wave 3 is shorter than that of both Wave 1 and Wave 5",
+      "message_chs": "第 3 浪的结构运行总量同时短于第 1 浪和第 5 浪"
+    },
+    "w135_b": {
+      "message": "The gross percentage movement of Wave 3 is shorter than that of both Wave 1 and Wave 5",
+      "message_chs": "第 3 浪的总百分比涨跌幅同时短于第 1 浪和第 5 浪"
+    },
+    "w13_a": {
+      "message": "The gross price movement of Wave 3 is shorter than 1/3 that of Wave 1",
+      "message_chs": "第 3 浪的结构运行总量短于第 1 浪的三分之一"
+    },
+    "w13_b": {
+      "message": "The gross price movement of Wave 3 is more than 7 times that of Wave 1",
+      "message_chs": "第 3 浪的结构运行总量超过第 1 浪的 7 倍"
+    },
+    "w13_c": {
+      "message": "The duration of Wave 3 is more than 7 times that of Wave 1",
+      "message_chs": "第 3 浪的持续时间超过第 1 浪的 7 倍"
+    },
+    "w23_a": {
+      "message": "The gross price movement of Wave 3 is shorter than that of Wave 2",
+      "message_chs": "第 3 浪的结构运行总量短于第 2 浪"
+    },
+    "w24_a": {
+      "message": "The gross price movement of Wave 4 is shorter than 1/3 that of Wave 2",
+      "message_chs": "第 4 浪的结构运行总量短于第 2 浪的三分之一"
+    },
+    "w24_b": {
+      "message": "The gross percentage movement of Wave 4 is shorter than 1/3 that of Wave 2",
+      "message_chs": "第 4 浪的总百分比涨跌幅短于第 2 浪的三分之一"
+    },
+    "w24_c": {
+      "message": "The gross price movement of Wave 4 is more than 3 times that of Wave 2",
+      "message_chs": "第 4 浪的结构运行总量超过第 2 浪的 3 倍"
+    },
+    "w24_d": {
+      "message": "The gross percentage movement of Wave 4 is more than 3 times that of Wave 2",
+      "message_chs": "第 4 浪的总百分比涨跌幅超过第 2 浪的 3 倍"
+    },
+    "w34_a": {
+      "message": "The duration of Wave 4 is more than 2 times that of Wave 3",
+      "message_chs": "第 4 浪的持续时间超过第 3 浪的 2 倍"
+    },
+    "w35_a": {
+      "message": "The price movement of Wave 5 is more than six times that of Wave 3",
+      "message_chs": "第 5 浪的价格运行幅度超过第 3 浪的 6 倍"
+    },
+    "w35_b": {
+      "message": "The duration of Wave 5 is more than six times that of Wave 3",
+      "message_chs": "第 5 浪的持续时间超过第 3 浪的 6 倍"
+    },
+    "w45_a": {
+      "message": "The price movement of Wave 5 is less than 70% that of Wave 4",
+      "message_chs": "第 5 浪的价格运行幅度小于第 4 浪的 70%"
+    }
+  },
+  "SIDEWAYS_DOUBLE": {
+    "wwx_a": {
+      "message": "The X wave failed to retrace at least 70% of the W wave’s gross price movement",
+      "message_chs": "X 浪未能至少回撤 W 浪结构运行总量的 70%"
+    },
+    "wwx_b": {
+      "message": "The duration of Wave X is more than 10 times that of Wave W",
+      "message_chs": "X 浪的持续时间超过 W 浪的 10 倍"
+    },
+    "wwxy_a": {
+      "message": "The price range of Wave X exceeds 150% of that of either Wave W or Wave Y",
+      "message_chs": "X 浪的价格区间超过 W 浪或 Y 浪任一者的 150%"
+    },
+    "wwxy_b": {
+      "message": "The gross price movement or duration of Wave Y exceeds 5 times that of either Wave X or Wave W",
+      "message_chs": "Y 浪的结构运行总量或持续时间超过 X 浪或 W 浪任一者的 5 倍"
+    }
+  },
+  "SIDEWAYS_TRIPLE": {
+    "wwxyxxz_a": {
+      "message": "Wave Z exceeds 5 times the gross price movement and duration of one or more of the preceding waves — XX, Y, X, or W",
+      "message_chs": "Z 浪的结构运行总量和持续时间超过前序浪 XX、Y、X 或 W 中一个或多个的 5 倍"
+    },
+    "wwyz_a": {
+      "message": "When the gross price movement of Wave Y exceeds that of Wave W, Wave Z’s gross price movement exceeds twice that of Wave W",
+      "message_chs": "当 Y 浪的结构运行总量超过 W 浪时，Z 浪的结构运行总量又超过 W 浪的 2 倍"
+    },
+    "wxxz_a": {
+      "message": "The gross price movement of Wave Z is shorter than that of Wave XX",
+      "message_chs": "Z 浪的结构运行总量短于 XX 浪"
+    },
+    "wyxx_a": {
+      "message": "The XX wave failed to retrace at least 70% of the Y wave’s gross price movement",
+      "message_chs": "XX 浪未能至少回撤 Y 浪结构运行总量的 70%"
+    },
+    "wyxxz_a": {
+      "message": "The price range of Wave XX exceeds 150% of that of either Wave Y or Wave Z",
+      "message_chs": "XX 浪的价格区间超过 Y 浪或 Z 浪任一者的 150%"
+    }
+  },
+  "TRIANGLE_CONTRACTING": {
+    "wab_a": {
+      "message": "Wave B exceeds 105% of the gross price movement of Wave A",
+      "message_chs": "B 浪超过 A 浪结构运行总量的 105%"
+    },
+    "wab_b": {
+      "message": "Wave B has not retraced at least 50% of Wave A's gross price movement",
+      "message_chs": "B 浪未能至少回撤 A 浪结构运行总量的 50%"
+    },
+    "wabcde_a": {
+      "message": "The gross price movement of Wave A or Wave B is not the largest",
+      "message_chs": "A 浪或 B 浪的结构运行总量不是整个形态中最大的"
+    },
+    "wade_a": {
+      "message": "Wave E did not retrace at least 25% of the gross price movement of Wave D, or after retracement, it did not enter the price territory of Wave A",
+      "message_chs": "E 浪未能至少回撤 D 浪结构运行总量的 25%，或回撤后未进入 A 浪的价格区间"
+    },
+    "wae_a": {
+      "message": "Wave E does not end in the price territory of Wave A",
+      "message_chs": "E 浪没有结束在 A 浪的价格区间内"
+    },
+    "wbc_a": {
+      "message": "Wave C exceeds 105% of the gross price movement of Wave B",
+      "message_chs": "C 浪超过 B 浪结构运行总量的 105%"
+    },
+    "wbc_b": {
+      "message": "The gross price movement of Wave C is not less than that of Wave B, or it exceeds 50% of Wave B's",
+      "message_chs": "C 浪的结构运行总量未小于 B 浪，或超过 B 浪的 50%"
+    },
+    "wcd_a": {
+      "message": "Wave D exceeds 105% of the gross price movement of Wave C",
+      "message_chs": "D 浪超过 C 浪结构运行总量的 105%"
+    },
+    "wcd_b": {
+      "message": "The gross price movement of Wave D is not less than that of Wave C, or it exceeds 50% of Wave C's",
+      "message_chs": "D 浪的结构运行总量未小于 C 浪，或超过 C 浪的 50%"
+    },
+    "wce_a": {
+      "message": "The duration of Wave E is more than 4 times that of Wave C",
+      "message_chs": "E 浪的持续时间超过 C 浪的 4 倍"
+    },
+    "wde_a": {
+      "message": "The gross price movement of Wave E is less than 25% of Wave D, or it is not less than Wave D",
+      "message_chs": "E 浪的结构运行总量小于 D 浪的 25%，或未小于 D 浪"
+    }
+  },
+  "TRIANGLE_EXPANDING": {
+    "wabcde_a": {
+      "message": "The gross price movement of Wave A or Wave B is not the shortest",
+      "message_chs": "A 浪或 B 浪的结构运行总量不是整个形态中最短的"
+    },
+    "wbc_a": {
+      "message": "The gross price movement of Wave B is not less than that of Wave C, or it exceeds 50% of Wave C's",
+      "message_chs": "B 浪的结构运行总量未小于 C 浪，或超过 C 浪的 50%"
+    },
+    "wcd_a": {
+      "message": "The gross price movement of Wave C is not less than that of Wave D, or it exceeds 50% of Wave D's",
+      "message_chs": "C 浪的结构运行总量未小于 D 浪，或超过 D 浪的 50%"
+    },
+    "wde_a": {
+      "message": "The gross price movement of wave E does not exceed that of wave D, or wave D's is less than 50% of wave E's",
+      "message_chs": "E 浪的结构运行总量未超过 D 浪，或 D 浪的结构运行总量小于 E 浪的 50%"
+    }
+  },
+  "ZIGZAG": {
+    "wab_a": {
+      "message": "The price movement of Wave B is longer than that of Wave A",
+      "message_chs": "B 浪的价格运行幅度大于 A 浪"
+    },
+    "wab_b": {
+      "message": "The gross price movement of Wave B is shorter than 20% that of Wave A",
+      "message_chs": "B 浪的结构运行总量短于 A 浪的 20%"
+    },
+    "wab_c": {
+      "message": "The duration of Wave B is more than 10 times that of Wave A",
+      "message_chs": "B 浪的持续时间超过 A 浪的 10 倍"
+    },
+    "wac_a": {
+      "message": "The gross price movement of Wave C is more than 10 times that of Wave A",
+      "message_chs": "C 浪的结构运行总量超过 A 浪的 10 倍"
+    },
+    "wac_b": {
+      "message": "The duration of Wave C is more than 10 times that of Wave A",
+      "message_chs": "C 浪的持续时间超过 A 浪的 10 倍"
+    },
+    "wbc_a": {
+      "message": "The gross price movement of Wave C is shorter than 90% that of Wave B",
+      "message_chs": "C 浪的结构运行总量短于 B 浪的 90%"
+    },
+    "wbc_b": {
+      "message": "The gross price movement of Wave C is more than 5 times that of Wave B",
+      "message_chs": "C 浪的结构运行总量超过 B 浪的 5 倍"
+    },
+    "wbc_c": {
+      "message": "The gross price movement of Wave C is more than 10 times that of Wave B",
+      "message_chs": "C 浪的结构运行总量超过 B 浪的 10 倍"
+    },
+    "wbc_d": {
+      "message": "The duration of Wave C is more than 10 times that of Wave B",
+      "message_chs": "C 浪的持续时间超过 B 浪的 10 倍"
+    }
+  },
+  "ZIGZAG_DOUBLE": {
+    "wwx_a": {
+      "message": "The gross price movement of Wave X is longer than that of Wave W",
+      "message_chs": "X 浪的结构运行总量大于 W 浪"
+    },
+    "wwx_b": {
+      "message": "The X wave failed to retrace at least 20% of the W wave’s gross price movement",
+      "message_chs": "X 浪未能至少回撤 W 浪结构运行总量的 20%"
+    },
+    "wwx_c": {
+      "message": "The gross price movement of wave X exceeded or equaled three times that of wave W",
+      "message_chs": "X 浪的结构运行总量大于或等于 W 浪的 3 倍"
+    },
+    "wwx_d": {
+      "message": "The duration of Wave X is more than 5 times that of Wave W",
+      "message_chs": "X 浪的持续时间超过 W 浪的 5 倍"
+    },
+    "wwxy_a": {
+      "message": "Wave Y is more than 5 times either Wave X or W in price or time",
+      "message_chs": "Y 浪在价格或时间上超过 X 浪或 W 浪任一者的 5 倍"
+    },
+    "wwy_a": {
+      "message": "The gross price movement of Wave Y did not exceed 90% of Wave W, or it exceeded 5 times that of Wave W",
+      "message_chs": "Y 浪的结构运行总量未超过 W 浪的 90%，或超过 W 浪的 5 倍"
+    },
+    "wxy_a": {
+      "message": "The gross price movement of Wave Y is shorter than that of Wave X",
+      "message_chs": "Y 浪的结构运行总量短于 X 浪"
+    }
+  },
+  "ZIGZAG_TRIPLE": {
+    "wwxyxxz_a": {
+      "message": "Wave Z exceeds 5 times the gross price movement and duration of one or more of the preceding waves — XX, Y, X, or W",
+      "message_chs": "Z 浪的结构运行总量和持续时间超过前序浪 XX、Y、X 或 W 中一个或多个的 5 倍"
+    },
+    "wwyz_a": {
+      "message": "The gross price movement of Wave Z is not less than 5 times that of Wave Y, or not less than 5 times that of Wave W",
+      "message_chs": "Z 浪的结构运行总量不小于 Y 浪的 5 倍，或不小于 W 浪的 5 倍"
+    },
+    "wxxz_a": {
+      "message": "The gross price movement of Wave Z is shorter than that of Wave XX",
+      "message_chs": "Z 浪的结构运行总量短于 XX 浪"
+    },
+    "wyxx_a": {
+      "message": "The gross price movement of Wave XX is longer than that of Wave Y",
+      "message_chs": "XX 浪的结构运行总量大于 Y 浪"
+    },
+    "wyxx_b": {
+      "message": "The XX wave failed to retrace at least 20% of the Y wave’s gross price movement",
+      "message_chs": "XX 浪未能至少回撤 Y 浪结构运行总量的 20%"
+    }
+  }
+}

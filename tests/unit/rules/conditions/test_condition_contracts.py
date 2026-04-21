@@ -1,6 +1,5 @@
 import pytest
 
-from rules.conditions.correction_rule import CorrectionRule
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.conditions.diagonal_ending_rule import DiagonalEndingRule
 from rules.conditions.diagonal_leading_rule import DiagonalLeadingRule
@@ -21,7 +20,6 @@ from tests.unit.rules.conditions.condition_helpers import assert_condition_contr
 @pytest.mark.parametrize(
     ("rule_cls", "expected_keys"),
     [
-        (CorrectionRule, ["w2_1", "w2_2", "w2_3", "w2_4", "w2_5", "w2_6", "w2_7", "w3_1", "w3_2"]),
         (DiagonalBaseRule, ["w12_a", "w135_a", "w135_b", "w14_a", "w23_a", "w234_a", "w24_a", "w345_a", "w35_a", "w45_a"]),
         (DiagonalEndingRule, []),
         (DiagonalLeadingRule, []),
