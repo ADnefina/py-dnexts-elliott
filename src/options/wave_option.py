@@ -1,7 +1,7 @@
 import json
 from typing import List
 
-from dnextsutils import SysUtil
+from dnextsutils import DNextsSysUtil
 
 
 #
@@ -170,13 +170,13 @@ class WaveOption:
             return d
 
         if not isinstance(d, list):
-            raise TypeError(f"{ cls.__name__ }.{ SysUtil.current_method_name() } :: expected a list, got {type(d).__name__}")
+            raise TypeError(f"{ cls.__name__ }.{ DNextsSysUtil.current_method_name() } :: expected a list, got {type(d).__name__}")
 
         if not all(isinstance(x, int) for x in d):
-            raise ValueError(f"{ cls.__name__ }.{ SysUtil.current_method_name() } :: all elements in the list must be integers")
+            raise ValueError(f"{ cls.__name__ }.{ DNextsSysUtil.current_method_name() } :: all elements in the list must be integers")
 
         if not 1 <= len(d) <= 5:
-            raise ValueError(f"{ cls.__name__ }.{ SysUtil.current_method_name() } :: list length must be between 1 and 5")
+            raise ValueError(f"{ cls.__name__ }.{ DNextsSysUtil.current_method_name() } :: list length must be between 1 and 5")
 
         #   补全长度为 5，使用 None 填充
         full_values = d + [None] * (5 - len(d))

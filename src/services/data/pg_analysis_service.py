@@ -8,16 +8,16 @@ from entities.analysis_candidates import AnalysisCandidates
 from entities.analysis_jobs import AnalysisJobs
 
 from enums.enum_check_type import EnumCheckType, is_valid_enum_check_type, is_valid_enum_check_type_list, to_enum_check_type
-from dnextsutils import get_enum_timeframe_value
+from dnextsutils import get_dnexts_enum_timeframe_value
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type, to_enum_wave_type
 from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from dnextsutils import DatetimeUtil
-from dnextsutils import LogUtil
-from dnextsutils import SysUtil
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsDatetimeUtil
+from dnextsutils import DNextsLogUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTypeUtil
 from utils.job_cache_key_util import JobCacheKeyUtil
 
 
@@ -52,23 +52,23 @@ class PgAnalysisService:
         Returns:
             error, id
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
         if not isinstance(payload, JobPayload):
             msg = f"{ method_name } :: invalid payload={ payload }"
             return msg, -1
         if (err := payload.validate()) is not None:
             msg = f"{ method_name } :: failed to validate payload={ payload }, err={ err }"
             return msg, -1
-        if not DatetimeUtil.is_valid_millisecond_timestamp(payload.timestamp_start):
+        if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(payload.timestamp_start):
             msg = f"{ method_name } :: invalid payload.timestamp_start={ payload.timestamp_start }"
             return msg, -1
-        if not DatetimeUtil.is_valid_millisecond_timestamp(payload.timestamp_end):
+        if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(payload.timestamp_end):
             msg = f"{ method_name } :: invalid payload.timestamp_end={ payload.timestamp_end }"
             return msg, -1
 
         #   格式化成 UTC 时区的字符串形式
-        timestamp_start_str = DatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_start)
-        timestamp_end_str = DatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_end)
+        timestamp_start_str = DNextsDatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_start)
+        timestamp_end_str = DNextsDatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_end)
 
         target_wave_type = to_enum_wave_type(payload.wave_type)
 
@@ -96,7 +96,7 @@ class PgAnalysisService:
                         "parent_candidate_id": payload.parent_candidate_id,
                         "pair": payload.pair.strip().lower(),
                         "exchange": payload.exchange.strip().lower(),
-                        "timeframe": get_enum_timeframe_value(payload.timeframe),
+                        "timeframe": get_dnexts_enum_timeframe_value(payload.timeframe),
                         "timestamp_start": int(payload.timestamp_start),
                         "timestamp_end": int(payload.timestamp_end),
                         "timestamp_start_str": timestamp_start_str,
@@ -121,10 +121,10 @@ class PgAnalysisService:
         Returns:
             err, affected_rows
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
         if result is not None:
             if not isinstance(result, DetectResult):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid result={ result }"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid result={ result }"
                 return msg, -1
 
         #
@@ -183,14 +183,14 @@ class PgAnalysisService:
         Returns:
             err, affected_rows
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
         if current_result is not None:
             if not isinstance(current_result, DetectResult):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid current_result={ current_result }"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid current_result={ current_result }"
                 return msg, -1
         if current_passed is not None:
             if not is_valid_enum_check_type_list(current_passed):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid current_passed={ current_passed }"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid current_passed={ current_passed }"
                 return msg, -1
 
         #
@@ -261,8 +261,8 @@ class PgAnalysisService:
         Returns:
             是否更新成功
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(id):
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(id):
             msg = f"{ method_name } :: invalid id={ id }"
             return msg, -1
 
@@ -302,14 +302,14 @@ class PgAnalysisService:
         ana_job_id: int,
         wave_option: WaveOption,
     ) -> Tuple[Optional[str], int]:
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(ana_job_id):
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(ana_job_id):
             msg = f"{ method_name } :: invalid ana_job_id={ ana_job_id }"
             return msg, -1
         if not isinstance(wave_option, WaveOption):
             msg = f"{ method_name } :: invalid wave_option={ wave_option }"
             return msg, -1
-        if not TypeUtil.is_non_empty_str(wave_option.string_values):
+        if not DNextsTypeUtil.is_non_empty_str(wave_option.string_values):
             msg = f"{ method_name } :: empty wave_option={ wave_option }"
             return msg, -1
 
@@ -350,18 +350,18 @@ class PgAnalysisService:
         Returns:
             err, affected_rows
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
         if elliott_wave is not None:
             if not isinstance(elliott_wave, ElliottWave):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid elliott_wave"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid elliott_wave"
                 return msg, -1
         if error_type is not None:
             if not is_valid_enum_check_type(error_type):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid error_type={ error_type }"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid error_type={ error_type }"
                 return msg, -1
         if error_desc is not None:
             if not isinstance(error_desc, str):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid error_desc={ error_desc }"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid error_desc={ error_desc }"
                 return msg, -1
 
         # candidate
@@ -405,15 +405,15 @@ class PgAnalysisService:
         wave_options: list[WaveOption],
         page_size: int = 1000,
     ) -> Tuple[Optional[str], dict]:
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
 
-        if not TypeUtil.is_int(ana_job_id):
+        if not DNextsTypeUtil.is_int(ana_job_id):
             return f"{ method_name } :: invalid ana_job_id={ ana_job_id }", {}
 
         if not isinstance(wave_options, list):
             return f"{ method_name } :: invalid wave_options={ wave_options }", {}
 
-        if not TypeUtil.is_int(page_size) or page_size <= 0:
+        if not DNextsTypeUtil.is_int(page_size) or page_size <= 0:
             return f"{ method_name } :: invalid page_size={ page_size }", {}
 
         if len(wave_options) == 0:
@@ -427,7 +427,7 @@ class PgAnalysisService:
                 return f"{ method_name } :: invalid wave_option={ wave_option }", {}
 
             wave_option_value = wave_option.string_values
-            if not TypeUtil.is_non_empty_str(wave_option_value):
+            if not DNextsTypeUtil.is_non_empty_str(wave_option_value):
                 return f"{ method_name } :: empty wave_option={ wave_option }", {}
 
             if wave_option_value in seen_wave_options:
@@ -490,15 +490,15 @@ class PgAnalysisService:
         candidate_items: list[dict],
         page_size: int = 1000,
     ) -> Tuple[Optional[str], dict]:
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
 
-        if not TypeUtil.is_int(ana_job_id):
+        if not DNextsTypeUtil.is_int(ana_job_id):
             return f"{ method_name } :: invalid ana_job_id={ ana_job_id }", {}
 
         if not isinstance(candidate_items, list):
             return f"{ method_name } :: invalid candidate_items={ candidate_items }", {}
 
-        if not TypeUtil.is_int(page_size) or page_size <= 0:
+        if not DNextsTypeUtil.is_int(page_size) or page_size <= 0:
             return f"{ method_name } :: invalid page_size={ page_size }", {}
 
         if len(candidate_items) == 0:
@@ -521,7 +521,7 @@ class PgAnalysisService:
                 return f"{ method_name } :: invalid wave_option={ elliott_wave.wave_option }", {}
 
             wave_option = elliott_wave.wave_option.string_values
-            if not TypeUtil.is_non_empty_str(wave_option):
+            if not DNextsTypeUtil.is_non_empty_str(wave_option):
                 return f"{ method_name } :: empty wave_option={ elliott_wave.wave_option }", {}
 
             if wave_option in seen_wave_options:
@@ -607,28 +607,28 @@ class PgAnalysisService:
         error_type: EnumCheckType = None,
         error_desc: str = None,
     ) -> Tuple[Optional[str], int]:
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(ana_job_id):
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(ana_job_id):
             msg = f"{ method_name } :: invalid ana_job_id={ ana_job_id }"
             return msg, -1
         if not isinstance(wave_option, WaveOption):
             msg = f"{ method_name } :: invalid wave_option={ wave_option }"
             return msg, -1
-        if not TypeUtil.is_non_empty_str(wave_option.string_values):
+        if not DNextsTypeUtil.is_non_empty_str(wave_option.string_values):
             msg = f"{ method_name } :: empty wave_option={ wave_option }"
             return msg, -1
 
         if elliott_wave is not None:
             if not isinstance(elliott_wave, ElliottWave):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid elliott_wave"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid elliott_wave"
                 return msg, -1
         if error_type is not None:
             if not is_valid_enum_check_type(error_type):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid error_type={ error_type }"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid error_type={ error_type }"
                 return msg, -1
         if error_desc is not None:
             if not isinstance(error_desc, str):
-                msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid error_desc={ error_desc }"
+                msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid error_desc={ error_desc }"
                 return msg, -1
 
         error_type = to_enum_check_type(error_type)
@@ -674,10 +674,10 @@ class PgAnalysisService:
         Returns:
             TradingStatus 或 None
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(id) or id <= 0:
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(id) or id <= 0:
             msg = f"{ method_name } :: invalid id={ id }"
-            LogUtil.error(msg)
+            DNextsLogUtil.error(msg)
             raise ValueError(msg)
 
         with get_session() as session:
@@ -690,10 +690,10 @@ class PgAnalysisService:
         return None
 
     def get_candidate_by_id(self, id: int) -> Optional[AnalysisCandidates]:
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(id) or id <= 0:
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(id) or id <= 0:
             msg = f"{ method_name } :: invalid id={ id }"
-            LogUtil.error(msg)
+            DNextsLogUtil.error(msg)
             raise ValueError(msg)
 
         with get_session() as session:

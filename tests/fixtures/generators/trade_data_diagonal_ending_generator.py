@@ -5,7 +5,7 @@ from datetime import datetime
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
@@ -44,7 +44,7 @@ class TradeDataDiagonalEndingGenerator:
         #
         if not isinstance(elliott_waves, list) or 0 == len(elliott_waves):
             #   开始构建
-            # LogUtil.debug(f"will generate valid elliott wave patterns using the timeframe={timeframe}")
+            # DNextsLogUtil.debug(f"will generate valid elliott wave patterns using the timeframe={timeframe}")
             elliott_waves = TradeDataDiagonalEndingGenerator.generate_valid_elliott_waves(job_payload=job_payload)
             # assert elliott_waves is not None, f"[test_geometries]failed to generate_valid_elliott_waves"
             # assert len(elliott_waves) > 0
@@ -81,7 +81,7 @@ class TradeDataDiagonalEndingGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave

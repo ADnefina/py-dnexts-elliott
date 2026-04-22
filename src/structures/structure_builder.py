@@ -10,8 +10,8 @@ import pandas as pd
 import gc
 
 
-from dnextsutils import RuntimeUtil, SysUtil
-from dnextsutils import LogUtil
+from dnextsutils import DNextsRuntimeUtil, DNextsSysUtil
+from dnextsutils import DNextsLogUtil
 from structures.structure_base import StructureBase
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, summarize_error
@@ -64,7 +64,7 @@ class StructureBuilder(StructureBase):
         """
         err, df = self.safe_query_dataframe()
         if not isinstance(df, pd.DataFrame):
-            return f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to query data : {err}", None
+            return f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to query data : {err}", None
 
         #
         wave_builder_motive = WaveBuilderMotive(
@@ -73,11 +73,11 @@ class StructureBuilder(StructureBase):
         )
         err, find_waves = wave_builder_motive.build_waves(df=df)
         del df  # 删除变量引用
-        RuntimeUtil.maybe_collect_garbage()
+        DNextsRuntimeUtil.maybe_collect_garbage()
 
         #
         if find_waves is None:
-            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
+            DNextsLogUtil.warning(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to build waves : {err}")
             AnalysisEventLogger.emit(
                 "BUILD_WAVES_EMPTY",
                 payload_context(
@@ -91,12 +91,12 @@ class StructureBuilder(StructureBase):
 
         find_wave_count = len(find_waves)
         if find_wave_count > 0:
-            LogUtil.debug(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: found { find_wave_count } sets of waves"
+            DNextsLogUtil.debug(
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: found { find_wave_count } sets of waves"
             )
             return None, find_waves
         else:
-            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no waves were found")
+            DNextsLogUtil.warning(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: no waves were found")
             AnalysisEventLogger.emit(
                 "BUILD_WAVES_EMPTY",
                 payload_context(
@@ -106,7 +106,7 @@ class StructureBuilder(StructureBase):
                 ),
                 level="WARNING",
             )
-            return f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no motive waves were found", None
+            return f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: no motive waves were found", None
 
     #
     #   detect corrective abc wave
@@ -132,7 +132,7 @@ class StructureBuilder(StructureBase):
         """
         err, df = self.safe_query_dataframe()
         if not isinstance(df, pd.DataFrame):
-            return f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to query data : {err}", None
+            return f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to query data : {err}", None
 
         #
         wave_builder_corrective3 = WaveBuilderCorrective3(
@@ -141,11 +141,11 @@ class StructureBuilder(StructureBase):
         )
         err, find_waves = wave_builder_corrective3.build_waves(df=df, wxy_wave=wxy_wave)
         del df  # 删除变量引用
-        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+        DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         if find_waves is None:
-            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
+            DNextsLogUtil.warning(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to build waves : {err}")
             AnalysisEventLogger.emit(
                 "BUILD_WAVES_EMPTY",
                 payload_context(
@@ -159,12 +159,12 @@ class StructureBuilder(StructureBase):
 
         find_wave_count = len(find_waves)
         if find_wave_count > 0:
-            LogUtil.debug(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: found { find_wave_count } sets of waves"
+            DNextsLogUtil.debug(
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: found { find_wave_count } sets of waves"
             )
             return None, find_waves
         else:
-            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no waves were found")
+            DNextsLogUtil.warning(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: no waves were found")
             AnalysisEventLogger.emit(
                 "BUILD_WAVES_EMPTY",
                 payload_context(
@@ -200,7 +200,7 @@ class StructureBuilder(StructureBase):
         """
         err, df = self.safe_query_dataframe()
         if not isinstance(df, pd.DataFrame):
-            return f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to query data : {err}", None
+            return f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to query data : {err}", None
 
         #
         wave_builder_corrective5 = WaveBuilderCorrective5(
@@ -209,11 +209,11 @@ class StructureBuilder(StructureBase):
         )
         err, find_waves = wave_builder_corrective5.build_waves(df=df, wxy_wave=wxyxxz_wave)
         del df  # 删除变量引用
-        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+        DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         if find_waves is None:
-            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to build waves : {err}")
+            DNextsLogUtil.warning(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to build waves : {err}")
             AnalysisEventLogger.emit(
                 "BUILD_WAVES_EMPTY",
                 payload_context(
@@ -227,12 +227,12 @@ class StructureBuilder(StructureBase):
 
         find_wave_count = len(find_waves)
         if find_wave_count > 0:
-            LogUtil.debug(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: found { find_wave_count } sets of waves"
+            DNextsLogUtil.debug(
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: found { find_wave_count } sets of waves"
             )
             return None, find_waves
         else:
-            LogUtil.warning(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no waves were found")
+            DNextsLogUtil.warning(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: no waves were found")
             AnalysisEventLogger.emit(
                 "BUILD_WAVES_EMPTY",
                 payload_context(
@@ -242,4 +242,4 @@ class StructureBuilder(StructureBase):
                 ),
                 level="WARNING",
             )
-            return f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: no corrective abcde wave were found", None
+            return f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: no corrective abcde wave were found", None

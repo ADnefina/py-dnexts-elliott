@@ -10,8 +10,8 @@ from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from structures.structure_builder import StructureBuilder
-from dnextsutils import LogUtil, RuntimeUtil
-from dnextsutils import SysUtil
+from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -34,8 +34,8 @@ class DiagonalBaseStructure(StructureBuilder):
         #   将返回 [ [1,2,3,4,5],[1,2,3,4,5],... ]
         err, find_waves = self.build_motive_waves()
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive 12345 wave, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to detect motive 12345 wave, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -44,12 +44,12 @@ class DiagonalBaseStructure(StructureBuilder):
         validation_err, verified_wave_set = self.validate_waves(find_waves)
 
         del find_waves  # 删除变量引用
-        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+        DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
-        LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, , pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        DNextsLogUtil.debug(
+            f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, , pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -96,11 +96,11 @@ class DiagonalBaseStructure(StructureBuilder):
             #   💎 楔形结构必须运行在两条通道线之间，或其偏离不得超过整体价格运动幅度的10%
             #   每个浪的 high/low 必须落在通道线之间或距离上下轨不超过 gross movement 的10%
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: check_diagonals_within_channel={ False }, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: check_diagonals_within_channel={ False }, "
                 f"the structure did not unfold within the two channel lines, or its deviation exceeded 10% of the total price movement range, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_checker.check_channel_lines_converge():
@@ -110,11 +110,11 @@ class DiagonalBaseStructure(StructureBuilder):
             #   通道上下轨是否斜率方向相同；是否相交（收敛）；斜率不能为0（排除水平线）
             #
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: check_channel_lines_converge={ False }, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: check_channel_lines_converge={ False }, "
                 f"the channel lines of the formation failed to converge, were not inclined in the same direction, or were completely horizontal, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_checker.check_intersection_beyond_pattern():
@@ -125,11 +125,11 @@ class DiagonalBaseStructure(StructureBuilder):
             #
             #   pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: check_intersection_beyond_pattern={ False }, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: check_intersection_beyond_pattern={ False }, "
                 f"the channel lines of the formation failed to converge, were not inclined in the same direction, or were completely horizontal, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #
@@ -181,11 +181,11 @@ class DiagonalBaseStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave2, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave2, "
                 f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                 f"timestamp_start={wave2_timestamp_start}, timestamp_end={wave2_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -215,11 +215,11 @@ class DiagonalBaseStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave4, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave4, "
                 f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                 f"timestamp_start={wave4_timestamp_start}, timestamp_end={wave4_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -256,11 +256,11 @@ class DiagonalBaseStructure(StructureBuilder):
             if err is None and isinstance(structure_type_list, list):
                 #   浪5不得为终结楔形（ED）
                 msg = (
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave5, "
+                    f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave5, "
                     f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
-                LogUtil.warning(prefix_embedded_timestamp_range(msg))
+                DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
                 return (msg, False)
 
         #

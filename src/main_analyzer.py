@@ -26,15 +26,15 @@ from structures.structure_base import StructureBase
 from utils.structure_util import StructureUtil
 
 
-from dnextsutils import EnumTimeframe, RuntimeUtil, to_enum_timeframe
+from dnextsutils import DNextsEnumTimeframe, DNextsRuntimeUtil, to_dnexts_enum_timeframe
 from models.job_payload import JobPayload
 from services.data.pg_price_service import PgPriceService
 
-from dnextsutils import DatetimeUtil
-from dnextsutils import LogUtil
+from dnextsutils import DNextsDatetimeUtil
+from dnextsutils import DNextsLogUtil
 from utils.plot_util import PlotUtil
-from dnextsutils import SysUtil
-from dnextsutils import YmlConfigUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsYmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, prefix_timestamp_range, result_summary, summarize_error
 
@@ -50,7 +50,7 @@ mp.set_start_method("forkserver", force=True)  # force=True 可以覆盖已有�
 faulthandler.enable()
 
 #   最大 cpu 使用核心
-config_max_processes = YmlConfigUtil.load_int("scan.config.max_processes", 8)
+config_max_processes = DNextsYmlConfigUtil.load_int("scan.config.max_processes", 8)
 
 
 def is_vscode_debugging():
@@ -77,7 +77,7 @@ else:
     )  # 没有 Head 节点，也能启动本机计算
     print(ray.nodes())  # 查看 Ray cluster 节点和 worker 状态
 
-enable_profiler = YmlConfigUtil.load_bool("profiler.enable", False)
+enable_profiler = DNextsYmlConfigUtil.load_bool("profiler.enable", False)
 if enable_profiler:
     # 获取当前项目路径（只保留这个目录下的函数）
     PROJECT_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -119,8 +119,8 @@ def run_analyzer():
     #
     #   remove all images in the images folder
     #
-    SysUtil.delete_all_files("logs")
-    SysUtil.delete_all_files("images")
+    DNextsSysUtil.delete_all_files("logs")
+    DNextsSysUtil.delete_all_files("images")
 
     #
     pg_price_service = PgPriceService()
@@ -138,7 +138,7 @@ def run_analyzer():
     #   以后从数据库配置中读取
     #    timeframe: "1d" # 开始扫描的timeframe
     #    : "1h"  # 终止扫描的timeframe
-    scan_wave_types = YmlConfigUtil.load_array("scan.data_frame.wave_types", None)
+    scan_wave_types = DNextsYmlConfigUtil.load_array("scan.data_frame.wave_types", None)
     if not isinstance(scan_wave_types, list) or 0 == len(scan_wave_types):
         raise ValueError(f"invalid scan_wave_types={ scan_wave_types }")
     for scan_wave_type in scan_wave_types:
@@ -146,24 +146,24 @@ def run_analyzer():
             raise ValueError(f"invalid scan_wave_types.scan_wave_type={ scan_wave_type }")
 
     #
-    scan_compute_window_max_level = YmlConfigUtil.load_string("scan.config.compute_window_max_level", "normal")
-    scan_min_candles = YmlConfigUtil.load_int("scan.config.min_candles", 3)
+    scan_compute_window_max_level = DNextsYmlConfigUtil.load_string("scan.config.compute_window_max_level", "normal")
+    scan_min_candles = DNextsYmlConfigUtil.load_int("scan.config.min_candles", 3)
 
     #
-    scan_pair = YmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
-    scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
-    scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
-    scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.one_hour))
-    scan_skip = YmlConfigUtil.load_int("scan.data_frame.skip", 15)
+    scan_pair = DNextsYmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
+    scan_exchange = DNextsYmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
+    scan_timeframe = to_dnexts_enum_timeframe(DNextsYmlConfigUtil.load_string("scan.data_frame.timeframe", DNextsEnumTimeframe.one_week))
+    scan_timeframe_stop = to_dnexts_enum_timeframe(DNextsYmlConfigUtil.load_string("scan.data_frame.timeframe_stop", DNextsEnumTimeframe.one_hour))
+    scan_skip = DNextsYmlConfigUtil.load_int("scan.data_frame.skip", 15)
 
-    scan_time_start = YmlConfigUtil.load_string("scan.data_frame.time_start", None)  # 允许为空
-    scan_time_end = YmlConfigUtil.load_string("scan.data_frame.time_end", None)
+    scan_time_start = DNextsYmlConfigUtil.load_string("scan.data_frame.time_start", None)  # 允许为空
+    scan_time_end = DNextsYmlConfigUtil.load_string("scan.data_frame.time_end", None)
 
-    scan_max_queries_per_wave_type = YmlConfigUtil.load_int(
+    scan_max_queries_per_wave_type = DNextsYmlConfigUtil.load_int(
         "scan.data_frame.max_queries_per_wave_type",
         0,
     )
-    scan_max_found_per_wave_type = YmlConfigUtil.load_int(
+    scan_max_found_per_wave_type = DNextsYmlConfigUtil.load_int(
         "scan.data_frame.max_found_per_wave_type",
         0,
     )
@@ -178,20 +178,20 @@ def run_analyzer():
     #
     timestamp_start = 0
     timestamp_end = 0
-    if DatetimeUtil.is_valid_iso_datetime(scan_time_start):
-        timestamp_start = DatetimeUtil.iso_to_timestamp(scan_time_start)
+    if DNextsDatetimeUtil.is_valid_iso_datetime(scan_time_start):
+        timestamp_start = DNextsDatetimeUtil.iso_to_timestamp(scan_time_start)
 
-    if DatetimeUtil.is_valid_iso_datetime(scan_time_end):
-        timestamp_end = DatetimeUtil.iso_to_timestamp(scan_time_end)
+    if DNextsDatetimeUtil.is_valid_iso_datetime(scan_time_end):
+        timestamp_end = DNextsDatetimeUtil.iso_to_timestamp(scan_time_end)
     else:
         timestamp_end = pg_price_service.query_latest_timestamp(
             pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe
         )
-    if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
+    if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
         raise ValueError(f"无法启动，无效的 latest_timestamp={timestamp_end}")
 
     #   pivot_timestamps
-    scan_pivot_timestamps = YmlConfigUtil.load_array("scan.data_frame.pivot_timestamps", None)
+    scan_pivot_timestamps = DNextsYmlConfigUtil.load_array("scan.data_frame.pivot_timestamps", None)
 
     # latest_timestamp = 1752508800000  #   4H | 2025年7月14日 16:00:00
     # latest_timestamp = 1513526400000  #   2017年12月18日
@@ -207,13 +207,13 @@ def run_analyzer():
 
     # timestamp_start = 1630886400000
     # latest_timestamp = 1632096000000
-    # timeframe = EnumTimeframe.ONE_DAY
-    # timeframe_stop = EnumTimeframe.ONE_HOUR
+    # timeframe = DNextsEnumTimeframe.ONE_DAY
+    # timeframe_stop = DNextsEnumTimeframe.ONE_HOUR
 
-    # timeframe = EnumTimeframe.FOUR_HOURS
-    # timeframe_stop = EnumTimeframe.ONE_HOUR
-    # timestamp_start = DatetimeUtil.iso_to_timestamp("2025-09-01 12:00:00")
-    # timestamp_end = DatetimeUtil.iso_to_timestamp("2025-09-19 20:00:00")
+    # timeframe = DNextsEnumTimeframe.FOUR_HOURS
+    # timeframe_stop = DNextsEnumTimeframe.ONE_HOUR
+    # timestamp_start = DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 12:00:00")
+    # timestamp_end = DNextsDatetimeUtil.iso_to_timestamp("2025-09-19 20:00:00")
     # structure_type = EnumWaveType.IMPULSE  #   ⭐️
     # structure_type = EnumWaveType.ZIGZAG_TRIPLE  #   ⭐️
 
@@ -241,7 +241,7 @@ def run_analyzer():
     )
     if scan_pivot_timestamps is not None:
         #   用户指定 pivot_timestamp_dict
-        scan_pivot_timestamps = DatetimeUtil.iso_to_timestamps(scan_pivot_timestamps)
+        scan_pivot_timestamps = DNextsDatetimeUtil.iso_to_timestamps(scan_pivot_timestamps)
         if JobPayload.is_valid_pivot_timestamps(scan_pivot_timestamps):
             base_payload = base_payload.derive(
                 pivot_timestamp_dict={
@@ -272,7 +272,7 @@ def run_analyzer():
             skip=base_payload.skip,
             min_candles=scan_min_candles,
         )
-        LogUtil.info(f"💎 compute_window={compute_window.as_dict()}, " f"max_level={scan_compute_window_max_level}")
+        DNextsLogUtil.info(f"💎 compute_window={compute_window.as_dict()}, " f"max_level={scan_compute_window_max_level}")
         #   TODO
         #   compute_window 增加 is_valid 函数
 
@@ -280,7 +280,7 @@ def run_analyzer():
         unique_set = set()  #   这个 set 主要是用于除重
         while True:
             if scan_max_queries_per_wave_type > 0 and scan_query_count >= scan_max_queries_per_wave_type:
-                LogUtil.success(
+                DNextsLogUtil.success(
                     f"🔚 reach max query limit for scan_wave_type={scan_wave_type}, "
                     f"scan_query_count={scan_query_count}, "
                     f"max={scan_max_queries_per_wave_type}"
@@ -294,8 +294,8 @@ def run_analyzer():
             RunCheckpoint.check()
 
             #
-            LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
-            LogUtil.info(
+            DNextsLogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
+            DNextsLogUtil.info(
                 prefix_timestamp_range(
                     f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}",
                     timestamp_start,
@@ -335,7 +335,7 @@ def run_analyzer():
                     compute_window_min=compute_window.min,
                     compute_window_max=compute_window_max,
                 )
-                LogUtil.info(
+                DNextsLogUtil.info(
                     prefix_timestamp_range(
                         (
                             f"🧮 try compute_window_level={compute_window_level}, "
@@ -354,7 +354,7 @@ def run_analyzer():
                     timestamp_end=loop_payload.timestamp_end,
                 )
                 if dataframe_count < compute_window_max:
-                    LogUtil.info(
+                    DNextsLogUtil.info(
                         f"💡 dataframe_count={dataframe_count} is less than "
                         f"compute_window_max={compute_window_max}, so timestamp_start is discarded."
                     )
@@ -390,7 +390,7 @@ def run_analyzer():
                 # 处理 unique_set / scan_found_count / plot
                 hit_compute_window_level = compute_window_level
                 hit_compute_window_max = compute_window_max
-                LogUtil.success(
+                DNextsLogUtil.success(
                     f"✅ found target, compute_window_level={hit_compute_window_level}, "
                     f"compute_window_max={hit_compute_window_max}"
                 )
@@ -411,7 +411,7 @@ def run_analyzer():
                         continue
 
                     if wave in unique_set:
-                        LogUtil.warning("🐱 已经存在的波浪，不重复绘制")
+                        DNextsLogUtil.warning("🐱 已经存在的波浪，不重复绘制")
                         continue
                     unique_set.add(wave)
                     scan_found_count += 1  #   增加成功计数器
@@ -421,13 +421,13 @@ def run_analyzer():
                         f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
                         f"cat: { to_enum_wave_category( wave.wave_category ).value } / "
                         f"type: { to_enum_wave_type( wave.wave_type ).value } / "
-                        f"tf: { to_enum_timeframe( wave.timeframe ).value } / "
+                        f"tf: { to_dnexts_enum_timeframe( wave.timeframe ).value } / "
                         f"res: { to_wave_result( wave.wave_result ).value } / "
                         f"opt: { wave.wave_option }"
                     )
                     PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
             else:
-                LogUtil.warning(f"⚠️ detect error: {last_err}")
+                DNextsLogUtil.warning(f"⚠️ detect error: {last_err}")
                 AnalysisEventLogger.emit(
                     "SCAN_ATTEMPT_END",
                     payload_context(
@@ -443,7 +443,7 @@ def run_analyzer():
 
             #   判断是否达到最大成功发现计数器
             if scan_max_found_per_wave_type > 0 and scan_found_count >= scan_max_found_per_wave_type:
-                LogUtil.success(
+                DNextsLogUtil.success(
                     f"🎯 reach max found limit for scan_wave_type={scan_wave_type}, "
                     f"scan_found_count={scan_found_count}, "
                     f"max={scan_max_found_per_wave_type}"
@@ -451,7 +451,7 @@ def run_analyzer():
                 break
 
             #   手动垃圾处理
-            RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+            DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
             # 4. 当前 timestamp_end 的所有窗口都处理完，最后才移动 timestamp
             count, previous_timestamp = pg_price_service.query_previous_scan_state(
@@ -461,10 +461,10 @@ def run_analyzer():
                 timestamp=timestamp_end,
             )
             if count is None or count < compute_window.min:
-                LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
+                DNextsLogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
                 break
-            if not DatetimeUtil.is_valid_millisecond_timestamp(previous_timestamp):
-                LogUtil.success(
+            if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(previous_timestamp):
+                DNextsLogUtil.success(
                     f"😂 数据库用尽，结束扫描！ previous_timestamp={previous_timestamp}, latest_timestamp={timestamp_end}"
                 )
                 break
@@ -473,7 +473,7 @@ def run_analyzer():
             timestamp_end = previous_timestamp
 
             #
-            LogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
+            DNextsLogUtil.info(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
             # break
 
 
@@ -507,7 +507,7 @@ def main():
             print(f"🌈🌈🌈✅ cmd_type={ cmd_type }, args={ args }, already set")
 
     run_agent = PgRunAgent(
-        agent_id=YmlConfigUtil.load_string("agent.agent_id", None),
+        agent_id=DNextsYmlConfigUtil.load_string("agent.agent_id", None),
         on_command=_pg_run_agent_on_command,
     )
     run_agent.start()
@@ -571,8 +571,8 @@ if __name__ == "__main__":
         main()
 
     except Exception as e:
-        LogUtil.error("The program crashed, an exception was caught: %s", str(e))
-        LogUtil.error(traceback.format_exc())
+        DNextsLogUtil.error("The program crashed, an exception was caught: %s", str(e))
+        DNextsLogUtil.error(traceback.format_exc())
         raise
 
     finally:
@@ -582,7 +582,7 @@ if __name__ == "__main__":
     #
     # 手动触发垃圾回收
     #
-    RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+    DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
     # 获取当前未回收的对象列表
     for obj in gc.garbage:

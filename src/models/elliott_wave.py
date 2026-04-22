@@ -12,7 +12,7 @@ from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_result import EnumWaveResult
 from enums.enum_wave_type import EnumWaveType
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from waves.mono_wave import MonoWave
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
@@ -39,7 +39,7 @@ class ElliottWave(DerivableDataclass):
     wave_option: WaveOption = None
 
     #   timeframe
-    timeframe: EnumTimeframe = None
+    timeframe: DNextsEnumTimeframe = None
 
     #   开始时间戳，结束时间戳
     wave_timestamp_start: int = None
@@ -595,7 +595,7 @@ def get_empty_elliott_wave(
     market_trend: "EnumMarketTrend" = None,
     wave_category: "EnumWaveCategory" = None,
     wave_type: "EnumWaveType" = None,
-    timeframe: "EnumTimeframe" = None,
+    timeframe: "DNextsEnumTimeframe" = None,
 ) -> ElliottWave:
     """
     返回一个空的 elliott wave

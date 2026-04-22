@@ -5,7 +5,7 @@ from models.elliott_wave import ElliottWave
 from enums.enum_wave_category import EnumWaveCategory
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from dnextsutils import SysUtil
+from dnextsutils import DNextsSysUtil
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
 import numpy as np
@@ -83,14 +83,14 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         #   numpy.argmin() 是 NumPy 中的一个函数，用来 返回数组中最小值的索引（即最小值第一次出现的位置）。
         #
         if self.idx_start is None or self.idx_start < 0 or self.idx_start >= self.size:
-            return None
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid self.idx_start")
 
         if not WaveOption.is_valid_values(arr=wave_option_values, expected_len=5):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_option_values")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave_option_values")
 
         if 5 != len(wave_option_values):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_option_values length: expected 5, got { len(wave_option_values) }"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave_option_values length: expected 5, got { len(wave_option_values) }"
             )
 
         #
@@ -106,11 +106,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[0],
             label=get_subwave_label(subwave_num=1),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave1_end = wave1.idx_end
         if wave1_end is None or wave1.idx_start == wave1.idx_end:
-            # LogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 1 has no End in Data")
+            # DNextsLogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 1 has no End in Data")
             return None
 
         #
@@ -126,11 +125,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[1],
             label=get_subwave_label(subwave_num=2),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave2_end = wave2.idx_end
         if wave2_end is None or wave2.idx_start == wave2.idx_end:
-            # LogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 2 has no End in Data")
+            # DNextsLogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 2 has no End in Data")
             return None
 
         #
@@ -146,11 +144,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[2],
             label=get_subwave_label(subwave_num=3),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave3_end = wave3.idx_end
         if wave3_end is None or wave3.idx_start == wave3.idx_end:
-            # LogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 3 has no End in Data")
+            # DNextsLogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 3 has no End in Data")
             return None
 
         #
@@ -166,11 +163,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[3],
             label=get_subwave_label(subwave_num=4),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave4_end = wave4.idx_end
         if wave4_end is None or wave4.idx_start == wave4.idx_end:
-            # LogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 4 has no End in Data")
+            # DNextsLogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 4 has no End in Data")
             return None
 
         #
@@ -195,13 +191,13 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         #   确保在 wave2 到 wave4 之间，不存在比 wave2 最低点更低的价格点，否则上涨趋势被破坏
         segment = self.lows[wave2.idx_start : wave4.idx_end]
         if 0 == len(segment):
-            # LogUtil.trace(
+            # DNextsLogUtil.trace(
             #     f"WaveAnalyzer.find_uptrend_impulsive_wave :: Empty segment of lows from {wave2.low_idx} to {wave4.low_idx}"
             # )
             return None
         elif np.min(segment) < wave2.low:
             #   在 wave2 到 wave4 之间，存在比 wave2 最低点更低的价格点，上涨趋势被破坏
-            # LogUtil.trace(
+            # DNextsLogUtil.trace(
             #     f"WaveAnalyzer.find_uptrend_impulsive_wave :: Between wave 2 and wave 4, there are price points lower than the lowest point of wave 2, and the 💹 upward trend is broken."
             # )
             return None
@@ -219,11 +215,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[4],
             label=get_subwave_label(subwave_num=5),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave5_end = wave5.idx_end
         if wave5_end is None or wave5.idx_start == wave5.idx_end:
-            # LogUtil.trace(f"WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 5 has no End in Data")
+            # DNextsLogUtil.trace(f"WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 5 has no End in Data")
             return None
 
         #
@@ -235,14 +230,14 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         #   segment.any() 确保 segment 里的所有元素至少有一个非零元素
         segment = self.lows[wave4.idx_start : wave5.idx_end]
         if 0 == len(segment):
-            # LogUtil.trace(
+            # DNextsLogUtil.trace(
             #     f"WaveAnalyzer.find_uptrend_impulsive_wave :: Empty segment of lows from {wave4.low_idx} to {wave5.high_idx}"
             # )
             return None
         elif np.min(segment) < wave4.low:
             #   在 wave4 到 wave5 之间，存在有破坏性的更低的低点
             #   上涨趋势被破坏
-            # LogUtil.trace(
+            # DNextsLogUtil.trace(
             #     f"WaveAnalyzer.find_uptrend_impulsive_wave :: Between wave 4 and wave 5, there are price points lower than the lowest point of wave 4, and the 💹 upward trend is broken."
             # )
             return None
@@ -277,14 +272,14 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         #   numpy.argmin() 是 NumPy 中的一个函数，用来 返回数组中最小值的索引（即最小值第一次出现的位置）。
         #
         if self.idx_start is None or self.idx_start < 0 or self.idx_start >= self.size:
-            return None
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid self.idx_start")
 
         if not WaveOption.is_valid_values(arr=wave_option_values, expected_len=5):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_option_values")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave_option_values")
 
         if 5 != len(wave_option_values):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_option_values length: expected 5, got { len(wave_option_values) }"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave_option_values length: expected 5, got { len(wave_option_values) }"
             )
 
         #
@@ -300,11 +295,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[0],
             label=get_subwave_label(subwave_num=1),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave1_end = wave1.idx_end
         if wave1_end is None or wave1.idx_start == wave1.idx_end:
-            # LogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 1 has no End in Data")
+            # DNextsLogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 1 has no End in Data")
             return None
 
         #
@@ -320,11 +314,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[1],
             label=get_subwave_label(subwave_num=2),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave2_end = wave2.idx_end
         if wave2_end is None or wave2.idx_start == wave2.idx_end:
-            # LogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 2 has no End in Data")
+            # DNextsLogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 2 has no End in Data")
             return None
 
         #
@@ -340,11 +333,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[2],
             label=get_subwave_label(subwave_num=3),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave3_end = wave3.idx_end
         if wave3_end is None or wave3.idx_start == wave3.idx_end:
-            # LogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 3 has no End in Data")
+            # DNextsLogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 3 has no End in Data")
             return None
 
         #
@@ -360,11 +352,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[3],
             label=get_subwave_label(subwave_num=4),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave4_end = wave4.idx_end
         if wave4_end is None or wave4.idx_start == wave4.idx_end:
-            # LogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 4 has no End in Data")
+            # DNextsLogUtil.trace("WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 4 has no End in Data")
             return None
 
         #
@@ -372,13 +363,13 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         #
         segment = self.highs[wave2.idx_start : wave4.idx_end]
         if 0 == len(segment):
-            # LogUtil.trace(
+            # DNextsLogUtil.trace(
             #     f"WaveAnalyzer.find_uptrend_impulsive_wave :: Empty segment of lows from {wave2.low_idx} to {wave4.low_idx}"
             # )
             return None
         elif np.max(segment) > wave2.high:
             #   在 wave2 到 wave4 之间，存在比 wave2 最高点更高的价格点，下跌趋势被破坏
-            # LogUtil.trace(
+            # DNextsLogUtil.trace(
             #     f"WaveAnalyzer.find_uptrend_impulsive_wave :: Between wave 2 and wave 4, there are price points lower than the lowest point of wave 2, and the 💹 upward trend is broken."
             # )
             return None
@@ -396,11 +387,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             skip=wave_option_values[4],
             label=get_subwave_label(subwave_num=5),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         wave5_end = wave5.idx_end
         if wave5_end is None or wave5.idx_start == wave5.idx_end:
-            # LogUtil.trace(f"WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 5 has no End in Data")
+            # DNextsLogUtil.trace(f"WaveAnalyzer.find_uptrend_impulsive_wave :: Wave 5 has no End in Data")
             return None
 
         #
@@ -408,14 +398,14 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         #
         segment = self.highs[wave4.idx_start : wave5.idx_end]
         if 0 == len(segment):
-            # LogUtil.trace(
+            # DNextsLogUtil.trace(
             #     f"WaveAnalyzer.find_uptrend_impulsive_wave :: Empty segment of lows from {wave4.low_idx} to {wave5.high_idx}"
             # )
             return None
         elif np.max(segment) > wave4.high:
             #   在 wave4 到 wave5 之间，存在有破坏性的更低的低点
             #   上涨趋势被破坏
-            # LogUtil.trace(
+            # DNextsLogUtil.trace(
             #     f"WaveAnalyzer.find_uptrend_impulsive_wave :: Between wave 4 and wave 5, there are price points lower than the lowest point of wave 4, and the 💹 upward trend is broken."
             # )
             return None

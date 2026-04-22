@@ -6,7 +6,7 @@ import pandas as pd
 
 from models.elliott_wave import ElliottWave
 from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
@@ -137,7 +137,7 @@ class TradeDataTriangleExpandingGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave
@@ -162,7 +162,7 @@ class TradeDataTriangleExpandingGenerator:
         for attempt in range(max_retries):
             try:
                 # 1. 验证并调整蜡烛数量
-                tf = EnumTimeframe(timeframe)
+                tf = DNextsEnumTimeframe(timeframe)
                 compute_window = StructureUtil.calc_compute_window(
                     wave_type=EnumWaveType.TRIANGLE_EXPANDING, timeframe=tf
                 )
@@ -180,7 +180,7 @@ class TradeDataTriangleExpandingGenerator:
                 candles = []
                 current_price = start_price
                 current_time = start_time
-                timeframe_sec = TIMEFRAME_SECOND_MAP[timeframe]
+                timeframe_sec = DNEXTS_TIMEFRAME_SECOND_MAP[timeframe]
 
                 # 波浪方向: A(跌), B(涨), C(跌), D(涨), E(跌)
                 directions = [-1, 1, -1, 1, -1]

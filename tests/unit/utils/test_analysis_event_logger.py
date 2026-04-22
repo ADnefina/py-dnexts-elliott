@@ -1,6 +1,6 @@
 import json
 
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_category import EnumWaveCategory
@@ -87,8 +87,8 @@ def test_payload_context_contains_filterable_business_fields():
         wave_type=EnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance-futures",
-        timeframe=EnumTimeframe.one_hour,
-        timeframe_stop=EnumTimeframe.fifteen_minutes,
+        timeframe=DNextsEnumTimeframe.one_hour,
+        timeframe_stop=DNextsEnumTimeframe.fifteen_minutes,
         skip=15,
         timestamp_start=1775368800000,
         timestamp_end=1775653200000,
@@ -116,8 +116,8 @@ def test_payload_context_does_not_override_logger_run_id_when_payload_has_none(t
     payload = JobPayload(
         pair="BTC/USDT",
         exchange="binance-futures",
-        timeframe=EnumTimeframe.one_hour,
-        timeframe_stop=EnumTimeframe.fifteen_minutes,
+        timeframe=DNextsEnumTimeframe.one_hour,
+        timeframe_stop=DNextsEnumTimeframe.fifteen_minutes,
         timestamp_start=1775368800000,
         timestamp_end=1775653200000,
     )

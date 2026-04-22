@@ -11,8 +11,8 @@ from rules.geometries.triangle_geometry_base_checker_v2 import TriangleGeometryB
 from rules.rule_validator import RuleValidator
 from rules.conditions.triangle_base_rule import TriangleBaseRule
 from structures.structure_builder import StructureBuilder
-from dnextsutils import LogUtil, RuntimeUtil
-from dnextsutils import SysUtil
+from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -37,8 +37,8 @@ class TriangleBaseStructure(StructureBuilder):
         #   将返回 [ [1,2,3,4,5],[1,2,3,4,5],... ]
         err, find_waves = self.build_corrective5_waves()
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/TriangleBaseStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to detect corrective/TriangleBaseStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -49,12 +49,12 @@ class TriangleBaseStructure(StructureBuilder):
         validation_err, verified_wave_set = self.validate_waves(find_waves)
 
         del find_waves  # 删除变量引用
-        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+        DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
-        LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        DNextsLogUtil.debug(
+            f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -94,33 +94,33 @@ class TriangleBaseStructure(StructureBuilder):
             #   规则1 -
             #   💎 通道线（A-C 与 B-D）必须呈现收敛或发散状态，不能保持平行
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 the channel lines (A-C and B-D) "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 🍉 the channel lines (A-C and B-D) "
                 f"do not show convergence or divergence; they are already parallel, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_result["is_all_waves_bcd_within_channel_tolerance"]:
             #   规则2 -
             #   💎 浪B、浪C 和 浪D 的价格波动不得超过以 浪C长度为基准的 A-C 线和 B-D 线通道外侧 10%的范围
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 waves B, C, and D’s "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 🍉 waves B, C, and D’s "
                 f"price fluctuations exceed the outer 10% range of the A-C and B-D channel lines, which are based on the length of Wave C, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_result["is_wave_e_within_bd_channel_tolerance"]:
             #   规则3 -
             #   💎 浪E不得突破B-D线，若突破，幅度不得超过浪D长度的10%
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 wave E breaks through the B-D "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 🍉 wave E breaks through the B-D "
                 f"channel line or its price fluctuation exceeds 10% of the length of Wave D, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if EnumWaveType.TRIANGLE_EXPANDING == job_payload.wave_type:
@@ -129,33 +129,33 @@ class TriangleBaseStructure(StructureBuilder):
                 #   规则4 -
                 #   💎 🍎 在扩张三角形（ET）中，浪A的价格波动必须保持在A-C通道内，或者最多只能超出该通道不超过浪B价格幅度的10%
                 msg = (
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 wave A breaks through "
+                    f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 🍉 wave A breaks through "
                     f"the A-C channel line or its price fluctuation exceeds 10% of the length of Wave B, "
                     f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
                 )
-                LogUtil.warning(prefix_embedded_timestamp_range(msg))
+                DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
                 return (msg, False)
 
         if not geometry_result["is_valid_ct_et_intersections"]:
             #   规则5 -
             #   💎 通道线的交点必须位于收敛三角形（CT）结束之后，并且在扩张三角形（ET）开始之前
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 the intersection of the "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 🍉 the intersection of the "
                 f"channel lines fails to occur both beyond the end of a CT and before the beginning of an ET, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         if not geometry_result["is_channel_intersection_within_future_limit"]:
             #   规则6 -
             #   💎 通道线在未来相交的位置，最多不得超过浪E长度的6倍
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 🍉 the point where the "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 🍉 the point where the "
                 f"channel lines intersect in the future exceeds six times the length of Wave E, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #
@@ -198,11 +198,11 @@ class TriangleBaseStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveB, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveB, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #

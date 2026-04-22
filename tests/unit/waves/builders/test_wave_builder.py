@@ -1,7 +1,7 @@
 from typing import Optional, Tuple
 
 import pandas as pd
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_category import EnumWaveCategory
@@ -19,8 +19,8 @@ def _payload(pivot_timestamp_dict=None):
         wave_type=EnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_day,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_day,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=1,
         timestamp_start=1690000000000,
         timestamp_end=1690000600000,
@@ -58,7 +58,7 @@ def test_wave_builder_returns_error_for_insufficient_data():
 
 
 def test_wave_builder_dispatches_to_pivot_timestamp_path():
-    pivot_timestamp_dict = {EnumTimeframe.one_day: [1690000000000, 1690000060000, 1690000120000, 1690000180000, 1690000240000]}
+    pivot_timestamp_dict = {DNextsEnumTimeframe.one_day: [1690000000000, 1690000060000, 1690000120000, 1690000180000, 1690000240000]}
     builder = _TestWaveBuilder(job_payload=_payload(pivot_timestamp_dict=pivot_timestamp_dict), win_size_min=1)
 
     err, waves = builder.build_waves(df=pd.DataFrame({"timestamp": [1690000000000]}), wxy_wave=True)

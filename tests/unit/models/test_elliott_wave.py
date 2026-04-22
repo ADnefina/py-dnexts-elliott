@@ -1,7 +1,7 @@
 from tests.fixtures.generators.mono_wave_generator import MonoWaveGenerator
 from models.elliott_wave import ElliottWave
 from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_result import EnumWaveResult
 from enums.enum_wave_type import EnumWaveType
@@ -27,7 +27,7 @@ def test_elliott_wave_duplicates():
             wave_type=EnumWaveType.IMPULSE,
             wave_result=EnumWaveResult.FULL_SUCCESSFUL,
             wave_option=wave_option,
-            timeframe=EnumTimeframe.one_week,
+            timeframe=DNextsEnumTimeframe.one_week,
             wave_timestamp_start=1636329600000,
             wave_timestamp_end=1737619200000,
             subwaves=random_mono_waves,

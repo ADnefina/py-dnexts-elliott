@@ -7,10 +7,9 @@ from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
 from options.wave_option_generator5 import WaveOptionGenerator5
-from dnextsutils import LogUtil
+from dnextsutils import DNextsLogUtil
 from utils.structure_util import StructureUtil
-from utils.analysis_log_context import prefix_timestamp_range
-from dnextsutils import SysUtil
+from dnextsutils import DNextsSysUtil
 from waves.analyzers.wave_analyzer_corrective5 import WaveAnalyzerCorrective5
 from waves.builders.wave_builder import WaveBuilder
 
@@ -69,24 +68,16 @@ class WaveBuilderCorrective5(WaveBuilder):
         wave_option_gen = WaveOptionGenerator5(up_to=job_payload.skip)
 
         #   打印波形的起始位置
-        # LogUtil.trace(
+        # DNextsLogUtil.trace(
         #     f"WaveBuilderUpCorrectiveAbcde.batch_build_waves_with_options :: 🦄 |len_df={len_df}| [{loop_index+1}/{loop_count}] will detect the corrective { 'WXYXXZ' if wxyxxz_wave else 'ABCDE' } wave pattern with {wave_option_gen.number:,} combinations, pair={pair}, exchange={exchange}, timeframe={timeframe} : {first_timestamp} ～ {last_timestamp} | {len(df)} rows of data"
         # )
-        # LogUtil.trace(f"will run up to {waveOptions.number / 1e6}M combinations.")
+        # DNextsLogUtil.trace(f"will run up to {waveOptions.number / 1e6}M combinations.")
 
         wa = WaveAnalyzerCorrective5(job_payload=job_payload, df=df)
         candle_count = len_df - (wa.idx_start + 1)
         if candle_count < 15 - 3:  #   5浪，共15根，中间有3根可以共用
-            LogUtil.warning(
-                prefix_timestamp_range(
-                    (
-                        f"WaveBuilderUpCorrectiveAbcde.batch_build_waves_with_options :: not enough candles left, "
-                        f"candle_count={ candle_count }, timestamp_start={job_payload.timestamp_start}, "
-                        f"timestamp_end={job_payload.timestamp_end}"
-                    ),
-                    job_payload.timestamp_start,
-                    job_payload.timestamp_end,
-                )
+            DNextsLogUtil.warning(
+                f"WaveBuilderUpCorrectiveAbcde.batch_build_waves_with_options :: not enough candles left, candle_count={ candle_count }"
             )
             return loop_index, []
 
@@ -107,8 +98,8 @@ class WaveBuilderCorrective5(WaveBuilder):
             )
         #
         find_waves: List[ElliottWave] = []
-        for chunk_result in ray.get(futures):
-            find_waves.extend(chunk_result)
+        for future in futures:
+            find_waves.extend(ray.get(future))
         #
         return loop_index, find_waves
 
@@ -123,7 +114,7 @@ class WaveBuilderCorrective5(WaveBuilder):
         pivot_timestamps = self.job_payload.get_pivot_timestamps()
         if pivot_timestamps is None:
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid pivot_timestamps={ pivot_timestamps }, ",
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid pivot_timestamps={ pivot_timestamps }, ",
                 f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
                 f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}",
             )
@@ -134,7 +125,7 @@ class WaveBuilderCorrective5(WaveBuilder):
             return None, [elliott_wave]
 
         return (
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: not found, build_wave_with_pivot_timestamps, "
+            f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: not found, build_wave_with_pivot_timestamps, "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
             f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}",
         ), None

@@ -21,14 +21,14 @@ from enums.enum_wave_type import (
 )
 from services.data.pg_analysis_service import PgAnalysisService
 from services.data.pg_price_service import PgPriceService
-from dnextsutils import DatetimeUtil
+from dnextsutils import DNextsDatetimeUtil
 from utils.structure_util import StructureUtil
 from utils.job_cache_key_util import JobCacheKeyUtil
-from dnextsutils import TimeframeUtil
-from dnextsutils import LogUtil
-from dnextsutils import SysUtil
-from dnextsutils import TypeUtil
-from dnextsutils import YmlConfigUtil
+from dnextsutils import DNextsTimeframeUtil
+from dnextsutils import DNextsLogUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTypeUtil
+from dnextsutils import DNextsYmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import (
     payload_context,
@@ -46,14 +46,14 @@ def check_rules_chunk(
     index_end: int,
     elliott_waves: List[ElliottWave],
 ) -> List[ElliottWave]:
-    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ SysUtil.current_method_name() } :: invalid structure_cls"
-    assert isinstance(index_start, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_start"
-    assert isinstance(index_end, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_end"
-    assert isinstance(elliott_waves, list), f"StructureBase.{ SysUtil.current_method_name() } :: invalid elliott_waves"
+    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid structure_cls"
+    assert isinstance(index_start, int), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid index_start"
+    assert isinstance(index_end, int), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid index_end"
+    assert isinstance(elliott_waves, list), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid elliott_waves"
 
     #
-    LogUtil.trace(
-        f"StructureBase.{ SysUtil.current_method_name() } :: 📏[R] will check rules in che chunk, "
+    DNextsLogUtil.trace(
+        f"StructureBase.{ DNextsSysUtil.current_method_name() } :: 📏[R] will check rules in che chunk, "
         f"structure_cls={ structure_ins.__class__.__name__ }, index_start={index_start}, index_end={index_end}, len={len(elliott_waves)}"
     )
 
@@ -73,14 +73,14 @@ def check_geometries_chunk(
     index_end: int,
     elliott_waves: List[ElliottWave],
 ) -> List[ElliottWave]:
-    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ SysUtil.current_method_name() } :: invalid structure_cls"
-    assert isinstance(index_start, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_start"
-    assert isinstance(index_end, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_end"
-    assert isinstance(elliott_waves, list), f"StructureBase.{ SysUtil.current_method_name() } :: invalid elliott_waves"
+    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid structure_cls"
+    assert isinstance(index_start, int), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid index_start"
+    assert isinstance(index_end, int), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid index_end"
+    assert isinstance(elliott_waves, list), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid elliott_waves"
 
     #
-    LogUtil.trace(
-        f"StructureBase.{ SysUtil.current_method_name() } :: 📐[G] will check geometries in che chunk, "
+    DNextsLogUtil.trace(
+        f"StructureBase.{ DNextsSysUtil.current_method_name() } :: 📐[G] will check geometries in che chunk, "
         f"structure_cls={ structure_ins.__class__.__name__ }, index_start={index_start}, index_end={index_end}, len={len(elliott_waves)}"
     )
 
@@ -102,14 +102,14 @@ def check_children_chunk(
     index_end: int,
     elliott_waves: List[ElliottWave],
 ) -> List[ElliottWave]:
-    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ SysUtil.current_method_name() } :: invalid structure_cls"
-    assert isinstance(index_start, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_start"
-    assert isinstance(index_end, int), f"StructureBase.{ SysUtil.current_method_name() } :: invalid index_end"
-    assert isinstance(elliott_waves, list), f"StructureBase.{ SysUtil.current_method_name() } :: invalid elliott_waves"
+    assert isinstance(structure_ins, StructureBase), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid structure_cls"
+    assert isinstance(index_start, int), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid index_start"
+    assert isinstance(index_end, int), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid index_end"
+    assert isinstance(elliott_waves, list), f"StructureBase.{ DNextsSysUtil.current_method_name() } :: invalid elliott_waves"
 
     #
-    LogUtil.trace(
-        f"StructureBase.{ SysUtil.current_method_name() } :: 🍼[C] will check children in che chunk, "
+    DNextsLogUtil.trace(
+        f"StructureBase.{ DNextsSysUtil.current_method_name() } :: 🍼[C] will check children in che chunk, "
         f"structure_cls={ structure_ins.__class__.__name__ }, index_start={index_start}, index_end={index_end}, len={len(elliott_waves)}"
     )
 
@@ -135,9 +135,9 @@ def check_children_chunk(
 class StructureBase(ABC):
 
     #
-    config_head_trimming_search = YmlConfigUtil.load_bool("scan.config.head_trimming_search", False)
-    config_check_geometries = YmlConfigUtil.load_bool("scan.config.check_geometries", False)
-    config_completed_job_cache = YmlConfigUtil.load_bool(
+    config_head_trimming_search = DNextsYmlConfigUtil.load_bool("scan.config.head_trimming_search", False)
+    config_check_geometries = DNextsYmlConfigUtil.load_bool("scan.config.check_geometries", False)
+    config_completed_job_cache = DNextsYmlConfigUtil.load_bool(
         "scan.config.completed_job_cache", False
     )  #   是否启用 analysis_jobs.result completed-cache
 
@@ -146,7 +146,7 @@ class StructureBase(ABC):
 
         if not isinstance(job_payload, JobPayload):
             raise ValueError(
-                f"{self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid job_payload : { job_payload }"
+                f"{self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid job_payload : { job_payload }"
             )
 
         #
@@ -161,7 +161,7 @@ class StructureBase(ABC):
         self.job_payload.wave_category = StructureUtil.get_wave_category(self.job_payload.wave_type)
         if self.job_payload.wave_category is None:
             raise ValueError(
-                f"{self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to calc wave_category, wave_type={ job_payload.wave_type }"
+                f"{self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to calc wave_category, wave_type={ job_payload.wave_type }"
             )
 
         #   波浪有几浪，例如：5 = 1-2-3-4-5浪；3 = A-B-C浪，W-X-Y浪等
@@ -170,16 +170,16 @@ class StructureBase(ABC):
         #
         #   获取计算窗口信息
         #
-        if not TypeUtil.is_int(self.job_payload.compute_window_min) or self.job_payload.compute_window_min <= 0:
+        if not DNextsTypeUtil.is_int(self.job_payload.compute_window_min) or self.job_payload.compute_window_min <= 0:
             raise ValueError(
-                f"{self.__class__.__name__}.{SysUtil.current_method_name()} :: "
+                f"{self.__class__.__name__}.{DNextsSysUtil.current_method_name()} :: "
                 f"invalid compute_window_min={self.job_payload.compute_window_min}"
             )
 
         self.compute_window_level: str = self.job_payload.compute_window_level
         self.win_size_min: int = int(self.job_payload.compute_window_min)
         self.win_size_max: int = 0
-        if TypeUtil.is_int(self.job_payload.compute_window_max) and self.job_payload.compute_window_max > 0:
+        if DNextsTypeUtil.is_int(self.job_payload.compute_window_max) and self.job_payload.compute_window_max > 0:
             self.win_size_max = int(self.job_payload.compute_window_max)
 
         #
@@ -227,7 +227,7 @@ class StructureBase(ABC):
         if self.is_termination_timeframe:
             # 是否是有效的可以终止计算的 timeframe
             # 此时，可以成功终止递归计算
-            LogUtil.trace(f"{ method_name } :: is already in the terminated state, timeframe[{self.job_payload.timeframe}]")
+            DNextsLogUtil.trace(f"{ method_name } :: is already in the terminated state, timeframe[{self.job_payload.timeframe}]")
             AnalysisEventLogger.emit(
                 "TERMINATION_TIMEFRAME_HIT",
                 payload_context(
@@ -265,14 +265,14 @@ class StructureBase(ABC):
         """
         调用子实现 detect_waves，以实现完整的逻辑
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }({ DNextsSysUtil.get_class_id(self) })"
 
         #   runtime checkpoint
         RayRunCheckpoint.check()
 
         #   自动修补 job_payload.timestamp_start
         self.auto_fix_timestamps()
-        LogUtil.debug(
+        DNextsLogUtil.debug(
             prefix_timestamp_range(
                 (
                     f"{ method_name } :: 🌟🌟🌟[S] will start detecting, "
@@ -295,9 +295,9 @@ class StructureBase(ABC):
         )
 
         #
-        if not DatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_start):
+        if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_start):
             raise ValueError(f"{ method_name } :: invalid self.job_payload.timestamp_start")
-        if not DatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_end):
+        if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(self.job_payload.timestamp_end):
             raise ValueError(f"{ method_name } :: invalid self.job_payload.timestamp_end")
 
         #
@@ -307,7 +307,7 @@ class StructureBase(ABC):
         err, self.job_payload.job_id = self.pg_analysis_service.create_job_placeholder(
             payload=self.job_payload,
         )
-        if err or not TypeUtil.is_int(self.job_payload.job_id):
+        if err or not DNextsTypeUtil.is_int(self.job_payload.job_id):
             raise RuntimeError(
                 f"{ method_name } :: failed to create_job_placeholder, job_id={ self.job_payload.job_id }, err={ err }"
             )
@@ -336,7 +336,7 @@ class StructureBase(ABC):
                     and cached_job.job_cache_key == expected_job_cache_key
                     and isinstance(cached_job.result, DetectResult)
                 ):
-                    LogUtil.debug(
+                    DNextsLogUtil.debug(
                         f"{ method_name } :: 🟢 completed job cache hit, "
                         f"job_id={ self.job_payload.job_id }, job_cache_key={ expected_job_cache_key }"
                     )
@@ -372,7 +372,7 @@ class StructureBase(ABC):
                 self.pg_analysis_service.update_job_result(id=self.job_payload.job_id, result=detect_result)
                 self.pg_analysis_service.update_job_error(id=self.job_payload.job_id, error=normal_error)
 
-                LogUtil.debug(
+                DNextsLogUtil.debug(
                     prefix_timestamp_range(
                         (
                             f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
@@ -404,7 +404,7 @@ class StructureBase(ABC):
         #
         self.pg_analysis_service.update_job_result(id=self.job_payload.job_id, result=detect_result)
         self.pg_analysis_service.update_job_error(id=self.job_payload.job_id, error=normal_error)
-        LogUtil.debug(
+        DNextsLogUtil.debug(
             prefix_timestamp_range(
                 (
                     f"{ method_name } :: 🌟🌟🌟[E] detect_result={ detect_result }, "
@@ -434,7 +434,7 @@ class StructureBase(ABC):
         Return
             err, Set[ElliottWave]
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }({ DNextsSysUtil.get_class_id(self) })"
 
         #   runtime checkpoint
         RayRunCheckpoint.check()
@@ -446,13 +446,13 @@ class StructureBase(ABC):
         def _passed_wave_count(waves: List[ElliottWave]) -> int:
             return len([wave for wave in waves if wave.err is None])
 
-        LogUtil.trace(
+        DNextsLogUtil.trace(
             f"{ method_name } :: ⚡️⚡️⚡️ will check all {find_wave_count} waves, "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
-        self.job_payload.child_timeframe = TimeframeUtil.get_child_timeframe(self.job_payload.timeframe)
+        self.job_payload.child_timeframe = DNextsTimeframeUtil.get_child_timeframe(self.job_payload.timeframe)
         if self.job_payload.child_timeframe is None:
             msg = (
                 f"{ method_name } :: failed to get_child_timeframe, "
@@ -473,7 +473,7 @@ class StructureBase(ABC):
         #
         unique_verified_waves = list(set(verified_waves))  # 自动去重
         elliott_waves = unique_verified_waves
-        LogUtil.debug(
+        DNextsLogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[P] after pre-check, "
             f"{len(elliott_waves)} waves remain, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
@@ -506,7 +506,7 @@ class StructureBase(ABC):
         elliott_wave: ElliottWave
         for elliott_wave in elliott_waves:
             candidate_id = candidate_id_map.get(elliott_wave.wave_option.string_values)
-            if not TypeUtil.is_int(candidate_id) or candidate_id <= 0:
+            if not DNextsTypeUtil.is_int(candidate_id) or candidate_id <= 0:
                 raise RuntimeError(
                     f"{ method_name } :: failed to resolve candidate_id, job_id={ self.job_payload.job_id }, wave_option={ elliott_wave.wave_option }"
                 )
@@ -533,7 +533,7 @@ class StructureBase(ABC):
         for v_waves in ray.get(futures):
             for wave in v_waves:
                 verified_waves.append(wave)
-                if TypeUtil.is_non_empty_str(wave.err):
+                if DNextsTypeUtil.is_non_empty_str(wave.err):
                     violated_rule_key_set.add(wave.err)
         #
         elliott_waves = verified_waves
@@ -543,7 +543,7 @@ class StructureBase(ABC):
             # 有 rules 检测通过的波浪
             current_passed.append(EnumCheckType.rules)
 
-        LogUtil.debug(
+        DNextsLogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[R] after rules-check, "
             f"{remaining_checkable_count} waves left, {rules_passed_count} waves passed, "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
@@ -584,7 +584,7 @@ class StructureBase(ABC):
             for v_waves in ray.get(futures):
                 for wave in v_waves:
                     verified_waves.append(wave)
-                    if TypeUtil.is_non_empty_str(wave.err) and wave.err.startswith(f"{EnumCheckType.geometries.value}::"):
+                    if DNextsTypeUtil.is_non_empty_str(wave.err) and wave.err.startswith(f"{EnumCheckType.geometries.value}::"):
                         geometries_error_set.add(wave.err)
             #
             elliott_waves = verified_waves
@@ -596,7 +596,7 @@ class StructureBase(ABC):
             #   有 geometries 验证通过
             current_passed.append(EnumCheckType.geometries)
 
-        LogUtil.debug(
+        DNextsLogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[G] after geometries-check, "
             f"candidate_wave_count={ candidate_wave_count }, checked_count={ remaining_checkable_count }, "
             f"geometries_passed_count={ geometries_passed_count }, "
@@ -653,7 +653,7 @@ class StructureBase(ABC):
             for wave in v_waves:
                 if wave.err is None:
                     wave.wave_result = EnumWaveResult.FULL_SUCCESSFUL
-                elif TypeUtil.is_non_empty_str(wave.err):
+                elif DNextsTypeUtil.is_non_empty_str(wave.err):
                     if WAVE_RESULT_TRUNCATED_FIFTH_LABEL in wave.err:
                         #   截断的第五浪
                         wave.wave_result = EnumWaveResult.TRUNCATED_SUCCESSFUL
@@ -666,7 +666,7 @@ class StructureBase(ABC):
         children_passed_count = _passed_wave_count(elliott_waves)
         children_failed_count = max(remaining_checkable_count - children_passed_count, 0)
 
-        LogUtil.debug(
+        DNextsLogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[C] after children-check, "
             f"{remaining_checkable_count} waves checked, {children_passed_count} waves passed, "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
@@ -710,7 +710,7 @@ class StructureBase(ABC):
 
         for elliott_wave in elliott_waves:
             candidate_id = candidate_id_map.get(elliott_wave.wave_option.string_values)
-            if not TypeUtil.is_int(candidate_id) or candidate_id <= 0:
+            if not DNextsTypeUtil.is_int(candidate_id) or candidate_id <= 0:
                 raise RuntimeError(
                     f"{ method_name } :: failed to resolve candidate_id, job_id={ self.job_payload.job_id }, wave_option={ elliott_wave.wave_option }"
                 )
@@ -778,19 +778,19 @@ class StructureBase(ABC):
             只有 timestamp_start、只有 timestamp_end，或者两者都没有。
             属于扫描场景，必须使用 compute_window_max 限制查询窗口。
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }({ DNextsSysUtil.get_class_id(self) })"
         timestamp_start = self.job_payload.timestamp_start
         timestamp_end = self.job_payload.timestamp_end
 
-        fixed_range_data = DatetimeUtil.is_valid_millisecond_timestamps([timestamp_start, timestamp_end])
+        fixed_range_data = DNextsDatetimeUtil.is_valid_millisecond_timestamps([timestamp_start, timestamp_end])
 
         if not fixed_range_data:
-            if not TypeUtil.is_int(self.win_size_max) or self.win_size_max <= 0:
+            if not DNextsTypeUtil.is_int(self.win_size_max) or self.win_size_max <= 0:
                 msg = (
                     f"{method_name} :: invalid win_size_max={self.win_size_max} "
                     f"for non-fixed range, compute_window_level={self.compute_window_level}"
                 )
-                LogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
+                DNextsLogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
                 AnalysisEventLogger.emit(
                     "DATAFRAME_QUERY_FAIL",
                     payload_context(
@@ -818,7 +818,7 @@ class StructureBase(ABC):
             )
             range_type = "fixed"
             query_limit = None
-        elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
+        elif DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
             # 从开始时间向后读取 compute_window_max 根 K 线。
             df = self.price_service.query_dataframe(
                 pair=self.job_payload.pair,
@@ -831,7 +831,7 @@ class StructureBase(ABC):
             )
             range_type = "scan_from_start"
             query_limit = self.win_size_max
-        elif DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
+        elif DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
             # 从结束时间向前读取 compute_window_max 根 K 线。
             df = self.price_service.query_dataframe(
                 pair=self.job_payload.pair,
@@ -865,7 +865,7 @@ class StructureBase(ABC):
                 f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
                 f"timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
-            LogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
+            DNextsLogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
             AnalysisEventLogger.emit(
                 "DATAFRAME_QUERY_FAIL",
                 payload_context(
@@ -898,7 +898,7 @@ class StructureBase(ABC):
                 f"exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, "
                 f"timestamps_start={timestamp_start}, timestamps_end={timestamp_end}"
             )
-            LogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
+            DNextsLogUtil.warning(prefix_timestamp_range(msg, timestamp_start, timestamp_end))
             AnalysisEventLogger.emit(
                 "DATAFRAME_QUERY_FAIL",
                 payload_context(
@@ -919,7 +919,7 @@ class StructureBase(ABC):
     #   自动修补 job_payload.timestamp_start
     #
     def auto_fix_timestamps(self) -> bool:
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }({ SysUtil.get_class_id(self) })"
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }({ DNextsSysUtil.get_class_id(self) })"
         if 0 != self.job_payload.timestamp_start:
             #   只有为 0 的时候才自动修补
             return True
@@ -929,7 +929,7 @@ class StructureBase(ABC):
         if not isinstance(df, pd.DataFrame) or 0 == len(df):
             raise ValueError(f"{ method_name } :: invalid job_payload.timestamp_start, invalid DataFrame")
         first_timestamp = df.loc[0, "timestamp"]
-        if not DatetimeUtil.is_valid_millisecond_timestamp(first_timestamp):
+        if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(first_timestamp):
             raise ValueError(f"{ method_name } :: invalid job_payload.timestamp_start, invalid first_timestamp")
         self.job_payload.timestamp_start = int(first_timestamp)
         return True

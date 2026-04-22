@@ -11,8 +11,8 @@ from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.sideways_double_rule import SidewaysDoubleRule
 from structures.structure_builder import StructureBuilder
-from dnextsutils import LogUtil, RuntimeUtil
-from dnextsutils import SysUtil
+from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -33,8 +33,8 @@ class SidewaysDoubleStructure(StructureBuilder):
         #   查找可能的调整
         err, find_waves = self.build_corrective3_waves(wxy_wave=True)
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/SidewaysDoubleStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to detect corrective/SidewaysDoubleStructure wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -45,12 +45,12 @@ class SidewaysDoubleStructure(StructureBuilder):
         validation_err, verified_wave_set = self.validate_waves(find_waves)
 
         del find_waves  # 删除变量引用
-        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+        DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
-        LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        DNextsLogUtil.debug(
+            f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
         #
         if verified_wave_count > 0:
@@ -115,11 +115,11 @@ class SidewaysDoubleStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveW, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveW, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveW_timestamp_start}, timestamp_end={waveW_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #   浪W 是否是锯齿结构
@@ -157,11 +157,11 @@ class SidewaysDoubleStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveX, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveX, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveX_timestamp_start}, timestamp_end={waveX_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -194,11 +194,11 @@ class SidewaysDoubleStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveY, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveY, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveY_timestamp_start}, timestamp_end={waveY_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -225,13 +225,13 @@ class SidewaysDoubleStructure(StructureBuilder):
             if waveY_gross_price_movement < waveX_gross_price_movement:
                 #   浪Y 的结构运行总量必须 < 浪X
                 msg = (
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveY("
+                    f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveY("
                     f"waveY_gross_price_movement={waveY_gross_price_movement} < waveX_gross_price_movement={waveX_gross_price_movement}), "
                     f"is_wave_y_triangle={is_wave_y_triangle}, "
                     f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={waveY_timestamp_start}, timestamp_end={waveY_timestamp_extreme}, err={err}"
                 )
-                LogUtil.warning(prefix_embedded_timestamp_range(msg))
+                DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
                 return (msg, False)
 
         #

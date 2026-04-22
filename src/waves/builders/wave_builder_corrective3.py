@@ -7,10 +7,9 @@ from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
 from options.wave_option_generator3 import WaveOptionGenerator3
-from dnextsutils import LogUtil
+from dnextsutils import DNextsLogUtil
 from utils.structure_util import StructureUtil
-from utils.analysis_log_context import prefix_timestamp_range
-from dnextsutils import SysUtil
+from dnextsutils import DNextsSysUtil
 from waves.analyzers.wave_analyzer_corrective3 import WaveAnalyzerCorrective3
 from waves.builders.wave_builder import WaveBuilder
 
@@ -70,16 +69,8 @@ class WaveBuilderCorrective3(WaveBuilder):
         wa = WaveAnalyzerCorrective3(job_payload=job_payload, df=df)
         candle_count = len_df - (wa.idx_start + 1)
         if candle_count < 9 - 1:  #   3浪，共9根，中间有一根可以共用
-            LogUtil.warning(
-                prefix_timestamp_range(
-                    (
-                        f"WaveBuilderUpCorrectiveAbc.batch_build_waves_with_options :: not enough candles left, "
-                        f"candle_count={ candle_count }, timestamp_start={job_payload.timestamp_start}, "
-                        f"timestamp_end={job_payload.timestamp_end}"
-                    ),
-                    job_payload.timestamp_start,
-                    job_payload.timestamp_end,
-                )
+            DNextsLogUtil.warning(
+                f"WaveBuilderUpCorrectiveAbc.batch_build_waves_with_options :: not enough candles left, candle_count={ candle_count }"
             )
             return loop_index, []
 
@@ -100,8 +91,8 @@ class WaveBuilderCorrective3(WaveBuilder):
             )
         #
         find_waves: List[ElliottWave] = []
-        for chunk_result in ray.get(futures):
-            find_waves.extend(chunk_result)
+        for future in futures:
+            find_waves.extend(ray.get(future))
         #
         return loop_index, find_waves
 
@@ -116,7 +107,7 @@ class WaveBuilderCorrective3(WaveBuilder):
         pivot_timestamps = self.job_payload.get_pivot_timestamps()
         if pivot_timestamps is None:
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid pivot_timestamps={ pivot_timestamps }, ",
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid pivot_timestamps={ pivot_timestamps }, ",
                 f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
                 f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}",
             )
@@ -127,7 +118,7 @@ class WaveBuilderCorrective3(WaveBuilder):
             return None, [elliott_wave]
 
         return (
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: not found, build_wave_with_pivot_timestamps, "
+            f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: not found, build_wave_with_pivot_timestamps, "
             f"pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, ",
             f"timestamp_start={self.job_payload.timestamp_start}, timestamp_end={self.job_payload.timestamp_end}",
         ), None

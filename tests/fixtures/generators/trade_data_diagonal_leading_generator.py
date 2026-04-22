@@ -5,7 +5,7 @@ import pandas as pd
 
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
@@ -19,30 +19,30 @@ from waves.analyzers.wave_analyzer_motive import WaveAnalyzerMotive
 
 # 按级别定义第1浪振幅比例（Leading Diagonal 第1浪）
 AMP_SCALE = {
-    EnumTimeframe.one_minutes: 0.08,
-    EnumTimeframe.five_minutes: 0.09,
-    EnumTimeframe.fifteen_minutes: 0.10,
-    EnumTimeframe.thirty_minutes: 0.12,
-    EnumTimeframe.one_hour: 0.15,
-    EnumTimeframe.four_hours: 0.18,
-    EnumTimeframe.one_day: 0.10,
-    EnumTimeframe.one_week: 0.20,
-    EnumTimeframe.one_month: 0.25,
-    EnumTimeframe.one_year: 0.30,
+    DNextsEnumTimeframe.one_minutes: 0.08,
+    DNextsEnumTimeframe.five_minutes: 0.09,
+    DNextsEnumTimeframe.fifteen_minutes: 0.10,
+    DNextsEnumTimeframe.thirty_minutes: 0.12,
+    DNextsEnumTimeframe.one_hour: 0.15,
+    DNextsEnumTimeframe.four_hours: 0.18,
+    DNextsEnumTimeframe.one_day: 0.10,
+    DNextsEnumTimeframe.one_week: 0.20,
+    DNextsEnumTimeframe.one_month: 0.25,
+    DNextsEnumTimeframe.one_year: 0.30,
 }
 
 # 按级别定义噪声强度（high/low 抖动比例）
 NOISE_SCALE = {
-    EnumTimeframe.one_minutes: 0.005,
-    EnumTimeframe.five_minutes: 0.004,
-    EnumTimeframe.fifteen_minutes: 0.003,
-    EnumTimeframe.thirty_minutes: 0.002,
-    EnumTimeframe.one_hour: 0.0015,
-    EnumTimeframe.four_hours: 0.0012,
-    EnumTimeframe.one_day: 0.001,
-    EnumTimeframe.one_week: 0.001,
-    EnumTimeframe.one_month: 0.0008,
-    EnumTimeframe.one_year: 0.0005,
+    DNextsEnumTimeframe.one_minutes: 0.005,
+    DNextsEnumTimeframe.five_minutes: 0.004,
+    DNextsEnumTimeframe.fifteen_minutes: 0.003,
+    DNextsEnumTimeframe.thirty_minutes: 0.002,
+    DNextsEnumTimeframe.one_hour: 0.0015,
+    DNextsEnumTimeframe.four_hours: 0.0012,
+    DNextsEnumTimeframe.one_day: 0.001,
+    DNextsEnumTimeframe.one_week: 0.001,
+    DNextsEnumTimeframe.one_month: 0.0008,
+    DNextsEnumTimeframe.one_year: 0.0005,
 }
 
 
@@ -54,7 +54,7 @@ class TradeDataDiagonalLeadingGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave
@@ -138,11 +138,11 @@ class TradeDataDiagonalLeadingGenerator:
         start_price: float = 20000,
         start_time: datetime = datetime(2022, 1, 1),
         max_candle: int = None,
-        timeframe: str = EnumTimeframe.one_week,
+        timeframe: str = DNextsEnumTimeframe.one_week,
     ) -> pd.DataFrame:
         np.random.seed(42)  # 固定随机，让测试可复现
 
-        tf = EnumTimeframe(timeframe)
+        tf = DNextsEnumTimeframe(timeframe)
         # 确定蜡烛数量
         compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.DIAGONAL_LEADING, timeframe=tf)
         min_w = compute_window.min
@@ -150,7 +150,7 @@ class TradeDataDiagonalLeadingGenerator:
         n_candles = max(min_w, min(max_candle, max_w)) if max_candle is not None else (min_w + max_w) // 2
 
         # 时间序列
-        delta_s = TIMEFRAME_SECOND_MAP[tf]
+        delta_s = DNEXTS_TIMEFRAME_SECOND_MAP[tf]
         times = [start_time + timedelta(seconds=i * delta_s) for i in range(n_candles)]
 
         # 分成 5 段浪

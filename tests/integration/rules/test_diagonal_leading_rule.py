@@ -2,14 +2,14 @@ from collections.abc import KeysView
 from types import SimpleNamespace
 
 from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from tests.fixtures.generators.trade_data_diagonal_leading_generator import TradeDataDiagonalLeadingGenerator
-from dnextsutils import DatetimeUtil
+from dnextsutils import DNextsDatetimeUtil
 
 
 def test_diagonal_base_w135_a_allows_wave3_tied_with_one_of_wave1_or_wave5():
@@ -34,16 +34,16 @@ def test_geometries():
             wave_type=EnumWaveType.DIAGONAL_LEADING,
             pair="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.one_week,
-            timeframe_stop=EnumTimeframe.one_hour,
+            timeframe=DNextsEnumTimeframe.one_week,
+            timeframe_stop=DNextsEnumTimeframe.one_hour,
             skip=15,
-            timestamp_start=DatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
-            timestamp_end=DatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
+            timestamp_start=DNextsDatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
+            timestamp_end=DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
         )
         timeframe = job_payload.timeframe
 
         #
-        # LogUtil.debug(f"will generate valid elliott wave patterns using the timeframe={timeframe}")
+        # DNextsLogUtil.debug(f"will generate valid elliott wave patterns using the timeframe={timeframe}")
         elliott_waves = TradeDataDiagonalLeadingGenerator.generate_valid_elliott_waves(job_payload=job_payload)
         assert elliott_waves is not None, f"[test_geometries]failed to generate_valid_elliott_waves for timeframe={timeframe}"
         assert len(elliott_waves) > 0
@@ -98,16 +98,16 @@ def test_all_rules():
             wave_type=EnumWaveType.DIAGONAL_LEADING,
             pair="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.one_week,
-            timeframe_stop=EnumTimeframe.one_hour,
+            timeframe=DNextsEnumTimeframe.one_week,
+            timeframe_stop=DNextsEnumTimeframe.one_hour,
             skip=15,
-            timestamp_start=DatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
-            timestamp_end=DatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
+            timestamp_start=DNextsDatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
+            timestamp_end=DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
         )
         timeframe = job_payload.timeframe
 
         #
-        # LogUtil.debug(f"will generate valid elliott wave patterns using the timeframe={timeframe}")
+        # DNextsLogUtil.debug(f"will generate valid elliott wave patterns using the timeframe={timeframe}")
         elliott_waves = TradeDataDiagonalLeadingGenerator.generate_valid_elliott_waves(job_payload=job_payload)
         assert elliott_waves is not None, f"failed to generate_valid_elliott_waves for timeframe={timeframe}"
         assert len(elliott_waves) > 0
@@ -126,7 +126,7 @@ def test_all_rules():
 
             is_valid_wave = True
             for rule_key in rule_keys:
-                # LogUtil.debug(f"will check with rule_key={rule_key}, timeframe={timeframe}")
+                # DNextsLogUtil.debug(f"will check with rule_key={rule_key}, timeframe={timeframe}")
                 if not rule_validator.check_rule_by_key(up_diagonal_base_rule, rule_key):
                     invalid_rule_key = rule_key
                     is_valid_wave = False

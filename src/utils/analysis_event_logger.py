@@ -3,7 +3,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from dnextsutils import DatetimeUtil, YmlConfigUtil
+from dnextsutils import DNextsDatetimeUtil, DNextsYmlConfigUtil
 
 
 class AnalysisEventLogger:
@@ -47,7 +47,7 @@ class AnalysisEventLogger:
         if env_value is not None:
             return env_value.strip().lower() in {"1", "true", "yes", "on"}
 
-        return bool(YmlConfigUtil.load_bool("log.analysis.enabled", False))
+        return bool(DNextsYmlConfigUtil.load_bool("log.analysis.enabled", False))
 
     @classmethod
     def current_run_id(cls) -> str:
@@ -69,7 +69,7 @@ class AnalysisEventLogger:
         if env_value:
             return env_value
 
-        pattern = YmlConfigUtil.load_string("log.analysis.file", "logs/analysis-events-{date}.jsonl")
+        pattern = DNextsYmlConfigUtil.load_string("log.analysis.file", "logs/analysis-events-{date}.jsonl")
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         return pattern.replace("{date}", today)
 
@@ -128,7 +128,7 @@ def _add_timestamp_display_fields(record: dict[str, Any]) -> None:
     offline reading. The common start/end pairs cover scan payloads, candidate
     waves and dataframe query windows.
     """
-    timezone_str = YmlConfigUtil.load_string("log.analysis.local_timezone", "Asia/Shanghai")
+    timezone_str = DNextsYmlConfigUtil.load_string("log.analysis.local_timezone", "Asia/Shanghai")
     fmt = "%Y-%m-%d %H:%M:%S"
 
     for key, value in list(record.items()):
@@ -162,4 +162,4 @@ def _format_timestamp_display(value: Any, *, timezone_str: str, fmt: str) -> Opt
 
     if timestamp <= 0:
         return None
-    return DatetimeUtil.format_timestamp(timestamp, timezone_str=timezone_str, fmt=fmt)
+    return DNextsDatetimeUtil.format_timestamp(timestamp, timezone_str=timezone_str, fmt=fmt)

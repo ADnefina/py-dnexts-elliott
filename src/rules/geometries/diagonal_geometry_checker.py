@@ -7,7 +7,7 @@ from models.elliott_channel_points import ElliottChannelPoints
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from utils.geometry_util import GeometryUtil
 from utils.normalization_util import NormalizationUtil
-from dnextsutils import SysUtil
+from dnextsutils import DNextsSysUtil
 
 
 #
@@ -21,10 +21,10 @@ class DiagonalGeometryChecker:
         :param subwaves: 一个包含 5 个波浪对象的列表，每个对象必须有 .high 和 .low 属性，且为数值类型
         """
         if not is_valid_elliott_wave(elliott_wave):
-            raise TypeError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: subwaves 必须是一个列表。")
+            raise TypeError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: subwaves 必须是一个列表。")
         if elliott_wave.subwave_count != 5:
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: subwaves 必须正好包含 5 个元素，对应浪1~浪5。"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: subwaves 必须正好包含 5 个元素，对应浪1~浪5。"
             )
 
         #   深度拷贝一份数据，并且对 .timestamps_arr 做归一化处理

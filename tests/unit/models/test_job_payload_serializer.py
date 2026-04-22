@@ -1,4 +1,4 @@
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from models.job_payload import JobPayload
 
 
@@ -6,8 +6,8 @@ def test_serialize_job_payload_dict():
     payload_org = JobPayload(
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_week,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=15,
     )
     #   serialize
@@ -31,8 +31,8 @@ def test_serialize_job_payload_json():
     payload_org = JobPayload(
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_week,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=15,
     )
     #   serialize

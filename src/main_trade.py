@@ -31,18 +31,18 @@ from services.data.pg_trading_service import PgTradingService
 from structures.structure_base import StructureBase
 from tradings.brokers.broker_binance import BrokerBinance
 from utils.broker_util import BrokerUtil
-from dnextsutils import ConsoleUtil, DatetimeUtil
+from dnextsutils import DNextsConsoleUtil, DNextsDatetimeUtil
 from utils.structure_util import StructureUtil
 
 
-from dnextsutils import EnumTimeframe, to_enum_timeframe
+from dnextsutils import DNextsEnumTimeframe, to_dnexts_enum_timeframe
 from models.job_payload import JobPayload
 from services.data.pg_price_service import PgPriceService
 
-from dnextsutils import LogUtil
-from dnextsutils import TimeframeUtil
-from dnextsutils import TypeUtil
-from dnextsutils import YmlConfigUtil
+from dnextsutils import DNextsLogUtil
+from dnextsutils import DNextsTimeframeUtil
+from dnextsutils import DNextsTypeUtil
+from dnextsutils import DNextsYmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, prefix_timestamp_range, result_summary, summarize_error
 
@@ -58,7 +58,7 @@ def _pg_run_agent_on_command(cmd_name: str, args: dict):
 
 
 _pg_run_agent = PgRunAgent(
-    agent_id=YmlConfigUtil.load_string("agent.agent_id", None),
+    agent_id=DNextsYmlConfigUtil.load_string("agent.agent_id", None),
     on_command=_pg_run_agent_on_command,
 )
 _pg_run_agent.start()
@@ -75,7 +75,7 @@ mp.set_start_method("forkserver", force=True)  # force=True 可以覆盖已有�
 faulthandler.enable()
 
 #   最大 cpu 使用核心
-config_max_processes = YmlConfigUtil.load_int("scan.config.max_processes", 8)
+config_max_processes = DNextsYmlConfigUtil.load_int("scan.config.max_processes", 8)
 
 
 def is_vscode_debugging():
@@ -83,13 +83,13 @@ def is_vscode_debugging():
 
 
 if is_vscode_debugging():
-    ConsoleUtil.info("🐞 正在调试模式（可能是 VSCode 或其他 IDE）")
+    DNextsConsoleUtil.info("🐞 正在调试模式（可能是 VSCode 或其他 IDE）")
     ray.init(
         local_mode=True,
         _system_config={"metrics_report_interval_ms": 0},
     )
 else:
-    ConsoleUtil.info("🌼 正常运行")
+    DNextsConsoleUtil.info("🌼 正常运行")
     ray.init(
         num_cpus=config_max_processes,
         _system_config={"metrics_report_interval_ms": 0},
@@ -98,7 +98,7 @@ else:
         #     "working_dir": "/Users/de/dewww/dnexts/py-dnexts-elliott-analyzer/src/",
         # },
     )  # 没有 Head 节点，也能启动本机计算
-    ConsoleUtil.info(ray.nodes())  # 查看 Ray cluster 节点和 worker 状态
+    DNextsConsoleUtil.info(ray.nodes())  # 查看 Ray cluster 节点和 worker 状态
 
 
 broker_binance = BrokerBinance()
@@ -106,8 +106,8 @@ pg_price_service = PgPriceService()
 pg_trading_service = PgTradingService()
 pg_trading_order_service = PgTradingOrderService()
 
-const_leverage = YmlConfigUtil.load_int("brokers.binance.leverage", 5)
-const_risk_tolerance = YmlConfigUtil.load_float("brokers.binance.risk_tolerance", 0.1)
+const_leverage = DNextsYmlConfigUtil.load_int("brokers.binance.leverage", 5)
+const_risk_tolerance = DNextsYmlConfigUtil.load_float("brokers.binance.risk_tolerance", 0.1)
 
 
 def detect_main_wave(
@@ -119,19 +119,19 @@ def detect_main_wave(
     method_name = "detect_main_wave"
     analysis_run_id = AnalysisEventLogger.current_run_id()
 
-    scan_compute_window_max_level = YmlConfigUtil.load_string("scan.config.compute_window_max_level", "normal")
-    scan_min_candles = YmlConfigUtil.load_int("scan.config.min_candles", 3)
+    scan_compute_window_max_level = DNextsYmlConfigUtil.load_string("scan.config.compute_window_max_level", "normal")
+    scan_min_candles = DNextsYmlConfigUtil.load_int("scan.config.min_candles", 3)
 
-    scan_pair = YmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
-    scan_exchange = YmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
-    scan_timeframe = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe", EnumTimeframe.one_week))
-    scan_timeframe_stop = to_enum_timeframe(YmlConfigUtil.load_string("scan.data_frame.timeframe_stop", EnumTimeframe.one_hour))
-    scan_skip = YmlConfigUtil.load_int("scan.data_frame.skip", 5)
-    scan_max_queries_per_wave_type = YmlConfigUtil.load_int(
+    scan_pair = DNextsYmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
+    scan_exchange = DNextsYmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
+    scan_timeframe = to_dnexts_enum_timeframe(DNextsYmlConfigUtil.load_string("scan.data_frame.timeframe", DNextsEnumTimeframe.one_week))
+    scan_timeframe_stop = to_dnexts_enum_timeframe(DNextsYmlConfigUtil.load_string("scan.data_frame.timeframe_stop", DNextsEnumTimeframe.one_hour))
+    scan_skip = DNextsYmlConfigUtil.load_int("scan.data_frame.skip", 5)
+    scan_max_queries_per_wave_type = DNextsYmlConfigUtil.load_int(
         "scan.data_frame.max_queries_per_wave_type",
         0,
     )
-    scan_max_found_per_wave_type = YmlConfigUtil.load_int(
+    scan_max_found_per_wave_type = DNextsYmlConfigUtil.load_int(
         "scan.data_frame.max_found_per_wave_type",
         0,
     )
@@ -141,12 +141,12 @@ def detect_main_wave(
         raise ValueError(f"{ method_name } invalid scan_max_found_per_wave_type={scan_max_found_per_wave_type}")
 
     #   参数组合
-    scan_timestamp_start = timestamp_start if TypeUtil.is_int(timestamp_start) else 0
-    if not TypeUtil.is_int(timestamp_end):
+    scan_timestamp_start = timestamp_start if DNextsTypeUtil.is_int(timestamp_start) else 0
+    if not DNextsTypeUtil.is_int(timestamp_end):
         timestamp_end = pg_price_service.query_latest_timestamp(
             pair=scan_pair, exchange=scan_exchange, timeframe=scan_timeframe
         )
-    if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
+    if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
         raise ValueError(f"{ method_name } invalid timestamp_end={ timestamp_end }")
 
     if isinstance(market_trends, list):
@@ -231,7 +231,7 @@ def detect_main_wave(
         #
         while True:
             if scan_max_queries_per_wave_type > 0 and scan_query_count >= scan_max_queries_per_wave_type:
-                LogUtil.success(
+                DNextsLogUtil.success(
                     f"🔚 reach max query limit for market_trend={market_trend}, "
                     f"wave_type={wave_type}, "
                     f"scan_query_count={scan_query_count}, "
@@ -243,8 +243,8 @@ def detect_main_wave(
             scan_query_count += 1
 
             #
-            LogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
-            LogUtil.info(prefix_timestamp_range(
+            DNextsLogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
+            DNextsLogUtil.info(prefix_timestamp_range(
                 f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}",
                 scan_timestamp_start,
                 timestamp_end,
@@ -283,7 +283,7 @@ def detect_main_wave(
                     compute_window_min=compute_window.min,
                     compute_window_max=compute_window_max,
                 )
-                LogUtil.info(
+                DNextsLogUtil.info(
                     prefix_timestamp_range(
                         (
                             f"🧮 try compute_window_level={compute_window_level}, "
@@ -304,7 +304,7 @@ def detect_main_wave(
                 )
 
                 if dataframe_count < compute_window_max:
-                    LogUtil.info(
+                    DNextsLogUtil.info(
                         f"💡 dataframe_count={dataframe_count} is less than "
                         f"compute_window_max={compute_window_max}, so timestamp_start is discarded."
                     )
@@ -339,7 +339,7 @@ def detect_main_wave(
             # 3. 内层所有窗口结束后，再统一处理成功/失败
             #
             if isinstance(verified_wave_set, set) and len(verified_wave_set) > 0:
-                LogUtil.success(
+                DNextsLogUtil.success(
                     f"✅ found target, compute_window_level={hit_compute_window_level}, "
                     f"compute_window_max={hit_compute_window_max}"
                 )
@@ -361,7 +361,7 @@ def detect_main_wave(
                         continue
 
                     if wave in unique_set:
-                        LogUtil.warning("🐱 已经存在的波浪，不重复绘制")
+                        DNextsLogUtil.warning("🐱 已经存在的波浪，不重复绘制")
                         continue
                     unique_set.add(wave)
                     scan_found_count += 1
@@ -370,14 +370,14 @@ def detect_main_wave(
                     #     f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
                     #     f"cat: { to_enum_wave_category( wave.wave_category ).value } / "
                     #     f"type: { to_enum_wave_type( wave.wave_type ).value } / "
-                    #     f"tf: { to_enum_timeframe( wave.timeframe ).value } / "
+                    #     f"tf: { to_dnexts_enum_timeframe( wave.timeframe ).value } / "
                     #     f"res: { to_wave_result( wave.wave_result ).value } / "
                     #     f"opt: { wave.wave_option }"
                     # )
                     # PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
                 #
                 if scan_max_found_per_wave_type > 0 and scan_found_count >= scan_max_found_per_wave_type:
-                    LogUtil.success(
+                    DNextsLogUtil.success(
                         f"🎯 reach max found limit for market_trend={market_trend}, "
                         f"wave_type={wave_type}, "
                         f"scan_found_count={scan_found_count}, "
@@ -386,7 +386,7 @@ def detect_main_wave(
                 random_wave = next(iter(unique_set)) if len(unique_set) > 0 else None
                 return hit_payload, random_wave
             else:
-                LogUtil.warning(f"⚠️ detect error: {last_err}")
+                DNextsLogUtil.warning(f"⚠️ detect error: {last_err}")
                 AnalysisEventLogger.emit(
                     "SCAN_ATTEMPT_END",
                     payload_context(
@@ -408,10 +408,10 @@ def detect_main_wave(
                 timestamp=timestamp_end,
             )
             if count is None or count < compute_window.min:
-                LogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
+                DNextsLogUtil.success(f"😂 数据库用尽，结束扫描！ count={count}, latest_timestamp={timestamp_end}")
                 break
-            if not DatetimeUtil.is_valid_millisecond_timestamp(previous_timestamp):
-                LogUtil.success(
+            if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(previous_timestamp):
+                DNextsLogUtil.success(
                     f"😂 数据库用尽，结束扫描！ previous_timestamp={previous_timestamp}, latest_timestamp={timestamp_end}"
                 )
                 break
@@ -419,7 +419,7 @@ def detect_main_wave(
             #
             timestamp_end = previous_timestamp
 
-            LogUtil.debug(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
+            DNextsLogUtil.debug(f"⚽️ will start the next detection using latest_timestamp={timestamp_end}")
     #
     return None, None
 
@@ -441,8 +441,8 @@ def predict_subwave(
     if not is_valid_enum_wave_category(elliott_wave.wave_category):
         raise ValueError(f"{ method_name } :: invalid elliott_wave.wave_category={ elliott_wave.wave_category }")
 
-    child_timeframe = TimeframeUtil.get_child_timeframe(timeframe=payload.timeframe)
-    child_timeframe_stop = TimeframeUtil.get_child_timeframe(timeframe=payload.timeframe_stop)
+    child_timeframe = DNextsTimeframeUtil.get_child_timeframe(timeframe=payload.timeframe)
+    child_timeframe_stop = DNextsTimeframeUtil.get_child_timeframe(timeframe=payload.timeframe_stop)
     if child_timeframe_stop is None:
         child_timeframe_stop = payload.timeframe_stop
 
@@ -681,7 +681,7 @@ def is_timestamp_drift_within_limit(
     if exchange_server_timestamp is None:
         return False
     latest_quote_timestamp = pg_price_service.query_latest_timestamp(
-        pair=pair, exchange=exchange, timeframe=EnumTimeframe.one_minutes
+        pair=pair, exchange=exchange, timeframe=DNextsEnumTimeframe.one_minutes
     )
     if latest_quote_timestamp is None:
         return False
@@ -705,22 +705,22 @@ def counter_trend_trading(
         raise ValueError(f"{ method_name } :: invalid payload={ payload }")
     if not is_valid_elliott_wave(elliott_wave):
         raise ValueError(f"{ method_name } :: invalid elliott_wave={ elliott_wave }")
-    if not TypeUtil.is_int(trading_id) or trading_id <= 0:
+    if not DNextsTypeUtil.is_int(trading_id) or trading_id <= 0:
         raise ValueError(f"{ method_name } :: invalid trading_id={ trading_id }")
 
     #   1，获取当前的阶段
     current_following_step: int = pg_trading_service.get_current_following_step(id=trading_id)
-    ConsoleUtil.info(f"{ method_name } :: current_following_step={ current_following_step }")
+    DNextsConsoleUtil.info(f"{ method_name } :: current_following_step={ current_following_step }")
 
     #   2，计算止损价格
     last_subwave_extreme_price = elliott_wave.get_last_subwave_extreme_price()
-    ConsoleUtil.info(f"{ method_name } :: last_subwave_extreme_price={ last_subwave_extreme_price }")
+    DNextsConsoleUtil.info(f"{ method_name } :: last_subwave_extreme_price={ last_subwave_extreme_price }")
     if last_subwave_extreme_price is None:
         raise ValueError(f"{ method_name } :: failed to get last_subwave_extreme_price={ last_subwave_extreme_price }")
 
     #   3，获得当前价格
     live_price = BrokerBinance().get_price(symbol=payload.symbol)
-    ConsoleUtil.info(f"{ method_name } :: symbol={ payload.symbol }, live_price={ live_price }")
+    DNextsConsoleUtil.info(f"{ method_name } :: symbol={ payload.symbol }, live_price={ live_price }")
     if live_price is None:
         raise ValueError(f"{ method_name } :: failed to get live_price={ live_price }, payload.pair={ payload.pair }")
 
@@ -734,7 +734,7 @@ def counter_trend_trading(
 
     #   下一个市场趋势
     next_market_trend = to_enum_market_trend(elliott_wave.market_trend).opposite()
-    ConsoleUtil.info(f"{ method_name } :: next_market_trend={ next_market_trend }")
+    DNextsConsoleUtil.info(f"{ method_name } :: next_market_trend={ next_market_trend }")
 
     #
     if 0 == current_following_step:
@@ -752,17 +752,17 @@ def counter_trend_trading(
             take_profit_price=take_profit_price,
             stop_loss_price=last_subwave_extreme_price,
         )
-        ConsoleUtil.info(f"{ method_name } :: exchange_open_position_safely={ placed_order }")
+        DNextsConsoleUtil.info(f"{ method_name } :: exchange_open_position_safely={ placed_order }")
         if placed_order:
             #   探索第一个子浪
-            ConsoleUtil.info(f"{ method_name } :: will predict subwave #1")
+            DNextsConsoleUtil.info(f"{ method_name } :: will predict subwave #1")
             child_elliott_wave: ElliottWave = predict_subwave(
                 payload=payload,
                 elliott_wave=elliott_wave,
                 trading_id=trading_id,
             )
             if child_elliott_wave:
-                ConsoleUtil.info(
+                DNextsConsoleUtil.info(
                     f"{ method_name } :: found subwave #1 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
                     f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
                 )
@@ -771,7 +771,7 @@ def counter_trend_trading(
                 closed_orders = exchange_close_positions_safely(
                     payload=payload,
                 )
-                ConsoleUtil.info(f"{ method_name } :: exchange_close_positions_safely={ closed_orders }")
+                DNextsConsoleUtil.info(f"{ method_name } :: exchange_close_positions_safely={ closed_orders }")
                 if closed_orders:
                     #   标记第一个子浪 current_following_step = 1
                     err, affected_rows = pg_trading_service.update_followed_subwave(
@@ -779,24 +779,24 @@ def counter_trend_trading(
                         subwave=child_elliott_wave,
                         predicted_subwave_no=1,
                     )
-                    ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+                    DNextsConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
                 else:
-                    ConsoleUtil.info(f"{ method_name } :: failed to close the position. please check the logs for details")
+                    DNextsConsoleUtil.info(f"{ method_name } :: failed to close the position. please check the logs for details")
             else:
-                ConsoleUtil.info(f"{ method_name } :: no subwave found")
+                DNextsConsoleUtil.info(f"{ method_name } :: no subwave found")
         else:
-            ConsoleUtil.info(f"{ method_name } :: failed to exchange_open_position_safely. please check the logs for details")
+            DNextsConsoleUtil.info(f"{ method_name } :: failed to exchange_open_position_safely. please check the logs for details")
 
     elif 1 == current_following_step:
         #   探索第二个子浪
-        ConsoleUtil.info(f"{ method_name } :: will predict subwave #2")
+        DNextsConsoleUtil.info(f"{ method_name } :: will predict subwave #2")
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
             trading_id=trading_id,
         )
         if child_elliott_wave:
-            ConsoleUtil.info(
+            DNextsConsoleUtil.info(
                 f"{ method_name } :: found subwave #2 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
                 f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
             )
@@ -813,7 +813,7 @@ def counter_trend_trading(
                 take_profit_price=take_profit_price,
                 stop_loss_price=last_subwave_extreme_price,
             )
-            ConsoleUtil.info(f"{ method_name } :: exchange_open_position_safely={ placed_order }")
+            DNextsConsoleUtil.info(f"{ method_name } :: exchange_open_position_safely={ placed_order }")
             if placed_order:
                 #   标记第二个子浪 current_following_step = 2
                 err, affected_rows = pg_trading_service.update_followed_subwave(
@@ -821,18 +821,18 @@ def counter_trend_trading(
                     subwave=child_elliott_wave,
                     predicted_subwave_no=2,
                 )
-                ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+                DNextsConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
             else:
-                ConsoleUtil.info(
+                DNextsConsoleUtil.info(
                     f"{ method_name } :: failed to exchange_open_position_safely. please check the logs for details"
                 )
         else:
-            ConsoleUtil.info(f"{ method_name } :: no subwave found")
+            DNextsConsoleUtil.info(f"{ method_name } :: no subwave found")
 
     elif 2 == current_following_step:
         #   此时已经有 2 个已探明子浪
         #   此时有仓位，探索第三个子浪
-        ConsoleUtil.info(f"{ method_name } :: will predict subwave #3")
+        DNextsConsoleUtil.info(f"{ method_name } :: will predict subwave #3")
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
@@ -840,7 +840,7 @@ def counter_trend_trading(
         )
         #   2 探索到第三个子浪，保存数据库（ current_following_step = 3 ）
         if child_elliott_wave:
-            ConsoleUtil.info(
+            DNextsConsoleUtil.info(
                 f"{ method_name } :: found subwave #3 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
                 f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
             )
@@ -849,7 +849,7 @@ def counter_trend_trading(
             closed_orders = exchange_close_positions_safely(
                 payload=payload,
             )
-            ConsoleUtil.info(f"{ method_name } :: exchange_close_positions_safely={ closed_orders }")
+            DNextsConsoleUtil.info(f"{ method_name } :: exchange_close_positions_safely={ closed_orders }")
             if closed_orders:
                 #   标记第三个子浪 current_following_step = 3
                 err, affected_rows = pg_trading_service.update_followed_subwave(
@@ -857,13 +857,13 @@ def counter_trend_trading(
                     subwave=child_elliott_wave,
                     predicted_subwave_no=3,
                 )
-                ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+                DNextsConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
 
                 #
                 #   三子浪主浪确认
                 #   尝试探索主浪是否符合某种波浪
                 #
-                ConsoleUtil.info(
+                DNextsConsoleUtil.info(
                     f"{ method_name } :: will detect_main_wave #wave_count=3 timestamp_start={ elliott_wave.wave_timestamp_end }, "
                     f"timestamp_end={ child_elliott_wave.wave_timestamp_end }"
                     f"market_trends={ next_market_trend.value }"
@@ -875,24 +875,24 @@ def counter_trend_trading(
                     wave_types=get_wave_types_with_wave_count(wave_count=3),
                 )
                 if next_wave is not None:
-                    ConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=3 successfully")
+                    DNextsConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=3 successfully")
                     #   结束子浪预测，让程序自己去探索新的主浪
                     pg_trading_service.complete_trading(id=trading_id)
                 else:
-                    ConsoleUtil.info(f"{ method_name } :: ❌ detect_main_wave #wave_count=3 failed")
+                    DNextsConsoleUtil.info(f"{ method_name } :: ❌ detect_main_wave #wave_count=3 failed")
         else:
-            ConsoleUtil.info(f"{ method_name } :: subwave #3 not found")
+            DNextsConsoleUtil.info(f"{ method_name } :: subwave #3 not found")
 
     elif 3 == current_following_step:
         #   探索第四子浪
-        ConsoleUtil.info(f"{ method_name } :: will predict subwave #4")
+        DNextsConsoleUtil.info(f"{ method_name } :: will predict subwave #4")
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
             trading_id=trading_id,
         )
         if child_elliott_wave:
-            ConsoleUtil.info(
+            DNextsConsoleUtil.info(
                 f"{ method_name } :: found subwave #4 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
                 f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
             )
@@ -902,20 +902,20 @@ def counter_trend_trading(
                 subwave=child_elliott_wave,
                 predicted_subwave_no=4,
             )
-            ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+            DNextsConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
         else:
-            ConsoleUtil.info(f"{ method_name } :: subwave #4 not found")
+            DNextsConsoleUtil.info(f"{ method_name } :: subwave #4 not found")
 
     elif 4 == current_following_step:
         #   探索第五子浪
-        ConsoleUtil.info(f"{ method_name } :: will predict subwave #5")
+        DNextsConsoleUtil.info(f"{ method_name } :: will predict subwave #5")
         child_elliott_wave: ElliottWave = predict_subwave(
             payload=payload,
             elliott_wave=elliott_wave,
             trading_id=trading_id,
         )
         if child_elliott_wave:
-            ConsoleUtil.info(
+            DNextsConsoleUtil.info(
                 f"{ method_name } :: found subwave #5 wave_category={ child_elliott_wave.wave_category.value }, wave_type={ child_elliott_wave.wave_type.value }"
                 f"wave_timestamp_start={ child_elliott_wave.wave_timestamp_start }, wave_timestamp_end={ child_elliott_wave.wave_timestamp_end }"
             )
@@ -925,12 +925,12 @@ def counter_trend_trading(
                 subwave=child_elliott_wave,
                 predicted_subwave_no=5,
             )
-            ConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+            DNextsConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
 
             #   结束子浪预测，让程序自己去探索新的主浪
             pg_trading_service.complete_trading(id=trading_id)
 
-            # ConsoleUtil.info(
+            # DNextsConsoleUtil.info(
             #     f"{ method_name } :: will detect_main_wave #wave_count=5 timestamp_start={ elliott_wave.wave_timestamp_end }, "
             #     f"timestamp_end={ child_elliott_wave.wave_timestamp_end }"
             #     f"market_trends={ next_market_trend.value }"
@@ -946,13 +946,13 @@ def counter_trend_trading(
             #     wave_types=get_wave_types_with_wave_count(wave_count=5),
             # )
             # if next_wave is not None:
-            #     ConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=5 successfully")
+            #     DNextsConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=5 successfully")
             #     #   结束子浪预测，让程序自己去探索新的主浪
             #     pg_trading_service.complete_trading(id=trading_id)
             # else:
-            #     ConsoleUtil.info(f"{ method_name } :: ❌ detect_main_wave #wave_count=5 failed")
+            #     DNextsConsoleUtil.info(f"{ method_name } :: ❌ detect_main_wave #wave_count=5 failed")
         else:
-            ConsoleUtil.info(f"{ method_name } :: subwave #5 not found")
+            DNextsConsoleUtil.info(f"{ method_name } :: subwave #5 not found")
 
 
 def call_sleep(seconds: float = 5):
@@ -969,37 +969,37 @@ def main_trade(pg_run_agent: PgRunAgent):
     while True:
 
         try:
-            ConsoleUtil.info(f"{ method_name } :: will query ongoing trading")
+            DNextsConsoleUtil.info(f"{ method_name } :: will query ongoing trading")
             #   查询已经存在的交易
             ongoing_trading: Tradings = pg_trading_service.get_ongoing_trading()
             if ongoing_trading is None:
                 payload: JobPayload
                 detected_wave: ElliottWave
-                ConsoleUtil.info(f"{ method_name } :: detecting the main wave")
+                DNextsConsoleUtil.info(f"{ method_name } :: detecting the main wave")
                 payload, detected_wave = detect_main_wave()
                 if detected_wave is not None:
-                    ConsoleUtil.info(f"{ method_name } :: find the main elliott wave, try to lock it")
-                    LogUtil.debug(f"{ method_name } :: find the main elliott wave, try to lock it")
+                    DNextsConsoleUtil.info(f"{ method_name } :: find the main elliott wave, try to lock it")
+                    DNextsLogUtil.debug(f"{ method_name } :: find the main elliott wave, try to lock it")
                     pg_trading_service.lock_trading(payload=payload, elliott_wave=detected_wave)
 
             #   确定是否发现并锁定成功
             ongoing_trading: Tradings = pg_trading_service.get_ongoing_trading()
             if ongoing_trading is None:
-                ConsoleUtil.error(f"{ method_name } :: failed to detect_main_wave and lock_trading")
-                LogUtil.error(f"{ method_name } :: ⚠️ failed to detect_main_wave and lock_trading")
+                DNextsConsoleUtil.error(f"{ method_name } :: failed to detect_main_wave and lock_trading")
+                DNextsLogUtil.error(f"{ method_name } :: ⚠️ failed to detect_main_wave and lock_trading")
                 call_sleep()
                 continue
 
             #
             #   左侧交易
             #
-            ConsoleUtil.info(f"{ method_name } :: will take a counter-trend trade")
+            DNextsConsoleUtil.info(f"{ method_name } :: will take a counter-trend trade")
             counter_trend_trading(
                 payload=ongoing_trading.payload,
                 elliott_wave=ongoing_trading.elliott_wave,
                 trading_id=ongoing_trading.id,
             )
-            ConsoleUtil.info(f"{ method_name } :: completed the counter-trend trade")
+            DNextsConsoleUtil.info(f"{ method_name } :: completed the counter-trend trade")
 
             #   休息片刻
             call_sleep()
@@ -1016,7 +1016,7 @@ def main_trade(pg_run_agent: PgRunAgent):
             #     if EnumTradingStatus.COMPLETED == pg_trading_service.get_status_by_id(id=trading_id):
             #         break
         except Exception as e:
-            LogUtil.error(f"{ method_name } :: ⚠️ exception={ str(e) }")
+            DNextsLogUtil.error(f"{ method_name } :: ⚠️ exception={ str(e) }")
             call_sleep()
 
 
@@ -1031,7 +1031,7 @@ if __name__ == "__main__":
         ray.shutdown()
 
     except Exception as e:
-        LogUtil.error("The program crashed, an exception was caught: %s", str(e))
-        LogUtil.error(traceback.format_exc())
+        DNextsLogUtil.error("The program crashed, an exception was caught: %s", str(e))
+        DNextsLogUtil.error(traceback.format_exc())
     finally:
-        LogUtil.stop()
+        DNextsLogUtil.stop()

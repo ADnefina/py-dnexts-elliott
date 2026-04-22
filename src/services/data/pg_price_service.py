@@ -5,14 +5,14 @@ from database import query_one_with_sql, query_with_pandas
 import pydash as _
 
 from enums.databases.enum_fetch_direction import EnumFetchDirection, is_valid_enum_fetch_direction
-from dnextsutils import EnumTimeframe, is_valid_enum_timeframe, to_enum_timeframe
+from dnextsutils import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe, to_dnexts_enum_timeframe
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
-from dnextsutils import DatetimeUtil
+from dnextsutils import DNextsDatetimeUtil
 from utils.structure_util import StructureUtil
-from dnextsutils import TimeframeUtil
-from dnextsutils import LogUtil
-from dnextsutils import SysUtil
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsTimeframeUtil
+from dnextsutils import DNextsLogUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTypeUtil
 
 
 #
@@ -26,7 +26,7 @@ class PgPriceService:
         self,
         pair: str,
         exchange: str,
-        timeframe: str | EnumTimeframe,
+        timeframe: str | DNextsEnumTimeframe,
         timestamp_start: int = 0,
         timestamp_end: int = 0,
         offset: int = 0,
@@ -46,38 +46,38 @@ class PgPriceService:
             (pd.DataFrame): 返回按照 timestamp 字段值从小到大排序的 pandas DataFrame 数组
         """
         if not _.is_string(pair) or _.is_empty(pair):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
             )
 
-        timeframe = to_enum_timeframe(timeframe)
-        if not is_valid_enum_timeframe(timeframe):
+        timeframe = to_dnexts_enum_timeframe(timeframe)
+        if not is_valid_dnexts_enum_timeframe(timeframe):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
             )
 
         if not is_valid_enum_fetch_direction(fetch_direction):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid sortOrder: {fetch_direction}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid sortOrder: {fetch_direction}"
             )
 
         limit_value = None
         if limit is not None:
-            if not TypeUtil.is_int(limit) or int(limit) <= 0:
+            if not DNextsTypeUtil.is_int(limit) or int(limit) <= 0:
                 raise ValueError(
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
+                    f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: "
                     f"📀 invalid limit={limit}, expected positive int or None"
                 )
             limit_value = int(limit)
 
         if offset is None:
             offset = 0
-        if not TypeUtil.is_int(offset) or int(offset) < 0:
+        if not DNextsTypeUtil.is_int(offset) or int(offset) < 0:
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: "
                 f"📀 invalid offset={offset}, expected int >= 0"
             )
         offset_value = int(offset)
@@ -102,10 +102,10 @@ class PgPriceService:
             sortBy = "ASC"
 
         #
-        if DatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
+        if DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
             sql += " AND timestamp >= %(start_timestamp)s "
             params["start_timestamp"] = int(timestamp_start)
-        if DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
+        if DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
             sql += " AND timestamp <= %(end_timestamp)s "
             params["end_timestamp"] = int(timestamp_end)
 
@@ -138,23 +138,23 @@ class PgPriceService:
         self,
         pair: str,
         exchange: str,
-        timeframe: str | EnumTimeframe,
+        timeframe: str | DNextsEnumTimeframe,
         timestamp_start: int,
         timestamp_end: int,
     ) -> pd.DataFrame:
         if not _.is_string(pair) or _.is_empty(pair):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
             )
-        if not TimeframeUtil.is_valid_timeframe(timeframe):
+        if not DNextsTimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
             )
-        if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
+        if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp_end):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timestamp_end: {timestamp_end}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timestamp_end: {timestamp_end}"
             )
 
         sql = """
@@ -171,7 +171,7 @@ class PgPriceService:
             "timestamp_end": int(timestamp_end),
         }
 
-        if DatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
+        if DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp_start):
             sql += " AND timestamp >= :timestamp_start "
             params["timestamp_start"] = int(timestamp_start)
 
@@ -180,7 +180,7 @@ class PgPriceService:
             if result and _.is_number(result.count):
                 return int(result.count)
         except Exception as e:
-            LogUtil.exception(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 exception : ", str(e))
+            DNextsLogUtil.exception(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 exception : ", str(e))
 
         return None
 
@@ -201,21 +201,21 @@ class PgPriceService:
             previous_count, previous_timestamp
         """
         if not _.is_string(pair) or _.is_empty(pair):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
             )
 
-        if not TimeframeUtil.is_valid_timeframe(timeframe):
+        if not DNextsTimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
             )
 
-        if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp):
+        if not DNextsDatetimeUtil.is_valid_millisecond_timestamp(timestamp):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timestamp: {timestamp}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timestamp: {timestamp}"
             )
 
         sql = text(
@@ -244,12 +244,12 @@ class PgPriceService:
                 previous_timestamp = (
                     int(result.previous_timestamp)
                     if _.is_number(result.previous_timestamp)
-                    and DatetimeUtil.is_valid_millisecond_timestamp(result.previous_timestamp)
+                    and DNextsDatetimeUtil.is_valid_millisecond_timestamp(result.previous_timestamp)
                     else None
                 )
                 return previous_count, previous_timestamp
         except Exception as e:
-            LogUtil.exception(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 exception : ", str(e))
+            DNextsLogUtil.exception(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 exception : ", str(e))
 
         return None, None
 
@@ -258,16 +258,16 @@ class PgPriceService:
     #
     def query_previous_count(self, pair: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
         if not _.is_string(pair) or _.is_empty(pair):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
             )
 
-        if not TimeframeUtil.is_valid_timeframe(timeframe):
+        if not DNextsTimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
             )
 
         sql = text(
@@ -291,7 +291,7 @@ class PgPriceService:
             if result and _.is_number(result.count):
                 return int(result.count)
         except Exception as e:
-            LogUtil.exception(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 exception : ", str(e))
+            DNextsLogUtil.exception(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 exception : ", str(e))
 
         return None
 
@@ -306,16 +306,16 @@ class PgPriceService:
         timeframe: str,
     ) -> Optional[int]:
         if not _.is_string(pair) or _.is_empty(pair):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
             )
 
-        if not TimeframeUtil.is_valid_timeframe(timeframe):
+        if not DNextsTimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
             )
 
         sql = text(
@@ -342,7 +342,7 @@ class PgPriceService:
                 #
                 return timestamp if timestamp > 0 else None
         except Exception as e:
-            LogUtil.exception(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 exception : ", str(e))
+            DNextsLogUtil.exception(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 exception : ", str(e))
 
         return None
 
@@ -351,16 +351,16 @@ class PgPriceService:
     #
     def query_previous_timestamp(self, pair: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
         if not _.is_string(pair) or _.is_empty(pair):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
             )
 
-        if not TimeframeUtil.is_valid_timeframe(timeframe):
+        if not DNextsTimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
             )
 
         sql = text(
@@ -386,7 +386,7 @@ class PgPriceService:
             if result and _.is_number(result.timestamp):
                 return int(result.timestamp)
         except Exception as e:
-            LogUtil.exception(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 exception : ", str(e))
+            DNextsLogUtil.exception(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 exception : ", str(e))
 
         return None
 
@@ -395,16 +395,16 @@ class PgPriceService:
     #
     def query_next_timestamp(self, pair: str, exchange: str, timeframe: str, timestamp: int) -> Optional[int]:
         if not _.is_string(pair) or _.is_empty(pair):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid exchange: {exchange}"
             )
 
-        if not TimeframeUtil.is_valid_timeframe(timeframe):
+        if not DNextsTimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
             )
 
         sql = text(
@@ -430,6 +430,6 @@ class PgPriceService:
             if result and _.is_number(result["timestamp"]):
                 return int(result["timestamp"])
         except Exception as e:
-            LogUtil.exception(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 📀 exception : ", str(e))
+            DNextsLogUtil.exception(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 exception : ", str(e))
 
         return None

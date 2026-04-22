@@ -7,11 +7,11 @@ from typing import Dict, Tuple, List
 from models.candle import Candle
 from models.elliott_wave import ElliottWave
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
-from dnextsutils import is_valid_enum_timeframe
+from dnextsutils import is_valid_dnexts_enum_timeframe
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
 from utils.geometry_util import GeometryUtil
 from utils.normalization_util import NormalizationUtil
-from dnextsutils import SysUtil
+from dnextsutils import DNextsSysUtil
 
 
 #
@@ -31,19 +31,19 @@ class TriangleGeometryBaseCheckerV2:
         """
         if not isinstance(elliott_wave.subwaves, list) or 5 != len(elliott_wave.subwaves):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: 必须提供五个 MonoWave 代表 A, B, C, D, E 波浪"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 必须提供五个 MonoWave 代表 A, B, C, D, E 波浪"
             )
-        if not is_valid_enum_timeframe(elliott_wave.timeframe):
+        if not is_valid_dnexts_enum_timeframe(elliott_wave.timeframe):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid timeframe={elliott_wave.timeframe}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid timeframe={elliott_wave.timeframe}"
             )
         if not is_valid_enum_market_trend(elliott_wave.market_trend):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid market_trend={elliott_wave.market_trend}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid market_trend={elliott_wave.market_trend}"
             )
         if not is_valid_enum_wave_type(elliott_wave.wave_type):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_type={elliott_wave.wave_type}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave_type={elliott_wave.wave_type}"
             )
 
         #
@@ -329,7 +329,7 @@ class TriangleGeometryBaseCheckerV2:
         """
         if self.elliott_wave.wave_type not in [EnumWaveType.TRIANGLE_CONTRACTING, EnumWaveType.TRIANGLE_EXPANDING]:
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid self.elliott_wave.wave_type={self.elliott_wave.wave_type}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid self.elliott_wave.wave_type={self.elliott_wave.wave_type}"
             )
 
         #   获取四个点的坐标
@@ -437,7 +437,7 @@ class TriangleGeometryBaseCheckerV2:
         """
         if self.elliott_wave.wave_type not in [EnumWaveType.TRIANGLE_CONTRACTING, EnumWaveType.TRIANGLE_EXPANDING]:
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid self.elliott_wave.wave_type={self.elliott_wave.wave_type}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid self.elliott_wave.wave_type={self.elliott_wave.wave_type}"
             )
 
         #   获取四个点的坐标

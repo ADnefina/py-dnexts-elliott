@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_subwave_label import EnumSubwaveLabel
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
@@ -12,8 +12,8 @@ def test_derive():
     root_payload = JobPayload(
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_week,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=15,
         timestamp_start=1636329600000,
         timestamp_end=1737619200000,
@@ -38,8 +38,8 @@ def test_derive_child():
         wave_type=EnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_week,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=15,
         timestamp_start=1636329600000,
         timestamp_end=1737619200000,
@@ -200,8 +200,8 @@ def test_pivot_timestamps():
         wave_type=EnumWaveType.ZIGZAG,
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_week,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=15,
         timestamp_start=1636329600000,
         timestamp_end=1737619200000,
@@ -211,18 +211,18 @@ def test_pivot_timestamps():
     pivot_timestamps = root_payload.get_pivot_timestamps()  #   if not specified, timeframe is set to self.timeframe
     assert pivot_timestamps is None
 
-    pivot_timestamps = root_payload.get_pivot_timestamps(timeframe=EnumTimeframe.one_week)
+    pivot_timestamps = root_payload.get_pivot_timestamps(timeframe=DNextsEnumTimeframe.one_week)
     assert pivot_timestamps is None
 
     #   case 2
     one_week_list = [1714348800000, 1714348800001, 1714348800002]
     root_payload = root_payload.derive(
         pivot_timestamp_dict={
-            EnumTimeframe.one_week: one_week_list,
+            DNextsEnumTimeframe.one_week: one_week_list,
         }
     )
     pivot_timestamps = root_payload.get_pivot_timestamps()  #   if not specified, timeframe is set to self.timeframe
     assert pivot_timestamps == one_week_list
 
-    pivot_timestamps = root_payload.get_pivot_timestamps(timeframe=EnumTimeframe.one_week)
+    pivot_timestamps = root_payload.get_pivot_timestamps(timeframe=DNextsEnumTimeframe.one_week)
     assert pivot_timestamps == one_week_list

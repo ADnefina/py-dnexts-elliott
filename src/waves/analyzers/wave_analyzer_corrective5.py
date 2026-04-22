@@ -5,7 +5,7 @@ from models.elliott_wave import ElliottWave
 from enums.enum_wave_category import EnumWaveCategory
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from dnextsutils import SysUtil
+from dnextsutils import DNextsSysUtil
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
 import numpy as np
@@ -74,13 +74,13 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             a list of 5 MonoWaves (down, up, down, up, down) otherwise False
         """
         if self.idx_start is None or self.idx_start < 0 or self.idx_start >= self.size:
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid self.idx_start")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid self.idx_start")
 
         if wave_option_values is None:
             wave_option_values = [0, 0, 0, 0, 0]
         if not WaveOption.is_valid_values(arr=wave_option_values, expected_len=5):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_option_values, [{ wave_option_values }]"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave_option_values, [{ wave_option_values }]"
             )
 
         waveA = MonoWaveUp(
@@ -93,7 +93,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[0],
             label=get_subwave_label(subwave_num=1, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         waveA.label = "W" if wxyxxz_wave else "A"
         if waveA.idx_end is None or waveA.idx_start == waveA.idx_end:
@@ -109,7 +108,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[1],
             label=get_subwave_label(subwave_num=2, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         if waveB.idx_end is None or waveB.idx_start == waveB.idx_end:
             return None
@@ -124,7 +122,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[2],
             label=get_subwave_label(subwave_num=3, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         if waveC.idx_end is None or waveC.idx_start == waveC.idx_end:
             return None
@@ -139,7 +136,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[3],
             label=get_subwave_label(subwave_num=4, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         if waveD.idx_end is None or waveD.idx_start == waveD.idx_end:
             return None
@@ -154,7 +150,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[4],
             label=get_subwave_label(subwave_num=5, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         if waveE.idx_end is None or waveE.idx_start == waveE.idx_end:
             return None
@@ -195,13 +190,13 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             a list of 5 MonoWaves (down, up, down, up, down) otherwise False
         """
         if self.idx_start is None or self.idx_start < 0 or self.idx_start >= self.size:
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid self.idx_start")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid self.idx_start")
 
         if wave_option_values is None:
             wave_option_values = [0, 0, 0, 0, 0]
         if not WaveOption.is_valid_values(arr=wave_option_values, expected_len=5):
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave_option_values, [{ wave_option_values }]"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave_option_values, [{ wave_option_values }]"
             )
 
         waveA = MonoWaveDown(
@@ -214,7 +209,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[0],
             label=get_subwave_label(subwave_num=1, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         waveA.label = "W" if wxyxxz_wave else "A"
         if waveA.idx_end is None or waveA.idx_start == waveA.idx_end:
@@ -230,7 +224,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[1],
             label=get_subwave_label(subwave_num=2, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         if waveB.idx_end is None or waveB.idx_start == waveB.idx_end:
             return None
@@ -245,7 +238,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[2],
             label=get_subwave_label(subwave_num=3, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         if waveC.idx_end is None or waveC.idx_start == waveC.idx_end:
             return None
@@ -260,7 +252,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[3],
             label=get_subwave_label(subwave_num=4, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         if waveD.idx_end is None or waveD.idx_start == waveD.idx_end:
             return None
@@ -275,7 +266,6 @@ class WaveAnalyzerCorrective5(WaveAnalyzer):
             skip=wave_option_values[4],
             label=get_subwave_label(subwave_num=5, is_wxyxxz=wxyxxz_wave),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
-            end_cache=self._mono_wave_end_cache,
         )
         if waveE.idx_end is None or waveE.idx_start == waveE.idx_end:
             return None

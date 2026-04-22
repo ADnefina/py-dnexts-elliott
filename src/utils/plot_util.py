@@ -6,7 +6,7 @@ import pytz
 
 import numpy as np
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
-from dnextsutils import EnumTimeframe, is_valid_enum_timeframe
+from dnextsutils import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe
 import pandas as pd
 import plotly.graph_objects as go
 import os
@@ -14,22 +14,22 @@ import random
 import string
 
 from rules.rule_validator import RuleValidator
-from dnextsutils import SysUtil
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTypeUtil
 
 
 class PlotUtil:
 
     @staticmethod
-    def plot_ohlc_chart(elliott_wave: ElliottWave, timeframe: EnumTimeframe, title: str = "", draw_channels: bool = False):
+    def plot_ohlc_chart(elliott_wave: ElliottWave, timeframe: DNextsEnumTimeframe, title: str = "", draw_channels: bool = False):
         """
         Params:
             draw_channels   - 是否绘制通道线
         """
         if not is_valid_elliott_wave(elliott_wave):
-            raise ValueError(f"{ SysUtil.current_class_name() }.{ SysUtil.current_method_name() } :: invalid elliott_wave")
-        if not is_valid_enum_timeframe(timeframe):
-            raise ValueError(f"{ SysUtil.current_class_name() }.{ SysUtil.current_method_name() } :: invalid timeframe")
+            raise ValueError(f"{ DNextsSysUtil.current_class_name() }.{ DNextsSysUtil.current_method_name() } :: invalid elliott_wave")
+        if not is_valid_dnexts_enum_timeframe(timeframe):
+            raise ValueError(f"{ DNextsSysUtil.current_class_name() }.{ DNextsSysUtil.current_method_name() } :: invalid timeframe")
 
         #
         subwaves = elliott_wave.subwaves
@@ -189,7 +189,7 @@ class PlotUtil:
         # fig.show()
 
     @staticmethod
-    def get_xaxis_tickformat(timeframe: EnumTimeframe) -> Optional[str]:
+    def get_xaxis_tickformat(timeframe: DNextsEnumTimeframe) -> Optional[str]:
         """
         根据 timeframe 获取 x 轴标签的格式
 
@@ -217,35 +217,35 @@ class PlotUtil:
         %p → AM / PM
         """
         if timeframe in {
-            EnumTimeframe.one_minutes,
-            EnumTimeframe.five_minutes,
-            EnumTimeframe.fifteen_minutes,
-            EnumTimeframe.thirty_minutes,
+            DNextsEnumTimeframe.one_minutes,
+            DNextsEnumTimeframe.five_minutes,
+            DNextsEnumTimeframe.fifteen_minutes,
+            DNextsEnumTimeframe.thirty_minutes,
         }:
             return "%H:%M"
         elif timeframe in {
-            EnumTimeframe.one_hour,
-            EnumTimeframe.four_hours,
+            DNextsEnumTimeframe.one_hour,
+            DNextsEnumTimeframe.four_hours,
         }:
             return "%d %H"
-        elif timeframe in {EnumTimeframe.one_day, EnumTimeframe.one_week}:
+        elif timeframe in {DNextsEnumTimeframe.one_day, DNextsEnumTimeframe.one_week}:
             return "%b %e, %Y"  #   精确到天
-        elif timeframe == EnumTimeframe.one_month:
+        elif timeframe == DNextsEnumTimeframe.one_month:
             return "%b, %Y"
-        elif timeframe == EnumTimeframe.one_year:
+        elif timeframe == DNextsEnumTimeframe.one_year:
             return "%Y"
 
         #
         return None
 
     @staticmethod
-    def format_single_candle_time(ts_ms: int, timeframe: EnumTimeframe, timezone_local: pytz.BaseTzInfo) -> str:
+    def format_single_candle_time(ts_ms: int, timeframe: DNextsEnumTimeframe, timezone_local: pytz.BaseTzInfo) -> str:
         """
         将单个毫秒时间戳格式化为指定时间粒度的字符串，适合用作蜡烛图 X 轴标签
 
         参数：
             ts_ms (int): 毫秒时间戳（自 Unix epoch 起）
-            timeframe (EnumTimeframe): 时间窗口粒度（枚举类型）
+            timeframe (DNextsEnumTimeframe): 时间窗口粒度（枚举类型）
             timezone_local (pytz.BaseTzInfo): 要转换为的本地时区
 
         返回：
@@ -257,33 +257,33 @@ class PlotUtil:
 
         # 根据 timeframe 格式化为合适的字符串
         if timeframe in {
-            EnumTimeframe.one_minutes,
-            EnumTimeframe.five_minutes,
-            EnumTimeframe.fifteen_minutes,
-            EnumTimeframe.thirty_minutes,
-            EnumTimeframe.one_hour,
-            EnumTimeframe.four_hours,
+            DNextsEnumTimeframe.one_minutes,
+            DNextsEnumTimeframe.five_minutes,
+            DNextsEnumTimeframe.fifteen_minutes,
+            DNextsEnumTimeframe.thirty_minutes,
+            DNextsEnumTimeframe.one_hour,
+            DNextsEnumTimeframe.four_hours,
         }:
             return dt_local.strftime("%Y-%m-%d %H:%M")  # 精确到分钟
-        elif timeframe == EnumTimeframe.one_day:
+        elif timeframe == DNextsEnumTimeframe.one_day:
             return dt_local.strftime("%Y-%m-%d")  # 精确到日
-        elif timeframe == EnumTimeframe.one_week:
+        elif timeframe == DNextsEnumTimeframe.one_week:
             return dt_local.strftime("Wk %W, %Y")  # 第几周
-        elif timeframe == EnumTimeframe.one_month:
+        elif timeframe == DNextsEnumTimeframe.one_month:
             return dt_local.strftime("%Y-%m")  # 精确到月
-        elif timeframe == EnumTimeframe.one_year:
+        elif timeframe == DNextsEnumTimeframe.one_year:
             return dt_local.strftime("%Y")  # 精确到年
         else:
             return dt_local.isoformat()  # 默认格式（备选）
 
     @staticmethod
-    def format_candle_time_array(timestamp_arr: np.ndarray, timeframe: EnumTimeframe, tz="UTC") -> np.ndarray:
+    def format_candle_time_array(timestamp_arr: np.ndarray, timeframe: DNextsEnumTimeframe, tz="UTC") -> np.ndarray:
         """
         批量格式化时间戳数组为指定时间粒度的字符串数组（适用于蜡烛图的 X 轴）
 
         参数：
             timestamp_arr (np.ndarray): 一维数组，单位为毫秒的 Unix 时间戳
-            timeframe (EnumTimeframe): 时间窗口粒度
+            timeframe (DNextsEnumTimeframe): 时间窗口粒度
             tz (str): 本地时区名称（如 'UTC'、'Asia/Shanghai'）
 
         返回：
@@ -306,7 +306,7 @@ class PlotUtil:
         #
         width = 1200
         height = 600
-        if TypeUtil.is_number(candle_count):
+        if DNextsTypeUtil.is_number(candle_count):
             width = max(1920, candle_count * 10)
         fig.write_image(filename, width=width, height=height, scale=1)
 

@@ -1,5 +1,5 @@
 import numpy as np
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_subwave_label import EnumSubwaveLabel
@@ -10,10 +10,10 @@ from utils.job_cache_key_util import JobCacheKeyUtil
 
 
 def _patch_config(monkeypatch, *, rule_version="v1"):
-    monkeypatch.setattr(job_cache_key_util.YmlConfigUtil, "load_bool", lambda key, default=False: default)
-    monkeypatch.setattr(job_cache_key_util.YmlConfigUtil, "load_int", lambda key, default=0: default)
+    monkeypatch.setattr(job_cache_key_util.DNextsYmlConfigUtil, "load_bool", lambda key, default=False: default)
+    monkeypatch.setattr(job_cache_key_util.DNextsYmlConfigUtil, "load_int", lambda key, default=0: default)
     monkeypatch.setattr(
-        job_cache_key_util.YmlConfigUtil,
+        job_cache_key_util.DNextsYmlConfigUtil,
         "load_string",
         lambda key, default="": rule_version if key == "scan.config.rule_version" else default,
     )
@@ -25,13 +25,13 @@ def _payload(**overrides):
         "exchange": " BINANCE ",
         "market_trend": EnumMarketTrend.UPTREND,
         "wave_type": EnumWaveType.IMPULSE,
-        "timeframe": EnumTimeframe.one_day,
-        "timeframe_stop": EnumTimeframe.one_hour,
+        "timeframe": DNextsEnumTimeframe.one_day,
+        "timeframe_stop": DNextsEnumTimeframe.one_hour,
         "skip": 15,
         "timestamp_start": 1690000000000,
         "timestamp_end": 1690100000000,
         "child_label": EnumSubwaveLabel.WAVEA,
-        "pivot_timestamp_dict": {EnumTimeframe.one_hour: [np.int64(1690000000000), np.int64(1690003600000)]},
+        "pivot_timestamp_dict": {DNextsEnumTimeframe.one_hour: [np.int64(1690000000000), np.int64(1690003600000)]},
     }
     values.update(overrides)
     return JobPayload(**values)

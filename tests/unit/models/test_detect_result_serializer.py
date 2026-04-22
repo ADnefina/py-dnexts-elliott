@@ -6,7 +6,7 @@ from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave
 from waves.mono_wave import MonoWave
 from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
-from dnextsutils import EnumTimeframe, is_valid_enum_timeframe
+from dnextsutils import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe
 from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_category
 from enums.enum_wave_result import EnumWaveResult, is_valid_enum_wave_result
 from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
@@ -28,7 +28,7 @@ def _build_elliott_wave_with_shared_subwave_arrays():
         wave_type=EnumWaveType.IMPULSE,
         wave_result=EnumWaveResult.FULL_SUCCESSFUL,
         wave_option=wave_option,
-        timeframe=EnumTimeframe.one_week,
+        timeframe=DNextsEnumTimeframe.one_week,
         wave_timestamp_start=1636329600000,
         wave_timestamp_end=1737619200000,
         subwaves=subwaves,
@@ -67,7 +67,7 @@ def test_serialize_detect_result_dict():
             wave_type=EnumWaveType.IMPULSE,
             wave_result=EnumWaveResult.FULL_SUCCESSFUL,
             wave_option=wave_option,
-            timeframe=EnumTimeframe.one_week,
+            timeframe=DNextsEnumTimeframe.one_week,
             wave_timestamp_start=1636329600000,
             wave_timestamp_end=1737619200000,
             subwaves=random_mono_waves,
@@ -169,8 +169,8 @@ def __check(elliott_wave_org: ElliottWave, elliott_wave_unserialized: ElliottWav
     assert elliott_wave_org.wave_option
     assert elliott_wave_org.wave_option == elliott_wave_unserialized.wave_option
 
-    assert is_valid_enum_timeframe(elliott_wave_org.timeframe)
-    assert is_valid_enum_timeframe(elliott_wave_unserialized.timeframe)
+    assert is_valid_dnexts_enum_timeframe(elliott_wave_org.timeframe)
+    assert is_valid_dnexts_enum_timeframe(elliott_wave_unserialized.timeframe)
     assert elliott_wave_org.timeframe == elliott_wave_unserialized.timeframe
 
     assert isinstance(elliott_wave_org.wave_timestamp_start, int)

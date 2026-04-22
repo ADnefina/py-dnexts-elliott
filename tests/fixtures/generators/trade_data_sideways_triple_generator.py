@@ -5,7 +5,7 @@ import pandas as pd
 
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
@@ -35,7 +35,7 @@ class TradeDataSidewaysTripleGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave
@@ -170,12 +170,12 @@ class TradeDataSidewaysTripleGenerator:
 
     @staticmethod
     def generate_valid_wave_df(
-        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.one_week
+        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=DNextsEnumTimeframe.one_week
     ) -> pd.DataFrame:
-        step_sec = TIMEFRAME_SECOND_MAP[timeframe]
+        step_sec = DNEXTS_TIMEFRAME_SECOND_MAP[timeframe]
 
-        tf = EnumTimeframe(timeframe)
-        if timeframe == EnumTimeframe.one_hour:
+        tf = DNextsEnumTimeframe(timeframe)
+        if timeframe == DNextsEnumTimeframe.one_hour:
             max_candle = max(100, min(max_candle, 180))
             max_candle = 140
         else:
@@ -191,7 +191,7 @@ class TradeDataSidewaysTripleGenerator:
         xx_candles = int(max_candle * 0.14)
         z_candles = max_candle - (w_candles + x_candles + y_candles + xx_candles)
 
-        if timeframe == EnumTimeframe.one_hour:
+        if timeframe == DNextsEnumTimeframe.one_hour:
             base_wave_len = start_price * 0.015
         else:
             base_wave_len = start_price * 0.03
@@ -248,7 +248,7 @@ class TradeDataSidewaysTripleGenerator:
         enforce_max = False
         enforce_min = False
 
-        if timeframe == EnumTimeframe.one_hour:
+        if timeframe == DNextsEnumTimeframe.one_hour:
             if waveY_gross > waveW_gross:
                 waveZ_gross_max = 2 * waveW_gross
                 enforce_max = True

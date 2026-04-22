@@ -2,14 +2,14 @@ import hashlib
 import json
 from typing import Any
 
-from dnextsutils import YmlConfigUtil, get_enum_timeframe_value
+from dnextsutils import DNextsYmlConfigUtil, get_dnexts_enum_timeframe_value
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_type import to_enum_wave_type
 from models.job_payload import JobPayload
 
 
 def _enum_value(value: Any):
-    return get_enum_timeframe_value(value) if value is not None else None
+    return get_dnexts_enum_timeframe_value(value) if value is not None else None
 
 
 class JobCacheKeyUtil:
@@ -45,13 +45,13 @@ class JobCacheKeyUtil:
             "child_label": child_label,
             "skip": int(payload.skip or 0),
             "pivot_timestamp_dict": pivot,
-            "head_trimming_search": bool(YmlConfigUtil.load_bool("scan.config.head_trimming_search", False)),
-            "check_geometries": bool(YmlConfigUtil.load_bool("scan.config.check_geometries", False)),
-            "min_candles": int(YmlConfigUtil.load_int("scan.config.min_candles", 3)),
-            "mono_wave_end_cache": bool(YmlConfigUtil.load_bool("scan.config.mono_wave_end_cache", False)),
-            "wave_option_generator_version": YmlConfigUtil.load_string("scan.config.wave_option_generator_version", "v1"),
-            "rule_version": YmlConfigUtil.load_string("scan.config.rule_version", "v1"),
-            "algorithm_version": YmlConfigUtil.load_string("scan.config.algorithm_version", "v1"),
+            "head_trimming_search": bool(DNextsYmlConfigUtil.load_bool("scan.config.head_trimming_search", False)),
+            "check_geometries": bool(DNextsYmlConfigUtil.load_bool("scan.config.check_geometries", False)),
+            "min_candles": int(DNextsYmlConfigUtil.load_int("scan.config.min_candles", 3)),
+            "mono_wave_end_cache": bool(DNextsYmlConfigUtil.load_bool("scan.config.mono_wave_end_cache", False)),
+            "wave_option_generator_version": DNextsYmlConfigUtil.load_string("scan.config.wave_option_generator_version", "v1"),
+            "rule_version": DNextsYmlConfigUtil.load_string("scan.config.rule_version", "v1"),
+            "algorithm_version": DNextsYmlConfigUtil.load_string("scan.config.algorithm_version", "v1"),
         }
 
         raw = json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=True)

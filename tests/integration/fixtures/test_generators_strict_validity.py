@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from dnextsutils import DatetimeUtil, EnumTimeframe
+from dnextsutils import DNextsDatetimeUtil, DNextsEnumTimeframe
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
@@ -38,11 +38,11 @@ def build_payload(wave_type: EnumWaveType, market_trend: EnumMarketTrend) -> Job
         wave_type=wave_type,
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_week,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=15,
-        timestamp_start=DatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
-        timestamp_end=DatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
+        timestamp_start=DNextsDatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
+        timestamp_end=DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
     )
 
 

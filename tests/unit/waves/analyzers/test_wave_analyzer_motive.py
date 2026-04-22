@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_category import EnumWaveCategory
@@ -32,12 +32,12 @@ def _payload(pivot_timestamps=None):
         wave_type=EnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_day,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_day,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=1,
         timestamp_start=1690000000000,
         timestamp_end=1690000600000,
-        pivot_timestamp_dict={EnumTimeframe.one_day: pivot_timestamps} if pivot_timestamps else None,
+        pivot_timestamp_dict={DNextsEnumTimeframe.one_day: pivot_timestamps} if pivot_timestamps else None,
     )
 
 

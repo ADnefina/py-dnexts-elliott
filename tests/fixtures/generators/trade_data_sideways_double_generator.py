@@ -5,7 +5,7 @@ import pandas as pd
 
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator3 import WaveOptionGenerator3
@@ -76,7 +76,7 @@ class TradeDataSidewaysDoubleGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave
@@ -161,10 +161,10 @@ class TradeDataSidewaysDoubleGenerator:
 
     @staticmethod
     def generate_valid_wave_df(
-        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.one_week
+        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=DNextsEnumTimeframe.one_week
     ) -> pd.DataFrame:
-        tf_seconds = TIMEFRAME_SECOND_MAP[timeframe]
-        tf = EnumTimeframe(timeframe)
+        tf_seconds = DNEXTS_TIMEFRAME_SECOND_MAP[timeframe]
+        tf = DNextsEnumTimeframe(timeframe)
         compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.SIDEWAYS_DOUBLE, timeframe=tf)
         min_candle = compute_window.min
         max_candle_range = compute_window.normal

@@ -2,7 +2,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import List
 
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsTypeUtil
 
 
 #
@@ -14,7 +14,7 @@ class WaveRule(ABC):
         self,
         name: str,
     ):
-        assert TypeUtil.is_non_empty_str(name)
+        assert DNextsTypeUtil.is_non_empty_str(name)
 
         self.name: str = name
         self.conditions = self.set_conditions()

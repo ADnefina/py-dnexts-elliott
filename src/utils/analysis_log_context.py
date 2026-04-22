@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
-from dnextsutils import DatetimeUtil, YmlConfigUtil, get_enum_timeframe_value
+from dnextsutils import DNextsDatetimeUtil, DNextsYmlConfigUtil, get_dnexts_enum_timeframe_value
 
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
@@ -20,7 +20,7 @@ def timestamp_fields(prefix: str, timestamp: Any) -> dict[str, Any]:
         }
 
     utc_dt = datetime.fromtimestamp(timestamp / 1000, tz=timezone.utc)
-    timezone_name = YmlConfigUtil.load_string("log.analysis.local_timezone", "Asia/Shanghai")
+    timezone_name = DNextsYmlConfigUtil.load_string("log.analysis.local_timezone", "Asia/Shanghai")
     try:
         local_tz = ZoneInfo(timezone_name)
     except Exception:
@@ -39,11 +39,11 @@ def timestamp_range_text(timestamp_start: Any, timestamp_end: Any) -> Optional[s
     if timestamp_start <= 0 or timestamp_end <= 0:
         return None
 
-    timezone_name = YmlConfigUtil.load_string("log.analysis.local_timezone", "Asia/Shanghai")
+    timezone_name = DNextsYmlConfigUtil.load_string("log.analysis.local_timezone", "Asia/Shanghai")
     fmt = "%Y-%m-%d %H:%M:%S"
     return (
-        f"[{DatetimeUtil.format_timestamp(timestamp_start, timezone_str=timezone_name, fmt=fmt)} ~ "
-        f"{DatetimeUtil.format_timestamp(timestamp_end, timezone_str=timezone_name, fmt=fmt)}]"
+        f"[{DNextsDatetimeUtil.format_timestamp(timestamp_start, timezone_str=timezone_name, fmt=fmt)} ~ "
+        f"{DNextsDatetimeUtil.format_timestamp(timestamp_end, timezone_str=timezone_name, fmt=fmt)}]"
     )
 
 
@@ -56,7 +56,7 @@ def prefix_timestamp_range(message: str, timestamp_start: Any, timestamp_end: An
 
 def prefix_embedded_timestamp_range(message: str) -> str:
     """
-    Prefix a plain LogUtil message when it already contains timestamp_start and
+    Prefix a plain DNextsLogUtil message when it already contains timestamp_start and
     timestamp_end values. This keeps older f-string logs readable without
     changing their existing diagnostic payload.
     """
@@ -157,7 +157,7 @@ def summarize_error(err: Optional[str], max_len: int = 500) -> Optional[str]:
 def _enum_value(value: Any) -> Any:
     if value is None:
         return None
-    enum_value = get_enum_timeframe_value(value)
+    enum_value = get_dnexts_enum_timeframe_value(value)
     if enum_value is not None:
         return enum_value
     if hasattr(value, "value"):

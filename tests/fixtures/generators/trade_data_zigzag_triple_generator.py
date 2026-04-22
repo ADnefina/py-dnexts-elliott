@@ -5,7 +5,7 @@ import pandas as pd
 
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from utils.price_util import PriceUtil
@@ -30,7 +30,7 @@ class TradeDataZigzagTripleGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave
@@ -101,7 +101,7 @@ class TradeDataZigzagTripleGenerator:
 
     @staticmethod
     def generate_valid_wave_df(
-        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=EnumTimeframe.one_week
+        start_price=20000, start_time=datetime(2022, 1, 1), max_candle=40, timeframe=DNextsEnumTimeframe.one_week
     ) -> pd.DataFrame:
 
         # 初步分配：W X Y XX Z 比例为 6:3:6:3:8（和为 26）
@@ -113,7 +113,7 @@ class TradeDataZigzagTripleGenerator:
             raise ValueError("max_candle 太小，无法分配成结构")
 
         # timeframe 对应的时间步长
-        def get_time_delta(timeframe: EnumTimeframe):
+        def get_time_delta(timeframe: DNextsEnumTimeframe):
             return {
                 "1m": timedelta(minutes=1),
                 "5m": timedelta(minutes=5),

@@ -11,8 +11,8 @@ from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.zigzag_double_rule import ZigzagDoubleRule
 from structures.structure_builder import StructureBuilder
-from dnextsutils import LogUtil, RuntimeUtil
-from dnextsutils import SysUtil
+from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -34,8 +34,8 @@ class ZigzagDoubleStructure(StructureBuilder):
         #   将返回 [ [1,2,3],[1,2,3],... ]
         err, find_waves = self.build_corrective3_waves(wxy_wave=True)
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect corrective/wxy wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to detect corrective/wxy wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, None)
 
         #
@@ -46,12 +46,12 @@ class ZigzagDoubleStructure(StructureBuilder):
         validation_err, verified_wave_set = self.validate_waves(find_waves)
 
         del find_waves  # 删除变量引用
-        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+        DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
-        LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        DNextsLogUtil.debug(
+            f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -116,11 +116,11 @@ class ZigzagDoubleStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveW, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveW, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveW_timestamp_start}, timestamp_end={waveW_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #
@@ -151,11 +151,11 @@ class ZigzagDoubleStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveX, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveX, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveX_timestamp_start}, timestamp_end={waveX_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -179,11 +179,11 @@ class ZigzagDoubleStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid waveY, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveY, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveY_timestamp_start}, timestamp_end={waveY_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
         #

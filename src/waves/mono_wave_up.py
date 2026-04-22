@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Optional, Tuple
 import numpy as np
-from dnextsutils import DatetimeUtil
+from dnextsutils import DNextsDatetimeUtil
 from waves.core import (
     find_peak,
     find_next_higher_peak,
@@ -29,7 +29,7 @@ class MonoWaveUp(MonoWave):
 
         #   下面的 if else 逻辑用来查找确认：
         #   .high_idx, .low_idx, .idx_start, .idx_end
-        if DatetimeUtil.is_valid_millisecond_timestamp(self.pivot_timestamp):
+        if DNextsDatetimeUtil.is_valid_millisecond_timestamp(self.pivot_timestamp):
             #   .pivot_timestamp 是毫秒级的时间戳，表示结束时间戳
             #   用户自定义：波峰、波谷
             self.high_idx = self.find_timestamp_index(target=self.pivot_timestamp)  #   指定结束的低点

@@ -5,7 +5,7 @@ import ray
 from enums.enum_check_type import EnumCheckType
 from enums.enum_structure_type import STRUCTURE_CLASS_NAME_TYPE_MAP, is_valid_structure_class_name
 
-from dnextsutils import EnumTimeframe, YmlConfigUtil, is_valid_enum_timeframe, to_enum_timeframe
+from dnextsutils import DNextsEnumTimeframe, DNextsYmlConfigUtil, is_valid_dnexts_enum_timeframe, to_dnexts_enum_timeframe
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_type import (
     EnumWaveType,
@@ -19,9 +19,9 @@ from models.compute_window import ComputeWindow
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
 
-from dnextsutils import SysUtil
-from dnextsutils import TimeframeUtil
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTimeframeUtil
+from dnextsutils import DNextsTypeUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, result_summary, summarize_error, wave_context
 
@@ -38,7 +38,7 @@ class StructureUtil:
     @staticmethod
     def calc_compute_window(
         wave_type: EnumWaveType,
-        timeframe: EnumTimeframe,
+        timeframe: DNextsEnumTimeframe,
         skip: int = 15,
         min_candles: int = 3,
     ) -> ComputeWindow:
@@ -105,28 +105,28 @@ class StructureUtil:
                 min / fast / normal / deep 四档窗口。
         """
 
-        method_name = f"StructureUtil.{SysUtil.current_method_name()}"
+        method_name = f"StructureUtil.{DNextsSysUtil.current_method_name()}"
 
         #
         #   1. 统一枚举类型
         #
         #   外部调用可能传入 EnumWaveType，也可能传入字符串；
-        #   timeframe 也可能是 EnumTimeframe 或字符串。
+        #   timeframe 也可能是 DNextsEnumTimeframe 或字符串。
         #   这里统一转成 enum，避免后续 dict lookup 出错。
         #
         wave_type = to_enum_wave_type(wave_type)
-        timeframe = to_enum_timeframe(timeframe)
+        timeframe = to_dnexts_enum_timeframe(timeframe)
 
         if not is_valid_enum_wave_type(wave_type):
             raise ValueError(f"{method_name} :: invalid wave_type={wave_type}")
 
-        if not is_valid_enum_timeframe(timeframe):
+        if not is_valid_dnexts_enum_timeframe(timeframe):
             raise ValueError(f"{method_name} :: invalid timeframe={timeframe}")
 
-        if not TypeUtil.is_int(skip) or skip < 0:
+        if not DNextsTypeUtil.is_int(skip) or skip < 0:
             raise ValueError(f"{method_name} :: invalid skip={skip}")
 
-        if not TypeUtil.is_int(min_candles) or min_candles <= 0:
+        if not DNextsTypeUtil.is_int(min_candles) or min_candles <= 0:
             raise ValueError(f"{method_name} :: invalid min_candles={min_candles}")
 
         #
@@ -142,7 +142,7 @@ class StructureUtil:
         #       5 个子浪
         #
         subwave_count = get_subwave_size_by_wave_type(wave_type)
-        if not TypeUtil.is_int(subwave_count) or subwave_count <= 0:
+        if not DNextsTypeUtil.is_int(subwave_count) or subwave_count <= 0:
             raise ValueError(f"{method_name} :: failed to get subwave_count, wave_type={wave_type}")
 
         #
@@ -191,16 +191,16 @@ class StructureUtil:
         #       不应该在这里额外计算窗口。
         #
         timeframe_multiplier = {
-            EnumTimeframe.one_minutes: 2.20,
-            EnumTimeframe.five_minutes: 1.90,
-            EnumTimeframe.fifteen_minutes: 1.50,
-            EnumTimeframe.thirty_minutes: 1.25,
-            EnumTimeframe.one_hour: 1.00,
-            EnumTimeframe.four_hours: 0.85,
-            EnumTimeframe.one_day: 0.70,
-            EnumTimeframe.one_week: 0.55,
-            EnumTimeframe.one_month: 0.45,
-            EnumTimeframe.one_year: 0.35,
+            DNextsEnumTimeframe.one_minutes: 2.20,
+            DNextsEnumTimeframe.five_minutes: 1.90,
+            DNextsEnumTimeframe.fifteen_minutes: 1.50,
+            DNextsEnumTimeframe.thirty_minutes: 1.25,
+            DNextsEnumTimeframe.one_hour: 1.00,
+            DNextsEnumTimeframe.four_hours: 0.85,
+            DNextsEnumTimeframe.one_day: 0.70,
+            DNextsEnumTimeframe.one_week: 0.55,
+            DNextsEnumTimeframe.one_month: 0.45,
+            DNextsEnumTimeframe.one_year: 0.35,
         }
 
         if timeframe not in timeframe_multiplier:
@@ -398,7 +398,7 @@ class StructureUtil:
     def with_fixed_compute_window(
         job_payload: JobPayload,
         wave_type: EnumWaveType,
-        timeframe: EnumTimeframe = None,
+        timeframe: DNextsEnumTimeframe = None,
     ) -> JobPayload:
         """
         为固定 timestamp_start/timestamp_end 的下钻任务设置 compute window。
@@ -418,11 +418,11 @@ class StructureUtil:
             raise ValueError(f"StructureUtil.with_fixed_compute_window :: invalid wave_type={wave_type}")
 
         target_timeframe = timeframe or job_payload.timeframe
-        target_timeframe = to_enum_timeframe(target_timeframe)
+        target_timeframe = to_dnexts_enum_timeframe(target_timeframe)
         if target_timeframe is None:
             raise ValueError(f"StructureUtil.with_fixed_compute_window :: invalid timeframe={timeframe}")
 
-        min_candles = YmlConfigUtil.load_int("scan.config.min_candles", 3)
+        min_candles = DNextsYmlConfigUtil.load_int("scan.config.min_candles", 3)
         compute_window = StructureUtil.calc_compute_window(
             wave_type=structure_type,
             timeframe=target_timeframe,
@@ -448,7 +448,7 @@ class StructureUtil:
             module_prefix   - 例如：structures.uptrend
             class_name      - 例如：UpImpulseStructure
         """
-        snake_name = SysUtil.pascal_to_snake(class_name)
+        snake_name = DNextsSysUtil.pascal_to_snake(class_name)
         #   structures.patterns.impulse_structure
         module_name = f"{ module_prefix }.{ snake_name }"
 
@@ -555,14 +555,14 @@ class StructureUtil:
         True  表示可以终止计算的有效的 timeframe
         False 表示不是可以终止计算的有效的 timeframe
         """
-        method_name = SysUtil.current_method_name()
+        method_name = DNextsSysUtil.current_method_name()
         if not job_payload:
             return (f"StructureUtil.{ method_name } :: invalid job_payload", False)
-        if not TimeframeUtil.is_valid_timeframe(job_payload.timeframe):
+        if not DNextsTimeframeUtil.is_valid_timeframe(job_payload.timeframe):
             #   无效的，无法结算，返回 False
             return (f"StructureUtil.{ method_name } :: invalid timeframe", False)
 
-        if TimeframeUtil.is_min_timeframe(job_payload.timeframe):
+        if DNextsTimeframeUtil.is_min_timeframe(job_payload.timeframe):
             #   当前已经是最小的 timeframe，不需要再继续计算了，返回 True
             return (f"StructureUtil.{ method_name } :: already the smallest timeframe", True)
 
@@ -593,7 +593,7 @@ class StructureUtil:
             err     None 表示成功，否则返回错误描述（调用者主要是判断这个参数）
             list    0个或者多个结构类型
         """
-        method_name = SysUtil.current_method_name()
+        method_name = DNextsSysUtil.current_method_name()
         if not is_valid_elliott_wave(elliott_wave):
             raise ValueError(f"StructureUtil.{ method_name } :: invalid elliott_wave={ elliott_wave }")
         if not isinstance(job_payload, JobPayload):
@@ -607,7 +607,7 @@ class StructureUtil:
                 f"StructureUtil.{ method_name } :: invalid allowed_structure_names : {allowed_structures}",
                 [],
             )
-        if not TimeframeUtil.is_valid_timeframe(job_payload.child_timeframe):
+        if not DNextsTimeframeUtil.is_valid_timeframe(job_payload.child_timeframe):
             return (
                 f"StructureUtil.{ method_name } :: invalid child_timeframe : {job_payload.child_timeframe}",
                 [],
@@ -749,7 +749,7 @@ class StructureUtil:
         :yield: (idx_start, idx_end, sublist)
         """
         if not isinstance(data_list, list):
-            raise ValueError(f"StructureUtil.{ SysUtil.current_method_name() } :: invalid data_list")
+            raise ValueError(f"StructureUtil.{ DNextsSysUtil.current_method_name() } :: invalid data_list")
 
         n = len(data_list)
         if n == 0:
@@ -761,7 +761,7 @@ class StructureUtil:
 
     @staticmethod
     def get_check_type_by_err(err: str) -> Optional[EnumCheckType]:
-        if not TypeUtil.is_non_empty_str(err):
+        if not DNextsTypeUtil.is_non_empty_str(err):
             return None
 
         for item in EnumCheckType:
@@ -773,7 +773,7 @@ class StructureUtil:
 
     @staticmethod
     def get_desc_by_err(err: str) -> Optional[str]:
-        if not TypeUtil.is_non_empty_str(err):
+        if not DNextsTypeUtil.is_non_empty_str(err):
             return None
 
         for item in EnumCheckType:

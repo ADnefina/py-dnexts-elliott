@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 import services.data.pg_price_service as pg_price_service_module
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.databases.enum_fetch_direction import EnumFetchDirection
 from services.data.pg_price_service import PgPriceService
 
@@ -32,7 +32,7 @@ def test_query_dataframe_omits_limit_when_limit_is_none(monkeypatch):
     df = PgPriceService().query_dataframe(
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_hour,
         timestamp_start=1690000000000,
         timestamp_end=1690007200000,
         limit=None,
@@ -53,7 +53,7 @@ def test_query_dataframe_adds_limit_when_offset_is_zero(monkeypatch):
     PgPriceService().query_dataframe(
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_hour,
         limit=256,
         offset=0,
     )
@@ -69,7 +69,7 @@ def test_query_dataframe_adds_offset_without_limit_when_requested(monkeypatch):
     PgPriceService().query_dataframe(
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_hour,
         limit=None,
         offset=10,
     )
@@ -85,7 +85,7 @@ def test_query_dataframe_head_direction_orders_ascending_before_normalization(mo
     PgPriceService().query_dataframe(
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_hour,
         limit=10,
         fetch_direction=EnumFetchDirection.HEAD,
     )
@@ -101,7 +101,7 @@ def test_query_dataframe_rejects_invalid_limit(monkeypatch, limit):
         PgPriceService().query_dataframe(
             pair="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.one_hour,
+            timeframe=DNextsEnumTimeframe.one_hour,
             limit=limit,
         )
 
@@ -116,7 +116,7 @@ def test_query_dataframe_rejects_invalid_offset(monkeypatch, offset):
         PgPriceService().query_dataframe(
             pair="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.one_hour,
+            timeframe=DNextsEnumTimeframe.one_hour,
             offset=offset,
         )
 
@@ -129,7 +129,7 @@ def test_query_dataframe_treats_none_offset_as_zero(monkeypatch):
     PgPriceService().query_dataframe(
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_hour,
         limit=100,
         offset=None,
     )

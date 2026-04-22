@@ -4,7 +4,7 @@ import pandas as pd
 
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator3 import WaveOptionGenerator3
@@ -31,7 +31,7 @@ class TradeDataZigzagDoubleGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave
@@ -177,13 +177,13 @@ class TradeDataZigzagDoubleGenerator:
     def generate_valid_wave_df(
         start_price=20000,
         start_time=datetime(2022, 1, 1),
-        timeframe=EnumTimeframe.one_week,
+        timeframe=DNextsEnumTimeframe.one_week,
         max_candle=None,  # 新增参数，默认 None
     ) -> pd.DataFrame:
 
         # 如果没传max_candle，则根据时间框架取中间值
         if max_candle is None:
-            tf = EnumTimeframe(timeframe)
+            tf = DNextsEnumTimeframe(timeframe)
             compute_window = StructureUtil.calc_compute_window(
                 wave_type=EnumWaveType.ZIGZAG_DOUBLE, timeframe=tf
             )
@@ -233,6 +233,6 @@ class TradeDataZigzagDoubleGenerator:
         # 拼接三浪数据
         full_wave = wave_w + wave_x + wave_y
 
-        df = TradeDataZigzagDoubleGenerator.to_df(full_wave, start_time, TIMEFRAME_SECOND_MAP[timeframe])
+        df = TradeDataZigzagDoubleGenerator.to_df(full_wave, start_time, DNEXTS_TIMEFRAME_SECOND_MAP[timeframe])
 
         return df

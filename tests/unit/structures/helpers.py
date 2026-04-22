@@ -2,7 +2,7 @@ import copy
 from dataclasses import dataclass
 
 import pandas as pd
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_category import EnumWaveCategory
@@ -22,7 +22,7 @@ class DummySubwave:
     low: float = 90.0
 
 
-def make_payload(wave_type=EnumWaveType.IMPULSE, timeframe=EnumTimeframe.one_day):
+def make_payload(wave_type=EnumWaveType.IMPULSE, timeframe=DNextsEnumTimeframe.one_day):
     skip = 15
     compute_window = StructureUtil.calc_compute_window(
         wave_type=wave_type,
@@ -41,11 +41,11 @@ def make_payload(wave_type=EnumWaveType.IMPULSE, timeframe=EnumTimeframe.one_day
         pair="BTC/USDT",
         exchange="binance",
         timeframe=timeframe,
-        timeframe_stop=EnumTimeframe.one_hour,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
         skip=skip,
         timestamp_start=1690000000000,
         timestamp_end=1690086400000,
-        child_timeframe=EnumTimeframe.four_hours,
+        child_timeframe=DNextsEnumTimeframe.four_hours,
         job_id=101,
     )
 
@@ -81,7 +81,7 @@ def make_wave(
         wave_type=wave_type,
         wave_result=None,
         wave_option=WaveOption(*option_values),
-        timeframe=EnumTimeframe.one_day,
+        timeframe=DNextsEnumTimeframe.one_day,
         wave_timestamp_start=subwaves[0].timestamp_start,
         wave_timestamp_end=subwaves[-1].timestamp_end,
         subwaves=subwaves,

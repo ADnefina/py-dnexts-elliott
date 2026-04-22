@@ -15,9 +15,9 @@ from rules.conditions.impulse_rule import ImpulseRule
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
 from structures.patterns.diagonal_leading_structure import DiagonalLeadingStructure
 from structures.structure_builder import StructureBuilder
-from dnextsutils import LogUtil, RuntimeUtil
-from dnextsutils import SysUtil
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTypeUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import (
     payload_context,
@@ -47,8 +47,8 @@ class ImpulseStructure(StructureBuilder):
         #   查找可能的浪列表
         err, find_waves = self.build_motive_waves()
         if err is not None:
-            msg = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to detect motive/UpImpulse wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to detect motive/UpImpulse wave : pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}, err={err}"
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, None
 
         #
@@ -57,12 +57,12 @@ class ImpulseStructure(StructureBuilder):
         validation_err, verified_wave_set = self.validate_waves(find_waves)
 
         del find_waves  # 删除变量引用
-        RuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
+        DNextsRuntimeUtil.maybe_collect_garbage()  # 强制进行垃圾回收
 
         #
         verified_wave_count = len(verified_wave_set) if isinstance(verified_wave_set, set) else 0
-        LogUtil.debug(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
+        DNextsLogUtil.debug(
+            f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: ⚡️⚡️⚡️{ '✅' if verified_wave_count > 0 else '🟤' } verified_wave_count={verified_wave_count}/find_wave_count={find_wave_count} waves were detected, pair={self.job_payload.pair}, exchange={self.job_payload.exchange}, timeframe={self.job_payload.timeframe}"
         )
 
         #
@@ -152,13 +152,13 @@ class ImpulseStructure(StructureBuilder):
             )
             if err is not None:
                 msg = (
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
+                    f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
                     f"( not ImpulseStructure && not DiagonalLeadingStructure), "
                     f"pair={job_payload.pair}, exchange={job_payload.exchange}, "
                     f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={wave1_timestamp_start}, timestamp_end={wave1_timestamp_extreme}, err={err}"
                 )
-                LogUtil.warning(prefix_embedded_timestamp_range(msg))
+                DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
                 _emit_child_verify_fail(
                     parent_payload=job_payload,
                     elliott_wave=elliott_wave,
@@ -196,11 +196,11 @@ class ImpulseStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave2, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave2, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave2_timestamp_start}, timestamp_end={wave2_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -219,10 +219,10 @@ class ImpulseStructure(StructureBuilder):
         )
         if not wave2_gross_price_mov_greater_than_wave1_child24:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave2_gross_price_mov_greater_than_wave1_child24={ wave2_gross_price_mov_greater_than_wave1_child24 }, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: wave2_gross_price_mov_greater_than_wave1_child24={ wave2_gross_price_mov_greater_than_wave1_child24 }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -246,13 +246,13 @@ class ImpulseStructure(StructureBuilder):
         err, wave3_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name } "
                 f"(not ImpulseStructure), "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, "
                 f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave3_timestamp_start}, timestamp_end={wave3_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             _emit_child_verify_fail(
                 parent_payload=job_payload,
                 elliott_wave=elliott_wave,
@@ -280,10 +280,10 @@ class ImpulseStructure(StructureBuilder):
         )
         if not wave2_gross_price_mov_greater_than_wave3_child24:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave2_gross_price_mov_greater_than_wave3_child24={ wave2_gross_price_mov_greater_than_wave3_child24 }, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: wave2_gross_price_mov_greater_than_wave3_child24={ wave2_gross_price_mov_greater_than_wave3_child24 }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -314,11 +314,11 @@ class ImpulseStructure(StructureBuilder):
         )
         if err is not None:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave4, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave4, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={wave4_timestamp_start}, timestamp_end={wave4_timestamp_extreme}, err={err}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return err, False
 
         #
@@ -337,10 +337,10 @@ class ImpulseStructure(StructureBuilder):
         )
         if not wave4_gross_price_mov_greater_than_wave3_child24:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave4_gross_price_mov_greater_than_wave3_child24={ wave4_gross_price_mov_greater_than_wave3_child24 }, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: wave4_gross_price_mov_greater_than_wave3_child24={ wave4_gross_price_mov_greater_than_wave3_child24 }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -349,11 +349,11 @@ class ImpulseStructure(StructureBuilder):
         if subwaves[4].high <= subwaves[2].high:
             #   浪5 未能超过 浪3 的价格，被称为截短的不完整的第五浪
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid wave5, { WAVE_RESULT_TRUNCATED_FIFTH_LABEL }, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave5, { WAVE_RESULT_TRUNCATED_FIFTH_LABEL }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"wave5_timestamp_start={wave5_timestamp_start}, wave5_timestamp_extreme={wave5_timestamp_extreme}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -394,12 +394,12 @@ class ImpulseStructure(StructureBuilder):
                 )
                 if err is not None:
                     msg = (
-                        f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
+                        f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
                         f"pair={job_payload.pair}, exchange={job_payload.exchange}, "
                         f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                         f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                     )
-                    LogUtil.warning(prefix_embedded_timestamp_range(msg))
+                    DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
                     _emit_child_verify_fail(
                         parent_payload=job_payload,
                         elliott_wave=elliott_wave,
@@ -412,12 +412,12 @@ class ImpulseStructure(StructureBuilder):
                     return (msg, False)
             else:
                 msg = (
-                    f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
+                    f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
                     f"pair={job_payload.pair}, exchange={job_payload.exchange}, "
                     f"timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                     f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
                 )
-                LogUtil.warning(prefix_embedded_timestamp_range(msg))
+                DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
                 _emit_child_verify_fail(
                     parent_payload=job_payload,
                     elliott_wave=elliott_wave,
@@ -449,10 +449,10 @@ class ImpulseStructure(StructureBuilder):
         )
         if not wave4_gross_price_mov_greater_than_wave5_child24:
             msg = (
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: wave4_gross_price_mov_greater_than_wave5_child24={ wave4_gross_price_mov_greater_than_wave5_child24 }, "
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: wave4_gross_price_mov_greater_than_wave5_child24={ wave4_gross_price_mov_greater_than_wave5_child24 }, "
                 f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}"
             )
-            LogUtil.warning(prefix_embedded_timestamp_range(msg))
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
         #
@@ -477,7 +477,7 @@ class ImpulseStructure(StructureBuilder):
         if is_termination_child_timeframe:
             return True
 
-        if not TypeUtil.is_number(parent_wave_gross_price_movement):
+        if not DNextsTypeUtil.is_number(parent_wave_gross_price_movement):
             return False
         if not isinstance(verified_wave_set, set) or 0 == len(verified_wave_set):
             return False

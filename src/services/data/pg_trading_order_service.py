@@ -7,8 +7,8 @@ from database import get_session
 from entities.trading_orders import TradingOrders
 from enums.tradings.enum_order_side import EnumOrderSide, is_valid_enum_order_side, to_enum_order_side
 
-from dnextsutils import SysUtil
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTypeUtil
 
 
 class PgTradingOrderService:
@@ -50,11 +50,11 @@ class PgTradingOrderService:
         Returns:
             id
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(trading_id) or trading_id <= 0:
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(trading_id) or trading_id <= 0:
             msg = f"{ method_name } :: invalid trading_id={ trading_id }"
             raise ValueError(msg)
-        if not TypeUtil.is_int(subwave_no) or subwave_no <= 0:
+        if not DNextsTypeUtil.is_int(subwave_no) or subwave_no <= 0:
             msg = f"{ method_name } :: invalid subwave_no={ subwave_no }"
             raise ValueError(msg)
         if not is_valid_enum_order_side(order_side):
@@ -113,8 +113,8 @@ class PgTradingOrderService:
         Returns:
             TradingStatus 或 None
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(id) or id <= 0:
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(id) or id <= 0:
             msg = f"{ method_name } :: invalid id={ id }"
             raise ValueError(msg)
 
@@ -143,12 +143,12 @@ class PgTradingOrderService:
         Returns:
             TradingStatus 或 None
         """
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(trading_id) or trading_id <= 0:
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(trading_id) or trading_id <= 0:
             msg = f"{ method_name } :: invalid trading_id={ trading_id }"
             raise ValueError(msg)
 
-        if not TypeUtil.is_int(subwave_no) or subwave_no <= 0:
+        if not DNextsTypeUtil.is_int(subwave_no) or subwave_no <= 0:
             msg = f"{ method_name } :: invalid subwave_no={ subwave_no }"
             raise ValueError(msg)
 
@@ -174,8 +174,8 @@ class PgTradingOrderService:
         self,
         trading_id: int,
     ) -> Optional[TradingOrders]:
-        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        if not TypeUtil.is_int(trading_id) or trading_id <= 0:
+        method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
+        if not DNextsTypeUtil.is_int(trading_id) or trading_id <= 0:
             msg = f"{ method_name } :: invalid trading_id={ trading_id }"
             raise ValueError(msg)
 

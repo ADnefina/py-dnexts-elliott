@@ -6,7 +6,7 @@ from enums.tradings.enum_order_side import EnumOrderSide
 from enums.tradings.enum_order_type import EnumOrderType
 from enums.tradings.enum_position_side import EnumPositionSide
 from tradings.brokers.broker_binance import BrokerBinance
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsTypeUtil
 
 
 pytestmark = pytest.mark.skipif(
@@ -287,7 +287,7 @@ def test_close_positions():
     assert res
     assert isinstance(res, list)
     assert len(res) > 0
-    assert TypeUtil.is_int(res[0]["orderId"])
+    assert DNextsTypeUtil.is_int(res[0]["orderId"])
     assert res[0]["orderId"] > 0
 
 
@@ -325,7 +325,7 @@ def test_close_positions_half():
     assert res
     assert isinstance(res, list)
     assert len(res) > 0
-    assert TypeUtil.is_int(res[0]["orderId"])
+    assert DNextsTypeUtil.is_int(res[0]["orderId"])
     assert res[0]["orderId"] > 0
 
 

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
@@ -22,7 +22,7 @@ class TradeDataImpulseGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=200,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave
@@ -60,8 +60,8 @@ class TradeDataImpulseGenerator:
 
     @staticmethod
     def generate_deterministic_valid_wave_df(start_time: datetime = datetime(2022, 1, 1), timeframe: str = "1w") -> pd.DataFrame:
-        tf = EnumTimeframe(timeframe)
-        period_sec = TIMEFRAME_SECOND_MAP[tf]
+        tf = DNextsEnumTimeframe(timeframe)
+        period_sec = DNEXTS_TIMEFRAME_SECOND_MAP[tf]
         start_timestamp = int(start_time.timestamp() * 1000)
 
         prices = [
@@ -103,8 +103,8 @@ class TradeDataImpulseGenerator:
     ) -> pd.DataFrame:
         np.random.seed(42)
         # 转换 timeframe
-        tf = EnumTimeframe(timeframe)
-        period_sec = TIMEFRAME_SECOND_MAP[tf]
+        tf = DNextsEnumTimeframe(timeframe)
+        period_sec = DNEXTS_TIMEFRAME_SECOND_MAP[tf]
         compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.IMPULSE, timeframe=tf)
         win_min = compute_window.min
         win_max = compute_window.normal

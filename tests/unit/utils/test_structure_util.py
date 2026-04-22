@@ -1,5 +1,5 @@
 import pytest
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
@@ -80,7 +80,7 @@ def test_calc_compute_window_returns_min_and_monotonic_levels():
     }
 
     for wt in EnumWaveType:
-        for tf in EnumTimeframe:
+        for tf in DNextsEnumTimeframe:
             compute_window = StructureUtil.calc_compute_window(timeframe=tf, wave_type=wt)
 
             assert compute_window.min == expected_min_by_wave_type[wt]
@@ -92,19 +92,19 @@ def test_calc_compute_window_returns_min_and_monotonic_levels():
 def test_calc_compute_window_uses_skip_and_min_candles():
     compute_window = StructureUtil.calc_compute_window(
         wave_type=EnumWaveType.IMPULSE,
-        timeframe=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_hour,
         skip=15,
         min_candles=3,
     )
     larger_skip_window = StructureUtil.calc_compute_window(
         wave_type=EnumWaveType.IMPULSE,
-        timeframe=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_hour,
         skip=30,
         min_candles=3,
     )
     larger_min_window = StructureUtil.calc_compute_window(
         wave_type=EnumWaveType.IMPULSE,
-        timeframe=EnumTimeframe.one_hour,
+        timeframe=DNextsEnumTimeframe.one_hour,
         skip=15,
         min_candles=4,
     )
@@ -127,8 +127,8 @@ def test_with_fixed_compute_window_sets_min_and_clears_max():
         wave_type=EnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance",
-        timeframe=EnumTimeframe.one_hour,
-        timeframe_stop=EnumTimeframe.fifteen_minutes,
+        timeframe=DNextsEnumTimeframe.one_hour,
+        timeframe_stop=DNextsEnumTimeframe.fifteen_minutes,
         skip=15,
         timestamp_start=1690000000000,
         timestamp_end=1690086400000,
@@ -140,11 +140,11 @@ def test_with_fixed_compute_window_sets_min_and_clears_max():
     fixed_payload = StructureUtil.with_fixed_compute_window(
         job_payload=payload,
         wave_type=EnumWaveType.ZIGZAG_DOUBLE,
-        timeframe=EnumTimeframe.thirty_minutes,
+        timeframe=DNextsEnumTimeframe.thirty_minutes,
     )
     expected_window = StructureUtil.calc_compute_window(
         wave_type=EnumWaveType.ZIGZAG_DOUBLE,
-        timeframe=EnumTimeframe.thirty_minutes,
+        timeframe=DNextsEnumTimeframe.thirty_minutes,
         skip=payload.skip,
         min_candles=3,
     )

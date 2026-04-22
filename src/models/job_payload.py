@@ -13,10 +13,10 @@ from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_catego
 from enums.enum_wave_subdivision import EnumWaveSubdivision
 from enums.enum_wave_type import EnumWaveType, get_subwave_size_by_wave_type, is_valid_enum_wave_type
 from models.derivable_dataclass import DerivableDataclass
-from dnextsutils import EnumTimeframe, to_enum_timeframe
-from dnextsutils import is_valid_enum_timeframe
-from dnextsutils import SysUtil
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsEnumTimeframe, to_dnexts_enum_timeframe
+from dnextsutils import is_valid_dnexts_enum_timeframe
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTypeUtil
 
 
 @dataclass
@@ -52,8 +52,8 @@ class JobPayload(DerivableDataclass):
     #   structure config
     pair: str = None  #   其实是 pair : BTC/USDT，真正的 symbol 是 BTCUSDT
     exchange: str = None
-    timeframe: EnumTimeframe = None
-    timeframe_stop: EnumTimeframe = None
+    timeframe: DNextsEnumTimeframe = None
+    timeframe_stop: DNextsEnumTimeframe = None
     skip: int = None
 
     #   开始-结束时间
@@ -63,13 +63,13 @@ class JobPayload(DerivableDataclass):
     #
     #   指定某个 timeframe 的波浪转折点
     #   {
-    #       EnumTimeframe.ONE_WEEK : [1,2,3]
+    #       DNextsEnumTimeframe.ONE_WEEK : [1,2,3]
     #   }
     #
-    pivot_timestamp_dict: Optional[Dict[EnumTimeframe, List[int]]] = None
+    pivot_timestamp_dict: Optional[Dict[DNextsEnumTimeframe, List[int]]] = None
 
     #
-    child_timeframe: EnumTimeframe = None  #   相对于父浪自身的 timeframe
+    child_timeframe: DNextsEnumTimeframe = None  #   相对于父浪自身的 timeframe
     child_label: EnumSubwaveLabel = None  #   相对于父浪的自身的 label
 
     job_id: int = None  #   analysis_jobs.id
@@ -97,7 +97,7 @@ class JobPayload(DerivableDataclass):
         Returns:
             JobPayload
         """
-        full_method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        full_method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
         if not is_valid_enum_market_trend(self.market_trend):
             raise ValueError(f"{ full_method_name } :: invalid child.market_trend")
         if not is_valid_enum_subwave_label(child_label):
@@ -194,7 +194,7 @@ class JobPayload(DerivableDataclass):
             None    - 验证成功
             err     - 验证错误信息
         """
-        full_method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        full_method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
         if not is_valid_enum_market_trend(self.market_trend):
             return f"{ full_method_name } :: invalid market_trend, {self.market_trend}"
         if self.wave_category is not None and not is_valid_enum_wave_category(self.wave_category):
@@ -202,20 +202,20 @@ class JobPayload(DerivableDataclass):
         if not is_valid_enum_wave_type(self.wave_type):
             return f"{ full_method_name } :: invalid wave_type, {self.wave_type}"
 
-        if not TypeUtil.is_non_empty_str(self.pair):
+        if not DNextsTypeUtil.is_non_empty_str(self.pair):
             return f"{ full_method_name } :: invalid pair, {self.pair}"
-        if not TypeUtil.is_non_empty_str(self.exchange):
+        if not DNextsTypeUtil.is_non_empty_str(self.exchange):
             return f"{ full_method_name } :: invalid exchange, {self.exchange}"
-        if not is_valid_enum_timeframe(self.timeframe):
+        if not is_valid_dnexts_enum_timeframe(self.timeframe):
             return f"{ full_method_name } :: invalid timeframe, {self.timeframe}"
-        if not is_valid_enum_timeframe(self.timeframe_stop):
+        if not is_valid_dnexts_enum_timeframe(self.timeframe_stop):
             return f"{ full_method_name } :: invalid timeframe_stop, {self.timeframe_stop}"
-        if not TypeUtil.is_int(self.skip) or self.skip <= 0:
+        if not DNextsTypeUtil.is_int(self.skip) or self.skip <= 0:
             return f"{ full_method_name } :: invalid skip, {self.skip}"
 
-        if not TypeUtil.is_int(self.timestamp_start):
+        if not DNextsTypeUtil.is_int(self.timestamp_start):
             return f"{ full_method_name } :: invalid timestamp_start, {self.timestamp_start}"
-        if not TypeUtil.is_int(self.timestamp_end):
+        if not DNextsTypeUtil.is_int(self.timestamp_end):
             return f"{ full_method_name } :: invalid timestamp_end, {self.timestamp_end}"
 
         #
@@ -228,7 +228,7 @@ class JobPayload(DerivableDataclass):
         err = self.validate()
         if err is not None:
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: validation failed, error: {err}"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: validation failed, error: {err}"
             )
 
         #   以排序后的 key 顺序转成 JSON 字符串
@@ -240,10 +240,10 @@ class JobPayload(DerivableDataclass):
     #
     def get_pivot_timestamps(
         self,
-        timeframe: Union[EnumTimeframe, str] = None,
+        timeframe: Union[DNextsEnumTimeframe, str] = None,
     ) -> Optional[List[int]]:
         """
-        根据 EnumTimeframe 或其字符串值获取对应的 list
+        根据 DNextsEnumTimeframe 或其字符串值获取对应的 list
         如果 key 不存在，返回空 list
 
         Params:
@@ -252,14 +252,14 @@ class JobPayload(DerivableDataclass):
         if not isinstance(self.pivot_timestamp_dict, dict):
             return None
 
-        timeframe = to_enum_timeframe(timeframe or self.timeframe)
-        if not is_valid_enum_timeframe(timeframe):
+        timeframe = to_dnexts_enum_timeframe(timeframe or self.timeframe)
+        if not is_valid_dnexts_enum_timeframe(timeframe):
             return None
 
         #   获取子浪个数
         subwave_size = get_subwave_size_by_wave_type(wave_type=self.wave_type)
         pivot_timestamps = self.pivot_timestamp_dict.get(timeframe, None)
-        if TypeUtil.is_int(subwave_size) and JobPayload.is_valid_pivot_timestamps(pivot_timestamps):
+        if DNextsTypeUtil.is_int(subwave_size) and JobPayload.is_valid_pivot_timestamps(pivot_timestamps):
             if subwave_size == len(pivot_timestamps):
                 return pivot_timestamps
         #

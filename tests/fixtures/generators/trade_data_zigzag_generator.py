@@ -5,7 +5,7 @@ import pandas as pd
 
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from models.job_payload import JobPayload
 from options.wave_option_generator3 import WaveOptionGenerator3
 from utils.price_util import PriceUtil
@@ -26,7 +26,7 @@ class TradeDataZigzagGenerator:
         start_price=20000,
         start_time=datetime(2022, 1, 1),
         max_candle=40,
-        timeframe=EnumTimeframe.one_week.value,
+        timeframe=DNextsEnumTimeframe.one_week.value,
     ) -> List[ElliottWave]:
         """
         模拟生成 ElliottWave
@@ -116,7 +116,7 @@ class TradeDataZigzagGenerator:
     ) -> pd.DataFrame:
         np.random.seed(42)
 
-        step = TIMEFRAME_SECOND_MAP[timeframe]
+        step = DNEXTS_TIMEFRAME_SECOND_MAP[timeframe]
         total_candles = max(max_candle, 30)
 
         timestamps = [int((start_time + timedelta(seconds=i * step)).timestamp() * 1000) for i in range(total_candles)]

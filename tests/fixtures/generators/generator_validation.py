@@ -5,7 +5,7 @@ from typing import Iterable, Optional, Type
 import numpy as np
 import pandas as pd
 
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_result import EnumWaveResult
@@ -61,7 +61,7 @@ def build_manual_elliott_wave(
     market_trend: EnumMarketTrend,
     wave_type: EnumWaveType,
     wave_category: EnumWaveCategory,
-    timeframe: EnumTimeframe,
+    timeframe: DNextsEnumTimeframe,
     start_timestamp: int = 1744502400000,
     step_ms: int = 604800000,
 ) -> ElliottWave:

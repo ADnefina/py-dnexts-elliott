@@ -6,7 +6,7 @@ import pandas as pd
 
 from models.elliott_wave import ElliottWave
 from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import TIMEFRAME_SECOND_MAP, EnumTimeframe
+from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from utils.price_util import PriceUtil
@@ -29,7 +29,7 @@ class TradeDataTriangleContractingGenerator:
     #     start_price=20000,
     #     start_time=datetime(2022, 1, 1),
     #     max_candle=40,
-    #     timeframe=EnumTimeframe.ONE_WEEK.value,
+    #     timeframe=DNextsEnumTimeframe.ONE_WEEK.value,
     # ) -> List[ElliottWave]:
     #     """
     #     模拟生成 ElliottWave
@@ -43,7 +43,7 @@ class TradeDataTriangleContractingGenerator:
     #     #   generates WaveOption up to [15, 15, 15]
     #     wave_option_gen = WaveOptionGenerator5(up_to=15)
     #     job_payload = job_payload.derive(
-    #         timeframe=EnumTimeframe.ONE_WEEK,
+    #         timeframe=DNextsEnumTimeframe.ONE_WEEK,
     #         wave_type=EnumWaveType.TRIANGLE_CONTRACTING,
     #     )
     #     wa = WaveAnalyzerCorrective5(df=df, job_payload=job_payload)
@@ -169,8 +169,8 @@ class TradeDataTriangleContractingGenerator:
 
         for attempt in range(max_retries):
             try:
-                tf_enum = EnumTimeframe(timeframe)
-                seconds_per_candle = TIMEFRAME_SECOND_MAP[tf_enum]
+                tf_enum = DNextsEnumTimeframe(timeframe)
+                seconds_per_candle = DNEXTS_TIMEFRAME_SECOND_MAP[tf_enum]
                 wave_lengths = [max_candle // 5 + random.randint(-1, 1) for _ in range(5)]
                 wave_dfs = []
                 movement_values = []

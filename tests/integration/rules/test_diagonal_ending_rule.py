@@ -5,14 +5,14 @@ import pandas as pd
 import ray
 from enums.enum_market_trend import EnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_wave_type import EnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from tests.fixtures.generators.trade_data_diagonal_ending_generator import TradeDataDiagonalEndingGenerator
-from dnextsutils import DatetimeUtil
+from dnextsutils import DNextsDatetimeUtil
 
 
 ray.init(local_mode=True)
@@ -60,15 +60,15 @@ def test_geometries():
             wave_type=EnumWaveType.DIAGONAL_ENDING,
             pair="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.one_week,
-            timeframe_stop=EnumTimeframe.one_hour,
+            timeframe=DNextsEnumTimeframe.one_week,
+            timeframe_stop=DNextsEnumTimeframe.one_hour,
             skip=15,
-            timestamp_start=DatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
-            timestamp_end=DatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
+            timestamp_start=DNextsDatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
+            timestamp_end=DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
         )
 
         elliott_waves = TradeDataDiagonalEndingGenerator.generate_valid_elliott_waves_with_cache(job_payload=job_payload)
-        _timeframe = EnumTimeframe.one_day
+        _timeframe = DNextsEnumTimeframe.one_day
 
         verified_wave_set: Set[ElliottWave] = set()
         wave: ElliottWave
@@ -93,7 +93,7 @@ def test_geometries():
         #         f"[{wave.wave_timestamp_start} ~ {wave.wave_timestamp_end}] "
         #         f"cat: { to_enum_wave_category(wave.wave_category).value } / "
         #         f"type: { to_enum_wave_type(wave.wave_type).value } / "
-        #         f"tf: { to_enum_timeframe(wave.timeframe).value } / "
+        #         f"tf: { to_dnexts_enum_timeframe(wave.timeframe).value } / "
         #         f"opt: {wave.wave_option}"
         #     )
         #     PlotUtil.plot_ohlc_chart(
@@ -115,15 +115,15 @@ def test_all_rules():
             wave_type=EnumWaveType.DIAGONAL_ENDING,
             pair="BTC/USDT",
             exchange="binance",
-            timeframe=EnumTimeframe.one_week,
-            timeframe_stop=EnumTimeframe.one_hour,
+            timeframe=DNextsEnumTimeframe.one_week,
+            timeframe_stop=DNextsEnumTimeframe.one_hour,
             skip=15,
-            timestamp_start=DatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
-            timestamp_end=DatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
+            timestamp_start=DNextsDatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
+            timestamp_end=DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
         )
 
         elliott_waves = TradeDataDiagonalEndingGenerator.generate_valid_elliott_waves_with_cache(job_payload=job_payload)
-        timeframe = EnumTimeframe.one_day
+        timeframe = DNextsEnumTimeframe.one_day
 
         assert elliott_waves is not None, f"[test_all_rules]failed to generate_valid_elliott_waves for timeframe={timeframe}"
         assert len(elliott_waves) > 0
@@ -142,7 +142,7 @@ def test_all_rules():
 
             is_valid_wave = True
             for rule_key in rule_keys:
-                # LogUtil.debug(f"will check with rule_key={rule_key}, timeframe={timeframe}")
+                # DNextsLogUtil.debug(f"will check with rule_key={rule_key}, timeframe={timeframe}")
                 if not rule_validator.check_rule_by_key(up_diagonal_base_rule, rule_key):
                     invalid_rule_key = rule_key
                     is_valid_wave = False

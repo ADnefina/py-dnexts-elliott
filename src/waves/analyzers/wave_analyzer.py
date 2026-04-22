@@ -6,12 +6,10 @@ import pandas as pd
 
 from enums.enum_wave_category import EnumWaveCategory
 from models.job_payload import JobPayload
-from dnextsutils import SysUtil
+from dnextsutils import DNextsSysUtil
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_wave_type import EnumWaveType
 from waves.core import find_peak, find_valley
-
-from dnextsutils import YmlConfigUtil
 
 
 class WaveAnalyzer(ABC):
@@ -22,15 +20,15 @@ class WaveAnalyzer(ABC):
         wave_category: EnumWaveCategory,
     ):
         if not isinstance(job_payload, JobPayload):
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid job_payload")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid job_payload")
         err = job_payload.validate()
         if err is not None:
             raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid job_payload, err={ err }"
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid job_payload, err={ err }"
             )
 
         if not isinstance(df, pd.DataFrame) or "low" not in df.columns or "high" not in df.columns:
-            raise ValueError(f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid df")
+            raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid df")
 
         #
         self.job_payload = job_payload.derive(wave_category=wave_category)
@@ -76,12 +74,6 @@ class WaveAnalyzer(ABC):
         #   获取用户指定的 pivot_timestamps
         self.pivot_timestamps = self.job_payload.get_pivot_timestamps()
 
-        #
-        #   缓存配置
-        #
-        self.config_mono_wave_end_cache = YmlConfigUtil.load_bool("scan.config.mono_wave_end_cache", False)
-        self._mono_wave_end_cache = {} if self.config_mono_wave_end_cache else None
-
     def __get_start_index(self) -> Optional[int]:
         """
         根据 market_trend 和 wave_category，获得艾略特波浪组起点（开始的索引值）
@@ -121,7 +113,7 @@ class WaveAnalyzer(ABC):
 
         #
         raise ValueError(
-            f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: failed to find the start_index by wave_type={self.job_payload.wave_type}"
+            f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: failed to find the start_index by wave_type={self.job_payload.wave_type}"
         )
 
     def get_lowest_price_index(self) -> int:

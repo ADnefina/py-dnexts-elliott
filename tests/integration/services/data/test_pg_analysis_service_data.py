@@ -1,6 +1,6 @@
 import pytest
 
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_check_type import EnumCheckType
 from enums.enum_market_trend import EnumMarketTrend
 from enums.enum_subwave_label import EnumSubwaveLabel
@@ -28,8 +28,8 @@ def make_payload(**changes):
         "wave_type": EnumWaveType.IMPULSE,
         "pair": "BTC/USDT",
         "exchange": "binance",
-        "timeframe": EnumTimeframe.one_week,
-        "timeframe_stop": EnumTimeframe.one_hour,
+        "timeframe": DNextsEnumTimeframe.one_week,
+        "timeframe_stop": DNextsEnumTimeframe.one_hour,
         "skip": 15,
         "timestamp_start": 1636329600000,
         "timestamp_end": 1737619200000,
@@ -54,7 +54,7 @@ def make_elliott_wave(wave_option: WaveOption):
         market_trend=EnumMarketTrend.UPTREND,
         wave_category=EnumWaveCategory.MOTIVE,
         wave_type=EnumWaveType.IMPULSE,
-        timeframe=EnumTimeframe.one_week,
+        timeframe=DNextsEnumTimeframe.one_week,
     )
     elliott_wave.wave_option = wave_option
     elliott_wave.wave_timestamp_start = 1636329600000
@@ -74,7 +74,7 @@ def test_create_job_placeholder_uses_job_cache_key_conflict(pg_analysis_service)
     assert job.job_cache_key == JobCacheKeyUtil.build(payload)
     assert job.pair == "btc/usdt"
     assert job.exchange == "binance"
-    assert job.timeframe == EnumTimeframe.one_week.value
+    assert job.timeframe == DNextsEnumTimeframe.one_week.value
 
 
 def test_create_job_placeholder_creates_distinct_jobs_for_distinct_safe_cache_keys(pg_analysis_service):
@@ -104,7 +104,7 @@ def test_create_job_placeholder_accepts_json_style_child_label_and_pivot_values(
     payload = make_payload(
         child_label=EnumSubwaveLabel.WAVE1.value,
         pivot_timestamp_dict={
-            EnumTimeframe.one_week: [
+            DNextsEnumTimeframe.one_week: [
                 1636329600000,
                 1640995200000,
                 1643673600000,
@@ -213,7 +213,8 @@ def test_bulk_upsert_candidate_results_pages_deduplicates_and_updates_existing_r
     first_candidate = pg_analysis_service.get_candidate_by_id(first_id_map[first_wave.wave_option.string_values])
     assert first_candidate.error_type == EnumCheckType.rules
     assert first_candidate.error_desc == "first rules error"
-    assert first_candidate.elliott_wave.wave_option == first_wave.wave_option.to_dict()
+    assert isinstance(first_candidate.elliott_wave.wave_option, WaveOption)
+    assert first_candidate.elliott_wave.wave_option == first_wave.wave_option
 
     err, second_id_map = pg_analysis_service.bulk_upsert_candidate_results(
         ana_job_id=job_id,

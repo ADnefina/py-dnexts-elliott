@@ -1,7 +1,7 @@
 import time
 import pytest
 from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import EnumTimeframe
+from dnextsutils import DNextsEnumTimeframe
 from enums.enum_wave_category import EnumWaveCategory
 from enums.enum_wave_type import EnumWaveType
 from enums.tradings.enum_trading_status import EnumTradingStatus
@@ -17,8 +17,8 @@ root_payload = JobPayload(
     wave_type=EnumWaveType.IMPULSE,
     pair="BTC/USDT",
     exchange="binance",
-    timeframe=EnumTimeframe.one_hour,
-    timeframe_stop=EnumTimeframe.fifteen_minutes,
+    timeframe=DNextsEnumTimeframe.one_hour,
+    timeframe_stop=DNextsEnumTimeframe.fifteen_minutes,
     skip=15,
     timestamp_start=1636329600000,
     timestamp_end=1737619200000,

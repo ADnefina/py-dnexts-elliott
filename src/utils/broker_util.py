@@ -1,20 +1,20 @@
 from typing import Optional
 from models.tradings.trading_pair import TradingPair
-from dnextsutils import TypeUtil
+from dnextsutils import DNextsTypeUtil
 
 
 class BrokerUtil:
     @staticmethod
     def is_valid_risk_tolerance(risk_tolerance: float):
-        return TypeUtil.is_float(risk_tolerance) and risk_tolerance > 0.0 and risk_tolerance <= 1.0
+        return DNextsTypeUtil.is_float(risk_tolerance) and risk_tolerance > 0.0 and risk_tolerance <= 1.0
 
     @staticmethod
     def is_valid_leverage(leverage: int):
-        return TypeUtil.is_int(leverage) and leverage >= 1
+        return DNextsTypeUtil.is_int(leverage) and leverage >= 1
 
     @staticmethod
     def get_quote_asset_from_pair(pair_str: str) -> Optional[str]:
-        if not TypeUtil.is_non_empty_str(pair_str):
+        if not DNextsTypeUtil.is_non_empty_str(pair_str):
             return None
         trading_pair: TradingPair = BrokerUtil.parse_trading_pair(pair_str=pair_str)
         if trading_pair:
@@ -23,7 +23,7 @@ class BrokerUtil:
 
     @staticmethod
     def parse_trading_pair(pair_str: str) -> Optional[TradingPair]:
-        if not TypeUtil.is_non_empty_str(pair_str):
+        if not DNextsTypeUtil.is_non_empty_str(pair_str):
             return None
 
         if "/" in pair_str:

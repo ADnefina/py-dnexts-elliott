@@ -8,10 +8,10 @@ from sqlalchemy.orm import sessionmaker, scoped_session
 from contextlib import contextmanager
 
 from entities.commons.registry import mapper_registry
-from dnextsutils import LogUtil
-from dnextsutils import SysUtil
-from dnextsutils import TypeUtil
-from dnextsutils import YmlConfigUtil
+from dnextsutils import DNextsLogUtil
+from dnextsutils import DNextsSysUtil
+from dnextsutils import DNextsTypeUtil
+from dnextsutils import DNextsYmlConfigUtil
 import pandas as pd
 
 from sqlalchemy.engine import Engine
@@ -24,12 +24,12 @@ def create_database_engine() -> Engine:
     """
     根据 yml 配置创建数据库引擎
     """
-    method_name = f"{SysUtil.current_method_name()}"
-    database_url = YmlConfigUtil.load_string("database.url", "")
-    database_pool_size = YmlConfigUtil.load_int("database.pool_size", 100)
-    database_echo = YmlConfigUtil.load_bool("database.echo", False)
+    method_name = f"{DNextsSysUtil.current_method_name()}"
+    database_url = DNextsYmlConfigUtil.load_string("database.url", "")
+    database_pool_size = DNextsYmlConfigUtil.load_int("database.pool_size", 100)
+    database_echo = DNextsYmlConfigUtil.load_bool("database.echo", False)
 
-    if not TypeUtil.is_non_empty_str(database_url):
+    if not DNextsTypeUtil.is_non_empty_str(database_url):
         raise RuntimeError(f"{method_name} :: invalid database_url={database_url}")
 
     return create_engine(
@@ -51,7 +51,7 @@ def create_session_provider(engine: Optional[Engine] = None) -> Callable[[], Ses
     """
     创建 session provider（scoped_session）
     """
-    method_name = f"{SysUtil.current_method_name()}"
+    method_name = f"{DNextsSysUtil.current_method_name()}"
 
     #
     engine = engine or create_database_engine()
@@ -113,7 +113,7 @@ def get_session():
             get_session._SessionLocal.remove()  # 移除线程本地 session
 
     except SQLAlchemyError as e:
-        LogUtil.exception("get_session :: failed to create session.")
+        DNextsLogUtil.exception("get_session :: failed to create session.")
         raise RuntimeError("get_session :: failed to create session.") from e
 
 
@@ -126,7 +126,7 @@ def pg_advisory_lock(lock_key: int):
     get_session() 底层是 scoped_session，外层锁内再调用其他 service 方法时，
     可能复用并关闭同一个 Session，导致锁提前释放。
     """
-    if not TypeUtil.is_int(lock_key) or lock_key <= 0:
+    if not DNextsTypeUtil.is_int(lock_key) or lock_key <= 0:
         raise ValueError(f"invalid lock_key={lock_key}")
 
     engine = create_database_engine()
@@ -152,9 +152,9 @@ def query_with_pandas(sql: str, params: dict) -> pd.DataFrame:
                 df = pd.read_sql(sql, connection, params=params)
                 return df
         except SQLAlchemyError as e:
-            LogUtil.exception("query_with_pandas :: database query exception : ", str(e))
+            DNextsLogUtil.exception("query_with_pandas :: database query exception : ", str(e))
         except Exception as e:
-            LogUtil.exception("query_with_pandas :: other exception : ", str(e))
+            DNextsLogUtil.exception("query_with_pandas :: other exception : ", str(e))
         # finally:
         #     if "session" in locals():
         #         session.close()
@@ -173,9 +173,9 @@ def query_all_with_sql(sql: str, params: dict) -> List[dict]:
                 #   如果没有查询到结果，rows 将会是一个空列表：[]
                 return []
         except SQLAlchemyError as e:
-            LogUtil.exception("query_all_with_sql :: database query exception : ", str(e))
+            DNextsLogUtil.exception("query_all_with_sql :: database query exception : ", str(e))
         except Exception as e:
-            LogUtil.exception("query_all_with_sql :: other exception : ", str(e))
+            DNextsLogUtil.exception("query_all_with_sql :: other exception : ", str(e))
         # finally:
         #     if "session" in locals():
         #         session.close()
@@ -195,9 +195,9 @@ def query_one_with_sql(sql: str, params: dict) -> Optional[dict]:
                 #   如果没有查询到结果，row 为 None
                 return None
         except SQLAlchemyError as e:
-            LogUtil.exception("query_one_with_sql :: database query exception : ", str(e))
+            DNextsLogUtil.exception("query_one_with_sql :: database query exception : ", str(e))
         except Exception as e:
-            LogUtil.exception("query_one_with_sql :: other exception : ", str(e))
+            DNextsLogUtil.exception("query_one_with_sql :: other exception : ", str(e))
         # finally:
         #     if "session" in locals():
         #         session.close()
