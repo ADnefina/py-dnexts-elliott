@@ -19,7 +19,7 @@ from ray.exceptions import ActorDiedError, RayTaskError
 from database import create_database_engine, create_session_provider
 from models.elliott_wave import ElliottWave
 from dnextsutils.enums import to_dnexts_enum_wave_category
-from dnextsutils.enums import to_dnexts_wave_result
+from dnextsutils.enums import to_dnexts_enum_wave_result
 from dnextsutils.enums import is_valid_dnexts_enum_wave_type, to_dnexts_enum_wave_type
 from services.data.pg_analysis_service import PgAnalysisService
 from structures.structure_base import StructureBase
@@ -423,7 +423,7 @@ def run_analyzer():
                         f"cat: { to_dnexts_enum_wave_category( wave.wave_category ).value } / "
                         f"type: { to_dnexts_enum_wave_type( wave.wave_type ).value } / "
                         f"tf: { to_dnexts_enum_timeframe( wave.timeframe ).value } / "
-                        f"res: { to_dnexts_wave_result( wave.wave_result ).value } / "
+                        f"res: { to_dnexts_enum_wave_result( wave.wave_result ).value } / "
                         f"opt: { wave.wave_option }"
                     )
                     PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)

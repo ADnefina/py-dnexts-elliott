@@ -377,7 +377,7 @@ def detect_main_wave(
                     #     f"cat: { to_dnexts_enum_wave_category( wave.wave_category ).value } / "
                     #     f"type: { to_dnexts_enum_wave_type( wave.wave_type ).value } / "
                     #     f"tf: { to_dnexts_enum_timeframe( wave.timeframe ).value } / "
-                    #     f"res: { to_dnexts_wave_result( wave.wave_result ).value } / "
+                    #     f"res: { to_dnexts_enum_wave_result( wave.wave_result ).value } / "
                     #     f"opt: { wave.wave_option }"
                     # )
                     # PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
