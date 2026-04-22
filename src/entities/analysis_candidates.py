@@ -8,7 +8,7 @@ from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueCon
 
 from entities.commons.json_encoded_object import JSONEncodedObject
 from entities.commons.registry import mapper_registry
-from enums.enum_check_type import EnumCheckType
+from dnextsutils.enums import DNextsEnumCheckType
 from sqlalchemy import Enum as SAEnum
 
 from models.elliott_wave import ElliottWave
@@ -53,7 +53,11 @@ class AnalysisCandidates:
         nullable=True,
         default=None,
     )
-    error_type: Mapped[EnumCheckType | None] = mapped_column(SAEnum(EnumCheckType), nullable=True, default=None)
+    error_type: Mapped[DNextsEnumCheckType | None] = mapped_column(
+        SAEnum(DNextsEnumCheckType, name="enumchecktype"),
+        nullable=True,
+        default=None,
+    )
     error_desc: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
 
     #

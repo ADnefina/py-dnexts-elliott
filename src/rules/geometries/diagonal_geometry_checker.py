@@ -7,7 +7,7 @@ from models.elliott_channel_points import ElliottChannelPoints
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from utils.geometry_util import GeometryUtil
 from utils.normalization_util import NormalizationUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsSysUtil
 
 
 #

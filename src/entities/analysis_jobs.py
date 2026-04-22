@@ -9,9 +9,9 @@ from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String, Text, 
 
 from entities.commons.json_encoded_object import JSONEncodedObject
 from entities.commons.registry import mapper_registry
-from enums.enum_check_type import EnumCheckType
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumCheckType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveType
 from sqlalchemy import Enum as SAEnum
 
 from models.detect_result import DetectResult
@@ -61,7 +61,11 @@ class AnalysisJobs:
     timestamp_end_str: Mapped[str] = mapped_column(String(32), nullable=True, default=None)  #   timestamp_end UTC 字符串
 
     #   检测目标
-    target_wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
+    target_wave_type: Mapped[DNextsEnumWaveType | None] = mapped_column(
+        SAEnum(DNextsEnumWaveType, name="enumwavetype"),
+        nullable=True,
+        default=None,
+    )
 
     #   父 analysis_jobs.id
     parent_job_id: Mapped[int] = mapped_column(BigInteger, index=True, nullable=True, default=None)
@@ -69,7 +73,11 @@ class AnalysisJobs:
     parent_candidate_id: Mapped[int] = mapped_column(BigInteger, index=True, nullable=True, default=None)
 
     # 市场趋势：牛市（向上）、熊市（向下）
-    market_trend: Mapped[EnumMarketTrend | None] = mapped_column(SAEnum(EnumMarketTrend), nullable=True, default=None)
+    market_trend: Mapped[DNextsEnumMarketTrend | None] = mapped_column(
+        SAEnum(DNextsEnumMarketTrend, name="enummarkettrend"),
+        nullable=True,
+        default=None,
+    )
 
     #
     payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)
@@ -81,7 +89,11 @@ class AnalysisJobs:
         default=None,
     )
 
-    wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
+    wave_type: Mapped[DNextsEnumWaveType | None] = mapped_column(
+        SAEnum(DNextsEnumWaveType, name="enumwavetype"),
+        nullable=True,
+        default=None,
+    )
     wave_count: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
@@ -89,9 +101,9 @@ class AnalysisJobs:
         server_default=text("0"),  # 数据库层默认
     )
 
-    #   当前timeframe通过了哪些检测项，例如：[EnumCheckType.rules,EnumCheckType.geometries]
-    current_passed: Mapped[List[EnumCheckType] | None] = mapped_column(
-        JSONEncodedObject(List[EnumCheckType]),
+    #   当前timeframe通过了哪些检测项，例如：[DNextsEnumCheckType.rules,DNextsEnumCheckType.geometries]
+    current_passed: Mapped[List[DNextsEnumCheckType] | None] = mapped_column(
+        JSONEncodedObject(List[DNextsEnumCheckType]),
         nullable=True,
         default=None,
     )
@@ -104,7 +116,11 @@ class AnalysisJobs:
         default=None,
     )
 
-    current_wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
+    current_wave_type: Mapped[DNextsEnumWaveType | None] = mapped_column(
+        SAEnum(DNextsEnumWaveType, name="enumwavetype"),
+        nullable=True,
+        default=None,
+    )
     current_wave_count: Mapped[int] = mapped_column(
         Integer,
         nullable=False,

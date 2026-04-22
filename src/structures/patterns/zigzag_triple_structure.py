@@ -6,17 +6,17 @@ from typing import Optional, Tuple
 
 import ray
 
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.zigzag_double_rule import ZigzagDoubleRule
 from rules.conditions.zigzag_triple_rule import ZigzagTripleRule
 from structures.structure_builder import StructureBuilder
 from structures.patterns.zigzag_double_structure import ZigzagDoubleStructure
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
 from utils.structure_util import StructureUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 
 if TYPE_CHECKING:
@@ -102,7 +102,7 @@ class ZigzagTripleStructure(StructureBuilder):
         #   检查 w-x-y 子浪
         zigzag_double_payload = StructureUtil.with_fixed_compute_window(
             job_payload=self.job_payload,
-            wave_type=EnumWaveType.ZIGZAG_DOUBLE,
+            wave_type=DNextsEnumWaveType.ZIGZAG_DOUBLE,
             timeframe=self.job_payload.timeframe,
         )
         err, zigzag_double_valid_children = ZigzagDoubleStructure(job_payload=zigzag_double_payload).check_children(
@@ -133,7 +133,7 @@ class ZigzagTripleStructure(StructureBuilder):
         #   不能的修正结构：扩张三角形
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEXX,
+            child_label=DNextsEnumSubwaveLabel.WAVEXX,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveXX_timestamp_start,
@@ -143,14 +143,14 @@ class ZigzagTripleStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
-                EnumWaveType.TRIANGLE_CONTRACTING,
-                EnumWaveType.TRIANGLE_EXPANDING,
-                EnumWaveType.SIDEWAYS_DOUBLE,
-                EnumWaveType.SIDEWAYS_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+                DNextsEnumWaveType.TRIANGLE_EXPANDING,
+                DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+                DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             ],
         )
         if err is not None:
@@ -166,7 +166,7 @@ class ZigzagTripleStructure(StructureBuilder):
         #   ♦️ Z 浪必须是一个锯齿形（Zigzag）结构。
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEZ,
+            child_label=DNextsEnumSubwaveLabel.WAVEZ,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveZ_timestamp_start,
@@ -176,9 +176,9 @@ class ZigzagTripleStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:

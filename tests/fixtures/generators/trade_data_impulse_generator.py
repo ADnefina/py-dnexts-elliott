@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from rules.conditions.impulse_rule import ImpulseRule
@@ -105,7 +105,7 @@ class TradeDataImpulseGenerator:
         # 转换 timeframe
         tf = DNextsEnumTimeframe(timeframe)
         period_sec = DNEXTS_TIMEFRAME_SECOND_MAP[tf]
-        compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.IMPULSE, timeframe=tf)
+        compute_window = StructureUtil.calc_compute_window(wave_type=DNextsEnumWaveType.IMPULSE, timeframe=tf)
         win_min = compute_window.min
         win_max = compute_window.normal
 

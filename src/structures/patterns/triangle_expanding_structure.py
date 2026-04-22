@@ -5,15 +5,15 @@ from typing import TYPE_CHECKING, Set
 from typing import Optional, Tuple
 
 import ray
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.conditions.triangle_base_rule import TriangleBaseRule
 from rules.rule_validator import RuleValidator
 from rules.conditions.triangle_expanding_rule import TriangleExpandingRule
 from structures.patterns.triangle_base_structure import TriangleBaseStructure
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -112,7 +112,7 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         #   🍎 扩张三角形（ET）的浪A 只能是基于锯齿形态的结构
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEA,
+            child_label=DNextsEnumSubwaveLabel.WAVEA,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveA_timestamp_start,
@@ -122,9 +122,9 @@ class TriangleExpandingStructure(TriangleBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:
@@ -140,7 +140,7 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         #   🍎 扩张三角形（ET）的 浪C 必须是基于锯齿形态的结构。
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEC,
+            child_label=DNextsEnumSubwaveLabel.WAVEC,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveC_timestamp_start,
@@ -150,9 +150,9 @@ class TriangleExpandingStructure(TriangleBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:
@@ -168,7 +168,7 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         #   🍎 扩张三角形（ET）的浪D必须是基于锯齿形态的结构
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVED,
+            child_label=DNextsEnumSubwaveLabel.WAVED,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveD_timestamp_start,
@@ -178,9 +178,9 @@ class TriangleExpandingStructure(TriangleBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:
@@ -196,7 +196,7 @@ class TriangleExpandingStructure(TriangleBaseStructure):
         #   🍎 扩张三角形（ET）的浪E必须是基于锯齿形态的结构
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEE,
+            child_label=DNextsEnumSubwaveLabel.WAVEE,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveE_timestamp_start,
@@ -206,9 +206,9 @@ class TriangleExpandingStructure(TriangleBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:

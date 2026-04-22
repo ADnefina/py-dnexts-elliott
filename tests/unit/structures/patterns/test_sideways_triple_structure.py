@@ -1,6 +1,6 @@
 import pytest
 
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumWaveType
 from structures.patterns.sideways_triple_structure import SidewaysTripleStructure
 
 from helpers import make_payload, make_wave
@@ -18,7 +18,7 @@ def test_check_rules_delegates_to_sideways_double_and_triple_rules(monkeypatch):
     assert_rule_delegates(
         monkeypatch,
         SidewaysTripleStructure,
-        EnumWaveType.SIDEWAYS_TRIPLE,
+        DNextsEnumWaveType.SIDEWAYS_TRIPLE,
         "structures.patterns.sideways_triple_structure",
         ["SidewaysDoubleRule", "SidewaysTripleRule"],
     )
@@ -34,8 +34,8 @@ def test_check_rules_delegates_to_sideways_double_and_triple_rules(monkeypatch):
 def test_check_rules_returns_error_when_any_rule_fails(monkeypatch, rule_results, expected_text):
     patch_rule_validator(monkeypatch, "structures.patterns.sideways_triple_structure", rule_results)
 
-    err, valid = SidewaysTripleStructure(job_payload=make_payload(wave_type=EnumWaveType.SIDEWAYS_TRIPLE)).check_rules(
-        make_wave(wave_type=EnumWaveType.SIDEWAYS_TRIPLE)
+    err, valid = SidewaysTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE)).check_rules(
+        make_wave(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE)
     )
 
     assert valid is False
@@ -43,9 +43,9 @@ def test_check_rules_returns_error_when_any_rule_fails(monkeypatch, rule_results
 
 
 def test_detect_waves_success_and_errors(monkeypatch):
-    assert_detect_success(monkeypatch, SidewaysTripleStructure, EnumWaveType.SIDEWAYS_TRIPLE, "build_corrective5_waves", {"wxyxxz_wave": True})
-    assert_detect_builder_error(monkeypatch, SidewaysTripleStructure, EnumWaveType.SIDEWAYS_TRIPLE, "build_corrective5_waves")
-    assert_detect_validation_empty(monkeypatch, SidewaysTripleStructure, EnumWaveType.SIDEWAYS_TRIPLE, "build_corrective5_waves")
+    assert_detect_success(monkeypatch, SidewaysTripleStructure, DNextsEnumWaveType.SIDEWAYS_TRIPLE, "build_corrective5_waves", {"wxyxxz_wave": True})
+    assert_detect_builder_error(monkeypatch, SidewaysTripleStructure, DNextsEnumWaveType.SIDEWAYS_TRIPLE, "build_corrective5_waves")
+    assert_detect_validation_empty(monkeypatch, SidewaysTripleStructure, DNextsEnumWaveType.SIDEWAYS_TRIPLE, "build_corrective5_waves")
 
 
 def test_check_children_delegates_first_three_children(monkeypatch):
@@ -57,11 +57,11 @@ def test_check_children_delegates_first_three_children(monkeypatch):
     patch_allowed_child_structure(
         monkeypatch,
         "structures.patterns.sideways_triple_structure",
-        [(None, [EnumWaveType.FLAT]), (None, [EnumWaveType.FLAT]), (None, [EnumWaveType.FLAT])],
+        [(None, [DNextsEnumWaveType.FLAT]), (None, [DNextsEnumWaveType.FLAT]), (None, [DNextsEnumWaveType.FLAT])],
     )
 
-    assert SidewaysTripleStructure(job_payload=make_payload(wave_type=EnumWaveType.SIDEWAYS_TRIPLE)).check_children(
-        make_wave(wave_type=EnumWaveType.SIDEWAYS_TRIPLE, candidate_id=321)
+    assert SidewaysTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE)).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE, candidate_id=321)
     ) == (None, True)
     assert calls == [321]
 
@@ -72,8 +72,8 @@ def test_check_children_rejects_invalid_first_three_children(monkeypatch):
         lambda self, elliott_wave: ("delegate failed", False),
     )
 
-    err, valid = SidewaysTripleStructure(job_payload=make_payload(wave_type=EnumWaveType.SIDEWAYS_TRIPLE)).check_children(
-        make_wave(wave_type=EnumWaveType.SIDEWAYS_TRIPLE, candidate_id=656)
+    err, valid = SidewaysTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE)).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE, candidate_id=656)
     )
 
     assert valid is False
@@ -84,16 +84,16 @@ def test_check_children_rejects_invalid_first_three_children(monkeypatch):
 @pytest.mark.parametrize(
     ("responses", "expected_text"),
     [
-        ([(None, [EnumWaveType.FLAT]), ("bad XX", [])], "invalid waveXX"),
-        ([(None, [EnumWaveType.FLAT]), (None, [EnumWaveType.FLAT]), ("bad Z", [])], "invalid waveZ"),
+        ([(None, [DNextsEnumWaveType.FLAT]), ("bad XX", [])], "invalid waveXX"),
+        ([(None, [DNextsEnumWaveType.FLAT]), (None, [DNextsEnumWaveType.FLAT]), ("bad Z", [])], "invalid waveZ"),
     ],
 )
 def test_check_children_rejects_invalid_late_children(monkeypatch, responses, expected_text):
     monkeypatch.setattr("structures.patterns.sideways_triple_structure.SidewaysDoubleStructure.check_children", lambda self, elliott_wave: (None, True))
     patch_allowed_child_structure(monkeypatch, "structures.patterns.sideways_triple_structure", responses)
 
-    err, valid = SidewaysTripleStructure(job_payload=make_payload(wave_type=EnumWaveType.SIDEWAYS_TRIPLE)).check_children(
-        make_wave(wave_type=EnumWaveType.SIDEWAYS_TRIPLE, candidate_id=655)
+    err, valid = SidewaysTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE)).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE, candidate_id=655)
     )
 
     assert valid is False

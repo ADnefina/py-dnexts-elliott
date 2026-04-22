@@ -1,12 +1,12 @@
 from typing import List
 
 from entities.commons.json_encoded_object import JSONEncodedObject
-from enums.enum_check_type import EnumCheckType
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_result import EnumWaveResult
-from enums.enum_wave_type import EnumWaveType
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumCheckType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveResult
+from dnextsutils.enums import DNextsEnumWaveType
+from dnextsutils.enums import DNextsEnumTimeframe
 from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave
 from options.wave_option_generator5 import WaveOptionGenerator5
@@ -15,17 +15,17 @@ from waves.mono_wave import MonoWave
 
 
 def test_json_encoded_object_round_trips_enum_check_type_list():
-    codec = JSONEncodedObject(List[EnumCheckType])
+    codec = JSONEncodedObject(List[DNextsEnumCheckType])
 
-    stored = codec.process_bind_param([EnumCheckType.rules, EnumCheckType.geometries], dialect=None)
+    stored = codec.process_bind_param([DNextsEnumCheckType.rules, DNextsEnumCheckType.geometries], dialect=None)
     restored = codec.process_result_value(stored, dialect=None)
 
     assert stored == '["rules", "geometries"]'
-    assert restored == [EnumCheckType.rules, EnumCheckType.geometries]
+    assert restored == [DNextsEnumCheckType.rules, DNextsEnumCheckType.geometries]
 
 
 def test_json_encoded_object_round_trips_empty_enum_check_type_list():
-    codec = JSONEncodedObject(List[EnumCheckType])
+    codec = JSONEncodedObject(List[DNextsEnumCheckType])
 
     stored = codec.process_bind_param([], dialect=None)
     restored = codec.process_result_value(stored, dialect=None)
@@ -43,10 +43,10 @@ def _build_elliott_wave_with_shared_subwave_arrays():
             setattr(wave, field, getattr(first_wave, field))
 
     return ElliottWave(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.MOTIVE,
-        wave_type=EnumWaveType.IMPULSE,
-        wave_result=EnumWaveResult.FULL_SUCCESSFUL,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
+        wave_result=DNextsEnumWaveResult.FULL_SUCCESSFUL,
         wave_option=wave_option,
         timeframe=DNextsEnumTimeframe.one_week,
         wave_timestamp_start=1636329600000,

@@ -3,9 +3,9 @@ from typing import List
 from datetime import datetime, timedelta
 import pandas as pd
 
-from enums.enum_market_trend import EnumMarketTrend
+from dnextsutils.enums import DNextsEnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from utils.price_util import PriceUtil

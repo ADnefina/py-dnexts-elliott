@@ -1,14 +1,14 @@
 from typing import Optional, Tuple
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_subwave_label import EnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumSubwaveLabel
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsSysUtil
 from waves.mono_wave import MonoWave
 from rules.wave_rule import WaveRule
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
-from dnextsutils import DNextsLogUtil
+from dnextsutils.utils import DNextsLogUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, prefix_embedded_timestamp_range, wave_context
 
@@ -116,11 +116,11 @@ class RuleValidator:
         rule_subwave_count = len(rule_subwave_names)
         rule_function = None
         rule_message = None
-        if EnumMarketTrend.UPTREND == self.job_payload.market_trend:
+        if DNextsEnumMarketTrend.UPTREND == self.job_payload.market_trend:
             #   优先取 up 的规则 function 与 message
             rule_function = rule_dict.get("function_up")
             rule_message = rule_dict.get("message_up")
-        elif EnumMarketTrend.DOWNTREND == self.job_payload.market_trend:
+        elif DNextsEnumMarketTrend.DOWNTREND == self.job_payload.market_trend:
             #   优先取 down 的规则 function 与 message
             rule_function = rule_dict.get("function_down")
             rule_message = rule_dict.get("message_down")
@@ -276,9 +276,9 @@ class RuleValidator:
         wave: MonoWave
         for wave_no, wave in self.wave_dict.items():
             if wave.label in [
-                EnumSubwaveLabel.WAVEB,
-                EnumSubwaveLabel.WAVE2,
-                EnumSubwaveLabel.WAVE3,
+                DNextsEnumSubwaveLabel.WAVEB,
+                DNextsEnumSubwaveLabel.WAVE2,
+                DNextsEnumSubwaveLabel.WAVE3,
             ]:
                 #   wave.length/reference_length 当前波段长度与基准波段长度的比例
                 labels.extend([" ", f"{ wave.label.wave_name } ({round( wave.length / reference_length, 3)})"])

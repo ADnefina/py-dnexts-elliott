@@ -1,4 +1,4 @@
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumWaveType
 from structures.patterns.flat_structure import FlatStructure
 from structures.patterns.impulse_structure import ImpulseStructure
 from structures.patterns.triangle_contracting_structure import TriangleContractingStructure
@@ -40,7 +40,7 @@ def test_build_corrective3_waves_passes_wxy_flag(monkeypatch):
     monkeypatch.setattr(FlatStructure, "safe_query_dataframe", lambda self: (None, make_df()))
     monkeypatch.setattr("structures.structure_builder.WaveBuilderCorrective3", FakeBuilder)
 
-    err, waves = FlatStructure(job_payload=make_payload(wave_type=EnumWaveType.FLAT)).build_corrective3_waves(wxy_wave=True)
+    err, waves = FlatStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.FLAT)).build_corrective3_waves(wxy_wave=True)
 
     assert err is None
     assert len(waves) == 1
@@ -51,7 +51,7 @@ def test_build_corrective5_waves_passes_wxyxxz_flag(monkeypatch):
     monkeypatch.setattr("structures.structure_builder.WaveBuilderCorrective5", FakeBuilder)
 
     err, waves = TriangleContractingStructure(
-        job_payload=make_payload(wave_type=EnumWaveType.TRIANGLE_CONTRACTING)
+        job_payload=make_payload(wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING)
     ).build_corrective5_waves(wxyxxz_wave=True)
 
     assert err is None
@@ -91,7 +91,7 @@ def test_build_corrective3_waves_returns_builder_error_when_builder_returns_none
     monkeypatch.setattr(FlatStructure, "safe_query_dataframe", lambda self: (None, make_df()))
     monkeypatch.setattr("structures.structure_builder.WaveBuilderCorrective3", ErrorNoneBuilder)
 
-    err, waves = FlatStructure(job_payload=make_payload(wave_type=EnumWaveType.FLAT)).build_corrective3_waves()
+    err, waves = FlatStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.FLAT)).build_corrective3_waves()
 
     assert err == "pivot wave not found"
     assert waves is None
@@ -102,7 +102,7 @@ def test_build_corrective5_waves_returns_builder_error_when_builder_returns_none
     monkeypatch.setattr("structures.structure_builder.WaveBuilderCorrective5", ErrorNoneBuilder)
 
     err, waves = TriangleContractingStructure(
-        job_payload=make_payload(wave_type=EnumWaveType.TRIANGLE_CONTRACTING)
+        job_payload=make_payload(wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING)
     ).build_corrective5_waves()
 
     assert err == "pivot wave not found"

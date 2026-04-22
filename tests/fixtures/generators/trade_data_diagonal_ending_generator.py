@@ -5,8 +5,8 @@ from datetime import datetime
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from dnextsutils import DNextsEnumTimeframe
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
@@ -86,7 +86,7 @@ class TradeDataDiagonalEndingGenerator:
         """
         模拟生成 ElliottWave
         """
-        elliott_wave = build_valid_diagonal_wave(job_payload=job_payload, wave_type=EnumWaveType.DIAGONAL_ENDING)
+        elliott_wave = build_valid_diagonal_wave(job_payload=job_payload, wave_type=DNextsEnumWaveType.DIAGONAL_ENDING)
         return filter_valid_waves(
             waves=[elliott_wave],
             job_payload=job_payload,

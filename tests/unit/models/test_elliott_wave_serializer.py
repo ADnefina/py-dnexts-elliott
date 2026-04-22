@@ -3,11 +3,11 @@ import numpy as np
 from tests.fixtures.generators.mono_wave_generator import MonoWaveGenerator
 from models.elliott_wave import ElliottWave
 from waves.mono_wave import MonoWave
-from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
-from dnextsutils import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe
-from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_category
-from enums.enum_wave_result import EnumWaveResult, is_valid_enum_wave_result
-from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
+from dnextsutils.enums import DNextsEnumMarketTrend, is_valid_dnexts_enum_market_trend
+from dnextsutils.enums import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe
+from dnextsutils.enums import DNextsEnumWaveCategory, is_valid_dnexts_enum_wave_category
+from dnextsutils.enums import DNextsEnumWaveResult, is_valid_dnexts_enum_wave_result
+from dnextsutils.enums import DNextsEnumWaveType, is_valid_dnexts_enum_wave_type
 from options.wave_option_generator2 import WaveOptionGenerator2
 from options.wave_option_generator3 import WaveOptionGenerator3
 from options.wave_option_generator5 import WaveOptionGenerator5
@@ -19,10 +19,10 @@ def _build_elliott_wave(subwaves=None):
         subwaves = MonoWaveGenerator.generate_valid_mono_waves(count=5, num_candles=46)
 
     return ElliottWave(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.MOTIVE,
-        wave_type=EnumWaveType.IMPULSE,
-        wave_result=EnumWaveResult.FULL_SUCCESSFUL,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
+        wave_result=DNextsEnumWaveResult.FULL_SUCCESSFUL,
         wave_option=wave_option,
         timeframe=DNextsEnumTimeframe.one_week,
         wave_timestamp_start=1636329600000,
@@ -61,10 +61,10 @@ def test_serialize_elliott_waves_dict():
 
         #   生成 ElliottWave
         elliott_wave_org = ElliottWave(
-            market_trend=EnumMarketTrend.UPTREND,
-            wave_category=EnumWaveCategory.MOTIVE,
-            wave_type=EnumWaveType.IMPULSE,
-            wave_result=EnumWaveResult.FULL_SUCCESSFUL,
+            market_trend=DNextsEnumMarketTrend.UPTREND,
+            wave_category=DNextsEnumWaveCategory.MOTIVE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
+            wave_result=DNextsEnumWaveResult.FULL_SUCCESSFUL,
             wave_option=wave_option,
             timeframe=DNextsEnumTimeframe.one_week,
             wave_timestamp_start=1636329600000,
@@ -163,20 +163,20 @@ def test_from_storage_dict_reads_legacy_elliott_wave_dict():
 
 def __check(elliott_wave_org: ElliottWave, elliott_wave_unserialized: ElliottWave):
     #   验证所有字段
-    assert is_valid_enum_market_trend(elliott_wave_org.market_trend)
-    assert is_valid_enum_market_trend(elliott_wave_unserialized.market_trend)
+    assert is_valid_dnexts_enum_market_trend(elliott_wave_org.market_trend)
+    assert is_valid_dnexts_enum_market_trend(elliott_wave_unserialized.market_trend)
     assert elliott_wave_org.market_trend == elliott_wave_unserialized.market_trend
 
-    assert is_valid_enum_wave_category(elliott_wave_org.wave_category)
-    assert is_valid_enum_wave_category(elliott_wave_unserialized.wave_category)
+    assert is_valid_dnexts_enum_wave_category(elliott_wave_org.wave_category)
+    assert is_valid_dnexts_enum_wave_category(elliott_wave_unserialized.wave_category)
     assert elliott_wave_org.wave_category == elliott_wave_unserialized.wave_category
 
-    assert is_valid_enum_wave_type(elliott_wave_org.wave_type)
-    assert is_valid_enum_wave_type(elliott_wave_unserialized.wave_type)
+    assert is_valid_dnexts_enum_wave_type(elliott_wave_org.wave_type)
+    assert is_valid_dnexts_enum_wave_type(elliott_wave_unserialized.wave_type)
     assert elliott_wave_org.wave_type == elliott_wave_unserialized.wave_type
 
-    assert is_valid_enum_wave_result(elliott_wave_org.wave_result)
-    assert is_valid_enum_wave_result(elliott_wave_unserialized.wave_result)
+    assert is_valid_dnexts_enum_wave_result(elliott_wave_org.wave_result)
+    assert is_valid_dnexts_enum_wave_result(elliott_wave_unserialized.wave_result)
     assert elliott_wave_org.wave_result == elliott_wave_unserialized.wave_result
 
     assert elliott_wave_org.wave_option

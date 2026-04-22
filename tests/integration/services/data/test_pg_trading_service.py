@@ -1,9 +1,9 @@
 import time
 import pytest
-from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import DNextsEnumTimeframe
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveType
 from enums.tradings.enum_trading_status import EnumTradingStatus
 from models.elliott_wave import ElliottWave, get_empty_elliott_wave
 from models.job_payload import JobPayload
@@ -12,9 +12,9 @@ from services.data.pg_trading_service import PgTradingService
 
 pg_trading_service = PgTradingService()
 root_payload = JobPayload(
-    market_trend=EnumMarketTrend.UPTREND,
-    wave_category=EnumWaveCategory.MOTIVE,
-    wave_type=EnumWaveType.IMPULSE,
+    market_trend=DNextsEnumMarketTrend.UPTREND,
+    wave_category=DNextsEnumWaveCategory.MOTIVE,
+    wave_type=DNextsEnumWaveType.IMPULSE,
     pair="BTC/USDT",
     exchange="binance",
     timeframe=DNextsEnumTimeframe.one_hour,
@@ -42,8 +42,8 @@ def test_get_all_by_status():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
 
     #   状态变为 EnumTradingStatus.LOCKED
     trading_id = pg_trading_service.lock_trading(
@@ -101,8 +101,8 @@ def test_lock_trading():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,
@@ -127,8 +127,8 @@ def test_update_followed_subwave1():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,
@@ -163,8 +163,8 @@ def test_update_followed_subwave2():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,
@@ -198,8 +198,8 @@ def test_update_followed_subwave3():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,
@@ -234,8 +234,8 @@ def test_update_followed_subwave4():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,
@@ -271,8 +271,8 @@ def test_update_followed_subwave5():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,
@@ -311,8 +311,8 @@ def test_complete_trading1():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,
@@ -330,8 +330,8 @@ def test_complete_trading2():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,
@@ -379,8 +379,8 @@ def test_update_exchange_order_id():
 
     elliott_wave: ElliottWave = get_empty_elliott_wave()
     elliott_wave.wave_option = WaveOption(1, 0, None, None, None)
-    elliott_wave.market_trend = EnumMarketTrend.UPTREND
-    elliott_wave.wave_type = EnumWaveType.IMPULSE
+    elliott_wave.market_trend = DNextsEnumMarketTrend.UPTREND
+    elliott_wave.wave_type = DNextsEnumWaveType.IMPULSE
     trading_id = pg_trading_service.lock_trading(
         payload=root_payload,
         elliott_wave=elliott_wave,

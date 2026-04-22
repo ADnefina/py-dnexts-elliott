@@ -13,17 +13,17 @@ from typing import Any, Dict, List, Optional, Tuple
 import ray
 
 from entities.tradings import Tradings
-from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend, to_enum_market_trend
+from dnextsutils.enums import DNextsEnumMarketTrend, is_valid_dnexts_enum_market_trend, to_dnexts_enum_market_trend
 from enums.tradings.enum_order_side import EnumOrderSide
 from enums.tradings.enum_order_type import EnumOrderType
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
-from enums.enum_wave_category import is_valid_enum_wave_category
-from enums.enum_wave_type import (
-    EnumWaveType,
-    get_all_wave_types,
-    get_wave_types_with_wave_count,
-    is_valid_enum_wave_type,
-    to_enum_wave_type,
+from dnextsutils.enums import is_valid_dnexts_enum_wave_category
+from dnextsutils.enums import (
+    DNextsEnumWaveType,
+    get_all_dnexts_wave_types,
+    get_dnexts_wave_types_with_wave_count,
+    is_valid_dnexts_enum_wave_type,
+    to_dnexts_enum_wave_type,
 )
 from models.tradings.trading_pair import TradingPair
 from services.data.pg_trading_order_service import PgTradingOrderService
@@ -31,18 +31,18 @@ from services.data.pg_trading_service import PgTradingService
 from structures.structure_base import StructureBase
 from tradings.brokers.broker_binance import BrokerBinance
 from utils.broker_util import BrokerUtil
-from dnextsutils import DNextsConsoleUtil, DNextsDatetimeUtil
+from dnextsutils.utils import DNextsConsoleUtil, DNextsDatetimeUtil
 from utils.structure_util import StructureUtil
 
 
-from dnextsutils import DNextsEnumTimeframe, to_dnexts_enum_timeframe
+from dnextsutils.enums import DNextsEnumTimeframe, to_dnexts_enum_timeframe
 from models.job_payload import JobPayload
 from services.data.pg_price_service import PgPriceService
 
-from dnextsutils import DNextsLogUtil
-from dnextsutils import DNextsTimeframeUtil
-from dnextsutils import DNextsTypeUtil
-from dnextsutils import DNextsYmlConfigUtil
+from dnextsutils.utils import DNextsLogUtil
+from dnextsutils.utils import DNextsTimeframeUtil
+from dnextsutils.utils import DNextsTypeUtil
+from dnextsutils.utils import DNextsYmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, prefix_timestamp_range, result_summary, summarize_error
 
@@ -113,8 +113,8 @@ const_risk_tolerance = DNextsYmlConfigUtil.load_float("brokers.binance.risk_tole
 def detect_main_wave(
     timestamp_start: Optional[int] = None,
     timestamp_end: Optional[int] = None,
-    market_trends: Optional[List[EnumMarketTrend]] = None,
-    wave_types: Optional[List[EnumWaveType]] = None,
+    market_trends: Optional[List[DNextsEnumMarketTrend]] = None,
+    wave_types: Optional[List[DNextsEnumWaveType]] = None,
 ) -> Tuple[Optional[JobPayload], Optional[ElliottWave]]:
     method_name = "detect_main_wave"
     analysis_run_id = AnalysisEventLogger.current_run_id()
@@ -124,8 +124,12 @@ def detect_main_wave(
 
     scan_pair = DNextsYmlConfigUtil.load_string("scan.data_frame.pair", "BTC/USDT")
     scan_exchange = DNextsYmlConfigUtil.load_string("scan.data_frame.exchange", "binance")
-    scan_timeframe = to_dnexts_enum_timeframe(DNextsYmlConfigUtil.load_string("scan.data_frame.timeframe", DNextsEnumTimeframe.one_week))
-    scan_timeframe_stop = to_dnexts_enum_timeframe(DNextsYmlConfigUtil.load_string("scan.data_frame.timeframe_stop", DNextsEnumTimeframe.one_hour))
+    scan_timeframe = to_dnexts_enum_timeframe(
+        DNextsYmlConfigUtil.load_string("scan.data_frame.timeframe", DNextsEnumTimeframe.one_week)
+    )
+    scan_timeframe_stop = to_dnexts_enum_timeframe(
+        DNextsYmlConfigUtil.load_string("scan.data_frame.timeframe_stop", DNextsEnumTimeframe.one_hour)
+    )
     scan_skip = DNextsYmlConfigUtil.load_int("scan.data_frame.skip", 5)
     scan_max_queries_per_wave_type = DNextsYmlConfigUtil.load_int(
         "scan.data_frame.max_queries_per_wave_type",
@@ -150,25 +154,25 @@ def detect_main_wave(
         raise ValueError(f"{ method_name } invalid timestamp_end={ timestamp_end }")
 
     if isinstance(market_trends, list):
-        if not all(is_valid_enum_market_trend(mt) for mt in market_trends):
+        if not all(is_valid_dnexts_enum_market_trend(mt) for mt in market_trends):
             raise ValueError(f"{ method_name } invalid market_trends={ market_trends }")
         scan_all_market_trends = market_trends
     else:
-        scan_all_market_trends = [EnumMarketTrend.UPTREND, EnumMarketTrend.DOWNTREND]
+        scan_all_market_trends = [DNextsEnumMarketTrend.UPTREND, DNextsEnumMarketTrend.DOWNTREND]
 
     if isinstance(wave_types, list):
-        if not all(is_valid_enum_wave_type(wt) for wt in wave_types):
+        if not all(is_valid_dnexts_enum_wave_type(wt) for wt in wave_types):
             raise ValueError(f"{ method_name } invalid wave_types={ wave_types }")
         scan_all_main_wave_types = wave_types
     else:
         #   默认扫描的 必须是有明确方向的波浪
         scan_all_main_wave_types = [
-            EnumWaveType.IMPULSE,
-            EnumWaveType.DIAGONAL_LEADING,
-            EnumWaveType.DIAGONAL_ENDING,
-            EnumWaveType.ZIGZAG,
-            EnumWaveType.ZIGZAG_DOUBLE,
-            EnumWaveType.ZIGZAG_TRIPLE,
+            DNextsEnumWaveType.IMPULSE,
+            DNextsEnumWaveType.DIAGONAL_LEADING,
+            DNextsEnumWaveType.DIAGONAL_ENDING,
+            DNextsEnumWaveType.ZIGZAG,
+            DNextsEnumWaveType.ZIGZAG_DOUBLE,
+            DNextsEnumWaveType.ZIGZAG_TRIPLE,
         ]
 
     #
@@ -180,9 +184,9 @@ def detect_main_wave(
 
     initial_timestamp_end = timestamp_end
     for market_trend, wave_type in main_combinations:
-        if not is_valid_enum_market_trend(market_trend):
+        if not is_valid_dnexts_enum_market_trend(market_trend):
             raise ValueError(f"{ method_name } 无法启动，无效的 market_trend={market_trend}")
-        if not is_valid_enum_wave_type(wave_type):
+        if not is_valid_dnexts_enum_wave_type(wave_type):
             raise ValueError(f"{ method_name } 无法启动，无效的 wave_type={wave_type}")
 
         #
@@ -190,8 +194,8 @@ def detect_main_wave(
         scan_query_count = 0
         scan_found_count = 0
         unique_set = set()  #   这个 set 主要是用于除重
-        market_trend = to_enum_market_trend(market_trend)
-        structure_type = to_enum_wave_type(wave_type)
+        market_trend = to_dnexts_enum_market_trend(market_trend)
+        structure_type = to_dnexts_enum_wave_type(wave_type)
 
         #
         base_payload = JobPayload(
@@ -244,11 +248,13 @@ def detect_main_wave(
 
             #
             DNextsLogUtil.info("🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀🏀")
-            DNextsLogUtil.info(prefix_timestamp_range(
-                f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}",
-                scan_timestamp_start,
-                timestamp_end,
-            ))
+            DNextsLogUtil.info(
+                prefix_timestamp_range(
+                    f"🏀 will start a new ImpulseStructure detection using latest_timestamp={timestamp_end}",
+                    scan_timestamp_start,
+                    timestamp_end,
+                )
+            )
             scan_id = f"{scan_pair}-{scan_exchange}-{scan_timeframe.value}-{structure_type.value}-{timestamp_end}"
             AnalysisEventLogger.emit(
                 "SCAN_ATTEMPT_START",
@@ -368,10 +374,10 @@ def detect_main_wave(
                     #
                     # chart_title = (
                     #     f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
-                    #     f"cat: { to_enum_wave_category( wave.wave_category ).value } / "
-                    #     f"type: { to_enum_wave_type( wave.wave_type ).value } / "
+                    #     f"cat: { to_dnexts_enum_wave_category( wave.wave_category ).value } / "
+                    #     f"type: { to_dnexts_enum_wave_type( wave.wave_type ).value } / "
                     #     f"tf: { to_dnexts_enum_timeframe( wave.timeframe ).value } / "
-                    #     f"res: { to_wave_result( wave.wave_result ).value } / "
+                    #     f"res: { to_dnexts_wave_result( wave.wave_result ).value } / "
                     #     f"opt: { wave.wave_option }"
                     # )
                     # PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)
@@ -438,7 +444,7 @@ def predict_subwave(
         raise ValueError(f"{ method_name } :: invalid payload={ payload }")
     if not isinstance(elliott_wave, ElliottWave):
         raise ValueError(f"{ method_name } :: invalid elliott_wave={ elliott_wave }")
-    if not is_valid_enum_wave_category(elliott_wave.wave_category):
+    if not is_valid_dnexts_enum_wave_category(elliott_wave.wave_category):
         raise ValueError(f"{ method_name } :: invalid elliott_wave.wave_category={ elliott_wave.wave_category }")
 
     child_timeframe = DNextsTimeframeUtil.get_child_timeframe(timeframe=payload.timeframe)
@@ -462,7 +468,7 @@ def predict_subwave(
         timestamp_end=timestamp_end,  #   最新日期结束
     )
 
-    allowed_structures = get_all_wave_types()
+    allowed_structures = get_all_dnexts_wave_types()
     err, structure_type_list = StructureUtil.any_allowed_child_structure(
         elliott_wave=elliott_wave,
         job_payload=child_payload,
@@ -726,14 +732,14 @@ def counter_trend_trading(
 
     #   4，计算止盈价格
     #   所以止盈价格 take_profit_price 就故意设置的无法到达，然后通过检测波浪来出发平仓
-    order_side = EnumOrderSide.BUY if EnumMarketTrend.DOWNTREND == elliott_wave.market_trend else EnumOrderSide.SELL
+    order_side = EnumOrderSide.BUY if DNextsEnumMarketTrend.DOWNTREND == elliott_wave.market_trend else EnumOrderSide.SELL
     if EnumOrderSide.BUY == order_side:
         take_profit_price = live_price * 2
     else:
         take_profit_price = live_price / 2
 
     #   下一个市场趋势
-    next_market_trend = to_enum_market_trend(elliott_wave.market_trend).opposite()
+    next_market_trend = to_dnexts_enum_market_trend(elliott_wave.market_trend).opposite()
     DNextsConsoleUtil.info(f"{ method_name } :: next_market_trend={ next_market_trend }")
 
     #
@@ -779,13 +785,19 @@ def counter_trend_trading(
                         subwave=child_elliott_wave,
                         predicted_subwave_no=1,
                     )
-                    DNextsConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+                    DNextsConsoleUtil.info(
+                        f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }"
+                    )
                 else:
-                    DNextsConsoleUtil.info(f"{ method_name } :: failed to close the position. please check the logs for details")
+                    DNextsConsoleUtil.info(
+                        f"{ method_name } :: failed to close the position. please check the logs for details"
+                    )
             else:
                 DNextsConsoleUtil.info(f"{ method_name } :: no subwave found")
         else:
-            DNextsConsoleUtil.info(f"{ method_name } :: failed to exchange_open_position_safely. please check the logs for details")
+            DNextsConsoleUtil.info(
+                f"{ method_name } :: failed to exchange_open_position_safely. please check the logs for details"
+            )
 
     elif 1 == current_following_step:
         #   探索第二个子浪
@@ -821,7 +833,9 @@ def counter_trend_trading(
                     subwave=child_elliott_wave,
                     predicted_subwave_no=2,
                 )
-                DNextsConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+                DNextsConsoleUtil.info(
+                    f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }"
+                )
             else:
                 DNextsConsoleUtil.info(
                     f"{ method_name } :: failed to exchange_open_position_safely. please check the logs for details"
@@ -857,7 +871,9 @@ def counter_trend_trading(
                     subwave=child_elliott_wave,
                     predicted_subwave_no=3,
                 )
-                DNextsConsoleUtil.info(f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }")
+                DNextsConsoleUtil.info(
+                    f"{ method_name } :: update_followed_subwave err={ err }, affected_rows={ affected_rows }"
+                )
 
                 #
                 #   三子浪主浪确认
@@ -872,7 +888,7 @@ def counter_trend_trading(
                     timestamp_start=elliott_wave.wave_timestamp_end,  #   从上一个主浪结束的位置开始
                     timestamp_end=child_elliott_wave.wave_timestamp_end,  #   到子浪结束的时间戳
                     market_trends=[next_market_trend],
-                    wave_types=get_wave_types_with_wave_count(wave_count=3),
+                    wave_types=get_dnexts_wave_types_with_wave_count(wave_count=3),
                 )
                 if next_wave is not None:
                     DNextsConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=3 successfully")
@@ -943,7 +959,7 @@ def counter_trend_trading(
             #     timestamp_start=elliott_wave.wave_timestamp_end,  #   从上一个主浪结束的位置开始
             #     timestamp_end=child_elliott_wave.wave_timestamp_end,  #   到子浪结束的时间戳
             #     market_trends=[next_market_trend],
-            #     wave_types=get_wave_types_with_wave_count(wave_count=5),
+            #     wave_types=get_dnexts_wave_types_with_wave_count(wave_count=5),
             # )
             # if next_wave is not None:
             #     DNextsConsoleUtil.info(f"{ method_name } :: ✅ detect_main_wave #wave_count=5 successfully")

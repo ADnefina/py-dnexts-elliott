@@ -5,18 +5,18 @@ from sqlalchemy import select, text
 
 from database import get_session
 from entities.tradings import Tradings
-from enums.enum_market_trend import is_valid_enum_market_trend, to_enum_market_trend
-from enums.enum_wave_type import is_valid_enum_wave_type, to_enum_wave_type
+from dnextsutils.enums import is_valid_dnexts_enum_market_trend, to_dnexts_enum_market_trend
+from dnextsutils.enums import is_valid_dnexts_enum_wave_type, to_dnexts_enum_wave_type
 from enums.tradings.enum_trading_status import EnumTradingStatus, is_valid_enum_trading_status, to_enum_trading_status
 
-from dnextsutils import get_dnexts_enum_timeframe_value
+from dnextsutils.enums import get_dnexts_enum_timeframe_value
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from dnextsutils import DNextsDatetimeUtil
-from dnextsutils import DNextsLogUtil
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsLogUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
 
 
 class PgTradingService:
@@ -77,11 +77,11 @@ class PgTradingService:
             msg = f"{ method_name } :: invalid elliott_wave.wave_option={ elliott_wave.wave_option }"
             DNextsLogUtil.error(msg)
             raise ValueError(msg)
-        if not is_valid_enum_market_trend(elliott_wave.market_trend):
+        if not is_valid_dnexts_enum_market_trend(elliott_wave.market_trend):
             msg = f"{ method_name } :: invalid elliott_wave.market_trend={ elliott_wave.market_trend }"
             DNextsLogUtil.error(msg)
             raise ValueError(msg)
-        if not is_valid_enum_wave_type(elliott_wave.wave_type):
+        if not is_valid_dnexts_enum_wave_type(elliott_wave.wave_type):
             msg = f"{ method_name } :: invalid elliott_wave.wave_type={ elliott_wave.wave_type }"
             DNextsLogUtil.error(msg)
             raise ValueError(msg)
@@ -104,8 +104,8 @@ class PgTradingService:
             raise ValueError(msg)
 
         #
-        market_trend = to_enum_market_trend(elliott_wave.market_trend)
-        wave_type = to_enum_wave_type(elliott_wave.wave_type)
+        market_trend = to_dnexts_enum_market_trend(elliott_wave.market_trend)
+        wave_type = to_dnexts_enum_wave_type(elliott_wave.wave_type)
 
         # payload: Mapped[JobPayload | None] = mapped_column(JSONEncodedObject(JobPayload), nullable=True, default=None)
         # elliott_wave: Mapped[ElliottWave | None] = mapped_column(JSONEncodedObject(ElliottWave), nullable=True, default=None)

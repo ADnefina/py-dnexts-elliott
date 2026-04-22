@@ -1,11 +1,11 @@
 import numpy as np
 import pandas as pd
 import pytest
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from waves.analyzers.wave_analyzer_corrective3 import WaveAnalyzerCorrective3
 from waves.analyzers.wave_analyzer_corrective5 import WaveAnalyzerCorrective5
@@ -28,8 +28,8 @@ def _df():
 
 def _payload(wave_type, pivot_timestamps):
     return JobPayload(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.CORRECTIVE,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.CORRECTIVE,
         wave_type=wave_type,
         pair="BTC/USDT",
         exchange="binance",
@@ -57,20 +57,20 @@ def _downtrend_df():
 
 def _downtrend_payload(wave_type, pivot_timestamps):
     payload = _payload(wave_type, pivot_timestamps)
-    payload.market_trend = EnumMarketTrend.DOWNTREND
+    payload.market_trend = DNextsEnumMarketTrend.DOWNTREND
     return payload
 
 
 def test_corrective3_uptrend_pivot_path_builds_three_subwaves():
     df = _df()
     pivot_timestamps = [int(df.iloc[i]["timestamp"]) for i in [2, 4, 6]]
-    analyzer = WaveAnalyzerCorrective3(job_payload=_payload(EnumWaveType.ZIGZAG, pivot_timestamps), df=df)
+    analyzer = WaveAnalyzerCorrective3(job_payload=_payload(DNextsEnumWaveType.ZIGZAG, pivot_timestamps), df=df)
 
     wave = analyzer.find_corrective3_wave(wave_option_values=[0, 0, 0], wxy_wave=True)
 
     assert wave is not None
-    assert wave.wave_category == EnumWaveCategory.CORRECTIVE
-    assert wave.wave_type == EnumWaveType.ZIGZAG
+    assert wave.wave_category == DNextsEnumWaveCategory.CORRECTIVE
+    assert wave.wave_type == DNextsEnumWaveType.ZIGZAG
     assert [subwave.idx_start for subwave in wave.subwaves] == [0, 2, 4]
     assert [subwave.idx_end for subwave in wave.subwaves] == [2, 4, 6]
     assert [type(subwave) for subwave in wave.subwaves] == [MonoWaveUp, MonoWaveDown, MonoWaveUp]
@@ -79,12 +79,12 @@ def test_corrective3_uptrend_pivot_path_builds_three_subwaves():
 def test_corrective3_downtrend_pivot_path_builds_three_subwaves():
     df = _downtrend_df()
     pivot_timestamps = [int(df.iloc[i]["timestamp"]) for i in [2, 4, 6]]
-    analyzer = WaveAnalyzerCorrective3(job_payload=_downtrend_payload(EnumWaveType.ZIGZAG, pivot_timestamps), df=df)
+    analyzer = WaveAnalyzerCorrective3(job_payload=_downtrend_payload(DNextsEnumWaveType.ZIGZAG, pivot_timestamps), df=df)
 
     wave = analyzer.find_corrective3_wave(wave_option_values=[0, 0, 0], wxy_wave=False)
 
     assert wave is not None
-    assert wave.market_trend == EnumMarketTrend.DOWNTREND
+    assert wave.market_trend == DNextsEnumMarketTrend.DOWNTREND
     assert [subwave.idx_start for subwave in wave.subwaves] == [0, 2, 4]
     assert [subwave.idx_end for subwave in wave.subwaves] == [2, 4, 6]
     assert [type(subwave) for subwave in wave.subwaves] == [MonoWaveDown, MonoWaveUp, MonoWaveDown]
@@ -93,13 +93,13 @@ def test_corrective3_downtrend_pivot_path_builds_three_subwaves():
 def test_corrective5_uptrend_pivot_path_builds_five_subwaves():
     df = _df()
     pivot_timestamps = [int(df.iloc[i]["timestamp"]) for i in [2, 4, 6, 8, 10]]
-    analyzer = WaveAnalyzerCorrective5(job_payload=_payload(EnumWaveType.ZIGZAG_TRIPLE, pivot_timestamps), df=df)
+    analyzer = WaveAnalyzerCorrective5(job_payload=_payload(DNextsEnumWaveType.ZIGZAG_TRIPLE, pivot_timestamps), df=df)
 
     wave = analyzer.find_corrective5_wave(wave_option_values=[0, 0, 0, 0, 0], wxyxxz_wave=True)
 
     assert wave is not None
-    assert wave.wave_category == EnumWaveCategory.CORRECTIVE
-    assert wave.wave_type == EnumWaveType.ZIGZAG_TRIPLE
+    assert wave.wave_category == DNextsEnumWaveCategory.CORRECTIVE
+    assert wave.wave_type == DNextsEnumWaveType.ZIGZAG_TRIPLE
     assert [subwave.idx_start for subwave in wave.subwaves] == [0, 2, 4, 6, 8]
     assert [subwave.idx_end for subwave in wave.subwaves] == [2, 4, 6, 8, 10]
     assert [type(subwave) for subwave in wave.subwaves] == [
@@ -114,12 +114,12 @@ def test_corrective5_uptrend_pivot_path_builds_five_subwaves():
 def test_corrective5_downtrend_pivot_path_builds_five_subwaves():
     df = _downtrend_df()
     pivot_timestamps = [int(df.iloc[i]["timestamp"]) for i in [2, 4, 6, 8, 10]]
-    analyzer = WaveAnalyzerCorrective5(job_payload=_downtrend_payload(EnumWaveType.ZIGZAG_TRIPLE, pivot_timestamps), df=df)
+    analyzer = WaveAnalyzerCorrective5(job_payload=_downtrend_payload(DNextsEnumWaveType.ZIGZAG_TRIPLE, pivot_timestamps), df=df)
 
     wave = analyzer.find_corrective5_wave(wave_option_values=[0, 0, 0, 0, 0], wxyxxz_wave=False)
 
     assert wave is not None
-    assert wave.market_trend == EnumMarketTrend.DOWNTREND
+    assert wave.market_trend == DNextsEnumMarketTrend.DOWNTREND
     assert [subwave.idx_start for subwave in wave.subwaves] == [0, 2, 4, 6, 8]
     assert [subwave.idx_end for subwave in wave.subwaves] == [2, 4, 6, 8, 10]
     assert [type(subwave) for subwave in wave.subwaves] == [
@@ -135,8 +135,8 @@ def test_corrective_analyzers_reject_invalid_wave_options():
     df = _df()
     timestamps = [int(df.iloc[i]["timestamp"]) for i in [2, 4, 6, 8, 10]]
 
-    corrective3 = WaveAnalyzerCorrective3(job_payload=_payload(EnumWaveType.ZIGZAG, timestamps[:3]), df=df)
-    corrective5 = WaveAnalyzerCorrective5(job_payload=_payload(EnumWaveType.ZIGZAG_TRIPLE, timestamps), df=df)
+    corrective3 = WaveAnalyzerCorrective3(job_payload=_payload(DNextsEnumWaveType.ZIGZAG, timestamps[:3]), df=df)
+    corrective5 = WaveAnalyzerCorrective5(job_payload=_payload(DNextsEnumWaveType.ZIGZAG_TRIPLE, timestamps), df=df)
 
     with pytest.raises(ValueError, match="invalid wave_option_values"):
         corrective3.find_corrective3_wave(wave_option_values=[0, 0])

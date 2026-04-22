@@ -1,7 +1,7 @@
 import pytest
 
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from structures.patterns.triangle_base_structure import TriangleBaseStructure
 
 from helpers import make_wave
@@ -31,7 +31,7 @@ def test_check_rules_delegates_to_triangle_base_rule(monkeypatch):
     assert_rule_delegates(
         monkeypatch,
         TriangleBaseStructure,
-        EnumWaveType.TRIANGLE_CONTRACTING,
+        DNextsEnumWaveType.TRIANGLE_CONTRACTING,
         "structures.patterns.triangle_base_structure",
         ["TriangleBaseRule"],
         instance_factory=base_instance,
@@ -42,21 +42,21 @@ def test_detect_waves_success_and_errors(monkeypatch):
     assert_detect_success(
         monkeypatch,
         TriangleBaseStructure,
-        EnumWaveType.TRIANGLE_CONTRACTING,
+        DNextsEnumWaveType.TRIANGLE_CONTRACTING,
         "build_corrective5_waves",
         instance_factory=base_instance,
     )
     assert_detect_builder_error(
         monkeypatch,
         TriangleBaseStructure,
-        EnumWaveType.TRIANGLE_CONTRACTING,
+        DNextsEnumWaveType.TRIANGLE_CONTRACTING,
         "build_corrective5_waves",
         instance_factory=base_instance,
     )
     assert_detect_validation_empty(
         monkeypatch,
         TriangleBaseStructure,
-        EnumWaveType.TRIANGLE_CONTRACTING,
+        DNextsEnumWaveType.TRIANGLE_CONTRACTING,
         "build_corrective5_waves",
         instance_factory=base_instance,
     )
@@ -66,8 +66,8 @@ def test_check_geometries_success(monkeypatch):
     monkeypatch.setattr("structures.patterns.triangle_base_structure.TriangleGeometryBaseCheckerV2", FakeTriangleGeometryChecker)
     _reset_geometry_response()
 
-    assert base_instance(TriangleBaseStructure, EnumWaveType.TRIANGLE_CONTRACTING).check_geometries(
-        make_wave(wave_type=EnumWaveType.TRIANGLE_CONTRACTING)
+    assert base_instance(TriangleBaseStructure, DNextsEnumWaveType.TRIANGLE_CONTRACTING).check_geometries(
+        make_wave(wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING)
     ) == (None, True)
 
 
@@ -86,8 +86,8 @@ def test_check_geometries_returns_common_failures(monkeypatch, failure_key, expe
     _reset_geometry_response()
     FakeTriangleGeometryChecker.response[failure_key] = False
 
-    err, valid = base_instance(TriangleBaseStructure, EnumWaveType.TRIANGLE_CONTRACTING).check_geometries(
-        make_wave(wave_type=EnumWaveType.TRIANGLE_CONTRACTING)
+    err, valid = base_instance(TriangleBaseStructure, DNextsEnumWaveType.TRIANGLE_CONTRACTING).check_geometries(
+        make_wave(wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING)
     )
 
     assert valid is False
@@ -97,11 +97,11 @@ def test_check_geometries_returns_common_failures(monkeypatch, failure_key, expe
 def test_check_children_success(monkeypatch):
     calls = patch_allowed_child_structure(monkeypatch, "structures.patterns.triangle_base_structure", [])
 
-    err, valid = base_instance(TriangleBaseStructure, EnumWaveType.TRIANGLE_CONTRACTING).check_children(
-        make_wave(wave_type=EnumWaveType.TRIANGLE_CONTRACTING, candidate_id=777)
+    err, valid = base_instance(TriangleBaseStructure, DNextsEnumWaveType.TRIANGLE_CONTRACTING).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING, candidate_id=777)
     )
 
     assert err is None
     assert valid is True
-    assert [call[0] for call in calls] == [EnumSubwaveLabel.WAVEB]
+    assert [call[0] for call in calls] == [DNextsEnumSubwaveLabel.WAVEB]
     assert {call[1] for call in calls} == {777}

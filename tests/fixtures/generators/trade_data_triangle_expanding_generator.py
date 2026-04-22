@@ -5,9 +5,9 @@ import numpy as np
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from utils.price_util import PriceUtil
@@ -164,7 +164,7 @@ class TradeDataTriangleExpandingGenerator:
                 # 1. 验证并调整蜡烛数量
                 tf = DNextsEnumTimeframe(timeframe)
                 compute_window = StructureUtil.calc_compute_window(
-                    wave_type=EnumWaveType.TRIANGLE_EXPANDING, timeframe=tf
+                    wave_type=DNextsEnumWaveType.TRIANGLE_EXPANDING, timeframe=tf
                 )
                 min_candles = compute_window.min
                 max_candles = compute_window.normal

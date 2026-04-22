@@ -7,9 +7,9 @@ from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
 from options.wave_option_generator5 import WaveOptionGenerator5
-from dnextsutils import DNextsLogUtil
+from dnextsutils.utils import DNextsLogUtil
 from utils.structure_util import StructureUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsSysUtil
 from waves.analyzers.wave_analyzer_corrective5 import WaveAnalyzerCorrective5
 from waves.builders.wave_builder import WaveBuilder
 

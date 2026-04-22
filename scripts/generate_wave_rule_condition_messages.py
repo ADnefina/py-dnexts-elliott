@@ -107,7 +107,7 @@ MESSAGE_CHS_BY_MESSAGE = {
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Generate a JSON file containing condition messages for EnumWaveType rules."
+        description="Generate a JSON file containing condition messages for DNextsEnumWaveType rules."
     )
     parser.add_argument(
         "-o",
@@ -177,7 +177,7 @@ def parse_enum_wave_type_value(node: ast.AST) -> str | None:
         return None
 
     enum_node = member_node.value
-    if not isinstance(enum_node, ast.Name) or enum_node.id != "EnumWaveType":
+    if not isinstance(enum_node, ast.Name) or enum_node.id not in {"DNextsEnumWaveType", "EnumWaveType"}:
         return None
 
     return member_node.attr
@@ -215,12 +215,12 @@ def condition_messages_only(conditions: dict[str, dict[str, Any]]) -> dict[str, 
 
 
 def build_payload() -> dict[str, dict[str, dict[str, str]]]:
-    from enums.enum_wave_type import EnumWaveType
+    from dnextsutils.enums import DNextsEnumWaveType
 
     payload: dict[str, dict[str, dict[str, str]]] = {}
 
     for wave_type_member, rule_path in find_enum_wave_type_rules():
-        wave_type = EnumWaveType[wave_type_member].value
+        wave_type = DNextsEnumWaveType[wave_type_member].value
         merged_conditions: dict[str, dict[str, Any]] = {}
 
         base_rule_path = BASE_RULES_BY_WAVE_TYPE.get(wave_type)

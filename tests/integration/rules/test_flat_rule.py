@@ -1,19 +1,19 @@
 from collections.abc import KeysView
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveType
 from tests.fixtures.generators.trade_data_flat_generator import TradeDataFlatGenerator
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 from models.job_payload import JobPayload
 from rules.conditions.flat_rule import FlatRule
 from rules.rule_validator import RuleValidator
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
 
 
 def test_all_rules():
 
     job_payload = JobPayload(
-        market_trend=EnumMarketTrend.DOWNTREND,
-        wave_type=EnumWaveType.FLAT,
+        market_trend=DNextsEnumMarketTrend.DOWNTREND,
+        wave_type=DNextsEnumWaveType.FLAT,
         pair="BTC/USDT",
         exchange="binance",
         timeframe=DNextsEnumTimeframe.one_week,

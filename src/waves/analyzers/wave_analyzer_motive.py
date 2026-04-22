@@ -1,11 +1,11 @@
 from typing import List, Optional
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_subwave_label import get_subwave_label
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import get_dnexts_subwave_label
 from models.elliott_wave import ElliottWave
-from enums.enum_wave_category import EnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveCategory
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsSysUtil
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
 import numpy as np
@@ -33,7 +33,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         super().__init__(
             job_payload=job_payload,
             df=df,
-            wave_category=EnumWaveCategory.MOTIVE,
+            wave_category=DNextsEnumWaveCategory.MOTIVE,
         )
 
     #
@@ -51,10 +51,10 @@ class WaveAnalyzerMotive(WaveAnalyzer):
         self,
         wave_option_values: List[int],
     ) -> Optional[ElliottWave]:
-        if EnumMarketTrend.UPTREND == self.job_payload.market_trend:
+        if DNextsEnumMarketTrend.UPTREND == self.job_payload.market_trend:
             #   分析上涨趋势中的驱动浪
             return self.find_up_motive_wave(wave_option_values=wave_option_values)
-        elif EnumMarketTrend.DOWNTREND == self.job_payload.market_trend:
+        elif DNextsEnumMarketTrend.DOWNTREND == self.job_payload.market_trend:
             #   分析下跌趋势中的驱动浪
             return self.find_down_motive_wave(wave_option_values=wave_option_values)
         #
@@ -104,7 +104,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=self.idx_start,
             skip=wave_option_values[0],
-            label=get_subwave_label(subwave_num=1),
+            label=get_dnexts_subwave_label(subwave_num=1),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
         )
         wave1_end = wave1.idx_end
@@ -123,7 +123,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=wave1_end,
             skip=wave_option_values[1],
-            label=get_subwave_label(subwave_num=2),
+            label=get_dnexts_subwave_label(subwave_num=2),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
         )
         wave2_end = wave2.idx_end
@@ -142,7 +142,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=wave2_end,
             skip=wave_option_values[2],
-            label=get_subwave_label(subwave_num=3),
+            label=get_dnexts_subwave_label(subwave_num=3),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
         )
         wave3_end = wave3.idx_end
@@ -161,7 +161,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=wave3_end,
             skip=wave_option_values[3],
-            label=get_subwave_label(subwave_num=4),
+            label=get_dnexts_subwave_label(subwave_num=4),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
         )
         wave4_end = wave4.idx_end
@@ -213,7 +213,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=wave4_end,
             skip=wave_option_values[4],
-            label=get_subwave_label(subwave_num=5),
+            label=get_dnexts_subwave_label(subwave_num=5),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
         )
         wave5_end = wave5.idx_end
@@ -293,7 +293,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=self.idx_start,
             skip=wave_option_values[0],
-            label=get_subwave_label(subwave_num=1),
+            label=get_dnexts_subwave_label(subwave_num=1),
             pivot_timestamp=self.pivot_timestamps[0] if self.pivot_timestamps else None,
         )
         wave1_end = wave1.idx_end
@@ -312,7 +312,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=wave1_end,
             skip=wave_option_values[1],
-            label=get_subwave_label(subwave_num=2),
+            label=get_dnexts_subwave_label(subwave_num=2),
             pivot_timestamp=self.pivot_timestamps[1] if self.pivot_timestamps else None,
         )
         wave2_end = wave2.idx_end
@@ -331,7 +331,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=wave2_end,
             skip=wave_option_values[2],
-            label=get_subwave_label(subwave_num=3),
+            label=get_dnexts_subwave_label(subwave_num=3),
             pivot_timestamp=self.pivot_timestamps[2] if self.pivot_timestamps else None,
         )
         wave3_end = wave3.idx_end
@@ -350,7 +350,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=wave3_end,
             skip=wave_option_values[3],
-            label=get_subwave_label(subwave_num=4),
+            label=get_dnexts_subwave_label(subwave_num=4),
             pivot_timestamp=self.pivot_timestamps[3] if self.pivot_timestamps else None,
         )
         wave4_end = wave4.idx_end
@@ -385,7 +385,7 @@ class WaveAnalyzerMotive(WaveAnalyzer):
             timestamps=self.timestamps,
             idx_start=wave4_end,
             skip=wave_option_values[4],
-            label=get_subwave_label(subwave_num=5),
+            label=get_dnexts_subwave_label(subwave_num=5),
             pivot_timestamp=self.pivot_timestamps[4] if self.pivot_timestamps else None,
         )
         wave5_end = wave5.idx_end

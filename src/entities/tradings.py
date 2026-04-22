@@ -8,8 +8,8 @@ from sqlalchemy import BigInteger, DateTime, Float, String, Text, UniqueConstrai
 
 from entities.commons.json_encoded_object import JSONEncodedObject
 from entities.commons.registry import mapper_registry
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveType
 from enums.tradings.enum_trading_status import EnumTradingStatus
 from sqlalchemy import Enum as SAEnum
 
@@ -53,8 +53,16 @@ class Tradings:
     wave_option: Mapped[str] = mapped_column(String(64))  #   例如："1,1,1,1,1"
 
     # 市场趋势：牛市（向上）、熊市（向下）
-    market_trend: Mapped[EnumMarketTrend | None] = mapped_column(SAEnum(EnumMarketTrend), nullable=True, default=None)
-    wave_type: Mapped[EnumWaveType | None] = mapped_column(SAEnum(EnumWaveType), nullable=True, default=None)
+    market_trend: Mapped[DNextsEnumMarketTrend | None] = mapped_column(
+        SAEnum(DNextsEnumMarketTrend, name="enummarkettrend"),
+        nullable=True,
+        default=None,
+    )
+    wave_type: Mapped[DNextsEnumWaveType | None] = mapped_column(
+        SAEnum(DNextsEnumWaveType, name="enumwavetype"),
+        nullable=True,
+        default=None,
+    )
     last_subwave_extreme_price: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
 
     #

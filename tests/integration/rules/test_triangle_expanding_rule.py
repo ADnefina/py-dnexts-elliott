@@ -1,13 +1,13 @@
 from collections.abc import KeysView
 from tests.fixtures.generators.trade_data_triangle_expanding_generator import TradeDataTriangleExpandingGenerator
-from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import DNextsEnumTimeframe
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.triangle_geometry_base_checker_v2 import TriangleGeometryBaseCheckerV2
 from rules.conditions.triangle_expanding_rule import TriangleExpandingRule
 from rules.rule_validator import RuleValidator
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
 
 
 def test_generator():
@@ -77,11 +77,11 @@ def test_validate_expanding_triangle_wave():
 #   测试几何验证
 def test_geometries():
 
-    for market_trend in [EnumMarketTrend.UPTREND, EnumMarketTrend.DOWNTREND]:
+    for market_trend in [DNextsEnumMarketTrend.UPTREND, DNextsEnumMarketTrend.DOWNTREND]:
         #
         job_payload = JobPayload(
             market_trend=market_trend,
-            wave_type=EnumWaveType.TRIANGLE_EXPANDING,
+            wave_type=DNextsEnumWaveType.TRIANGLE_EXPANDING,
             pair="BTC/USDT",
             exchange="binance",
             timeframe=DNextsEnumTimeframe.one_week,
@@ -113,8 +113,8 @@ def test_geometries():
             # if True or geometry_result_v2["result"]:
             #     chart_title = (
             #         f"[{wave.wave_timestamp_start} ~ {wave.wave_timestamp_end}] "
-            #         f"cat: { to_enum_wave_category(wave.wave_category).value } / "
-            #         f"type: { to_enum_wave_type(wave.wave_type).value } / "
+            #         f"cat: { to_dnexts_enum_wave_category(wave.wave_category).value } / "
+            #         f"type: { to_dnexts_enum_wave_type(wave.wave_type).value } / "
             #         f"tf: { to_dnexts_enum_timeframe(wave.timeframe).value } / "
             #         f"opt: {wave.wave_option}"
             #     )
@@ -149,11 +149,11 @@ def test_geometries():
 
 
 def test_all_rules():
-    for market_trend in [EnumMarketTrend.UPTREND, EnumMarketTrend.DOWNTREND]:
+    for market_trend in [DNextsEnumMarketTrend.UPTREND, DNextsEnumMarketTrend.DOWNTREND]:
         #
         job_payload = JobPayload(
             market_trend=market_trend,
-            wave_type=EnumWaveType.TRIANGLE_EXPANDING,
+            wave_type=DNextsEnumWaveType.TRIANGLE_EXPANDING,
             pair="BTC/USDT",
             exchange="binance",
             timeframe=DNextsEnumTimeframe.one_week,

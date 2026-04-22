@@ -3,10 +3,10 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from enums.enum_market_trend import EnumMarketTrend
+from dnextsutils.enums import DNextsEnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from utils.price_util import PriceUtil
@@ -181,7 +181,7 @@ class TradeDataSidewaysTripleGenerator:
         else:
             # min_c, max_c = win_size_map.get(timeframe, (20, 40))
             # max_candle = max(min_c, min(max_candle, max_c))
-            compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.SIDEWAYS_TRIPLE, timeframe=tf)
+            compute_window = StructureUtil.calc_compute_window(wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE, timeframe=tf)
             min_c = compute_window.min
             max_candle = compute_window.normal
 

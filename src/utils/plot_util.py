@@ -6,7 +6,7 @@ import pytz
 
 import numpy as np
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
-from dnextsutils import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe
+from dnextsutils.enums import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe
 import pandas as pd
 import plotly.graph_objects as go
 import os
@@ -14,8 +14,8 @@ import random
 import string
 
 from rules.rule_validator import RuleValidator
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
 
 
 class PlotUtil:

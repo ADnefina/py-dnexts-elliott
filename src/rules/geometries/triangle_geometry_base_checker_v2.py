@@ -6,12 +6,12 @@ from typing import Dict, Tuple, List
 
 from models.candle import Candle
 from models.elliott_wave import ElliottWave
-from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
-from dnextsutils import is_valid_dnexts_enum_timeframe
-from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
+from dnextsutils.enums import DNextsEnumMarketTrend, is_valid_dnexts_enum_market_trend
+from dnextsutils.enums import is_valid_dnexts_enum_timeframe
+from dnextsutils.enums import DNextsEnumWaveType, is_valid_dnexts_enum_wave_type
 from utils.geometry_util import GeometryUtil
 from utils.normalization_util import NormalizationUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsSysUtil
 
 
 #
@@ -37,11 +37,11 @@ class TriangleGeometryBaseCheckerV2:
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid timeframe={elliott_wave.timeframe}"
             )
-        if not is_valid_enum_market_trend(elliott_wave.market_trend):
+        if not is_valid_dnexts_enum_market_trend(elliott_wave.market_trend):
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid market_trend={elliott_wave.market_trend}"
             )
-        if not is_valid_enum_wave_type(elliott_wave.wave_type):
+        if not is_valid_dnexts_enum_wave_type(elliott_wave.wave_type):
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave_type={elliott_wave.wave_type}"
             )
@@ -107,7 +107,7 @@ class TriangleGeometryBaseCheckerV2:
     #   获取 A、C，B、D 四个点的坐标
     #
     def __get_ac_bd_points(self) -> Tuple[Tuple[float, float], Tuple[float, float], Tuple[float, float], Tuple[float, float]]:
-        if EnumMarketTrend.UPTREND == self.elliott_wave.market_trend:
+        if DNextsEnumMarketTrend.UPTREND == self.elliott_wave.market_trend:
             #   牛市/上涨趋势：
             #   AC 线在上面 🆙
             point_a = (self.__get_timestamp(wave="A", idx=self.highs["A"][1]), self.highs["A"][0])  #   (x,y)
@@ -201,7 +201,7 @@ class TriangleGeometryBaseCheckerV2:
                 high = candle.high
                 low = candle.low
 
-                if EnumMarketTrend.UPTREND == self.elliott_wave.market_trend:
+                if DNextsEnumMarketTrend.UPTREND == self.elliott_wave.market_trend:
                     #   牛市/上涨趋势：
 
                     #   AC 线在上面 🆙
@@ -259,7 +259,7 @@ class TriangleGeometryBaseCheckerV2:
 
             #   计算直线上 x 坐标（ts）对应的 y 值
             y_by_ts_x = GeometryUtil.get_y_by_2points(point_b, point_d, ts_x)
-            if EnumMarketTrend.UPTREND == self.elliott_wave.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.elliott_wave.market_trend:
                 #   牛市：此时 BD 线在下面 🔻
                 min_allowed_price = y_by_ts_x - d_tolerance
                 if low < min_allowed_price:
@@ -303,7 +303,7 @@ class TriangleGeometryBaseCheckerV2:
 
             #   计算直线上 x 坐标（ts）对应的 y 值
             y_by_ts_x = GeometryUtil.get_y_by_2points(point_a, point_c, ts_x)
-            if EnumMarketTrend.UPTREND == self.elliott_wave.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.elliott_wave.market_trend:
                 #   牛市：此时 AC 线在上面
                 max_allowed_price = y_by_ts_x + b_tolerance
                 if high > max_allowed_price:
@@ -327,7 +327,7 @@ class TriangleGeometryBaseCheckerV2:
         返回:
         - bool: 交点是否满足规则
         """
-        if self.elliott_wave.wave_type not in [EnumWaveType.TRIANGLE_CONTRACTING, EnumWaveType.TRIANGLE_EXPANDING]:
+        if self.elliott_wave.wave_type not in [DNextsEnumWaveType.TRIANGLE_CONTRACTING, DNextsEnumWaveType.TRIANGLE_EXPANDING]:
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid self.elliott_wave.wave_type={self.elliott_wave.wave_type}"
             )
@@ -400,11 +400,11 @@ class TriangleGeometryBaseCheckerV2:
 
         #
         is_correct = False
-        if EnumWaveType.TRIANGLE_CONTRACTING == self.elliott_wave.wave_type:
+        if DNextsEnumWaveType.TRIANGLE_CONTRACTING == self.elliott_wave.wave_type:
             #   CT 收敛三角形
             #   AC、BD 线的交点应该在 浪E 的右边
             is_correct = bool(x_intersect > wave_end_x)
-        elif EnumWaveType.TRIANGLE_EXPANDING == self.elliott_wave.wave_type:
+        elif DNextsEnumWaveType.TRIANGLE_EXPANDING == self.elliott_wave.wave_type:
             #   ET 扩张三角形
             #   AC、BD 线的交点应该在 浪A 的左边
             is_correct = bool(x_intersect < wave_start_x)
@@ -435,7 +435,7 @@ class TriangleGeometryBaseCheckerV2:
         返回：
             True 表示合法，False 表示交点太远
         """
-        if self.elliott_wave.wave_type not in [EnumWaveType.TRIANGLE_CONTRACTING, EnumWaveType.TRIANGLE_EXPANDING]:
+        if self.elliott_wave.wave_type not in [DNextsEnumWaveType.TRIANGLE_CONTRACTING, DNextsEnumWaveType.TRIANGLE_EXPANDING]:
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid self.elliott_wave.wave_type={self.elliott_wave.wave_type}"
             )
@@ -478,11 +478,11 @@ class TriangleGeometryBaseCheckerV2:
 
         #
         is_correct = False
-        if EnumWaveType.TRIANGLE_CONTRACTING == self.elliott_wave.wave_type:
+        if DNextsEnumWaveType.TRIANGLE_CONTRACTING == self.elliott_wave.wave_type:
             #   CT 收敛三角形 相交于未来
             #   浪E的右边
             extension_length = abs(x_intersect - wave_end_x)
-        elif EnumWaveType.TRIANGLE_EXPANDING == self.elliott_wave.wave_type:
+        elif DNextsEnumWaveType.TRIANGLE_EXPANDING == self.elliott_wave.wave_type:
             #   ET 扩张三角形 相交于过去
             #   浪A的左边
             extension_length = abs(wave_start_x - x_intersect)
@@ -518,7 +518,7 @@ class TriangleGeometryBaseCheckerV2:
             "is_channel_intersection_within_future_limit",
         ]
 
-        if EnumWaveType.TRIANGLE_EXPANDING == self.elliott_wave.wave_type:
+        if DNextsEnumWaveType.TRIANGLE_EXPANDING == self.elliott_wave.wave_type:
             required_keys.append("et_is_wave_a_within_ac_channel_tolerance")
 
         #

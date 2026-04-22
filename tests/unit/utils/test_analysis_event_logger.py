@@ -1,10 +1,10 @@
 import json
 
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import (
@@ -82,9 +82,9 @@ def test_payload_context_contains_filterable_business_fields():
         compute_window_level="normal",
         compute_window_min=15,
         compute_window_max=256,
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.MOTIVE,
-        wave_type=EnumWaveType.IMPULSE,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance-futures",
         timeframe=DNextsEnumTimeframe.one_hour,

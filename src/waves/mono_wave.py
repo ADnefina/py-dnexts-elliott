@@ -3,13 +3,13 @@ from __future__ import annotations
 import json
 from typing import Optional, Tuple
 import numpy as np
-from enums.enum_subwave_label import EnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumSubwaveLabel
 from models.candle import Candle
-from dnextsutils import DNextsDatetimeUtil
-from dnextsutils import DNextsLogUtil
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
-from dnextsutils import DNextsYmlConfigUtil
+from dnextsutils.utils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsLogUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
+from dnextsutils.utils import DNextsYmlConfigUtil
 
 
 # scan:
@@ -56,7 +56,7 @@ class MonoWave:
         timestamps: np.ndarray,
         idx_start: int,
         skip: int = 0,
-        label: EnumSubwaveLabel = None,
+        label: DNextsEnumSubwaveLabel = None,
         pivot_timestamp: Optional[int] = None,
         end_cache: Optional[dict] = None,
     ):
@@ -71,7 +71,7 @@ class MonoWave:
 
         #
         self.mono_type = self.__class__.__name__
-        self.label: EnumSubwaveLabel = label
+        self.label: DNextsEnumSubwaveLabel = label
 
         #   Ohlc
         self.opens_arr: np.ndarray = opens  #   np.array(list(self.df["open"]))

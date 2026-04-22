@@ -6,7 +6,7 @@ from enums.tradings.enum_order_side import EnumOrderSide
 from enums.tradings.enum_order_type import EnumOrderType
 from enums.tradings.enum_position_side import EnumPositionSide
 from tradings.brokers.broker_binance import BrokerBinance
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.utils import DNextsTypeUtil
 
 
 pytestmark = pytest.mark.skipif(

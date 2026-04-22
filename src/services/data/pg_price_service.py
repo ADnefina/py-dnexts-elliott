@@ -4,15 +4,15 @@ from sqlalchemy import text
 from database import query_one_with_sql, query_with_pandas
 import pydash as _
 
-from enums.databases.enum_fetch_direction import EnumFetchDirection, is_valid_enum_fetch_direction
-from dnextsutils import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe, to_dnexts_enum_timeframe
-from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.enums import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe, to_dnexts_enum_timeframe
+from dnextsutils.enums import DNextsEnumWaveType, is_valid_dnexts_enum_wave_type
+from dnextsutils.enums.databases import DNextsEnumFetchDirection, is_valid_dnexts_enum_fetch_direction
+from dnextsutils.utils import DNextsDatetimeUtil
 from utils.structure_util import StructureUtil
-from dnextsutils import DNextsTimeframeUtil
-from dnextsutils import DNextsLogUtil
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.utils import DNextsTimeframeUtil
+from dnextsutils.utils import DNextsLogUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
 
 
 #
@@ -31,7 +31,7 @@ class PgPriceService:
         timestamp_end: int = 0,
         offset: int = 0,
         limit: Optional[int] = 300,
-        fetch_direction: EnumFetchDirection = EnumFetchDirection.TAIL,
+        fetch_direction: DNextsEnumFetchDirection = DNextsEnumFetchDirection.TAIL,
     ) -> pd.DataFrame:
         """
         get price list
@@ -59,7 +59,7 @@ class PgPriceService:
                 f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid timeframe: {timeframe}"
             )
 
-        if not is_valid_enum_fetch_direction(fetch_direction):
+        if not is_valid_dnexts_enum_fetch_direction(fetch_direction):
             raise ValueError(
                 f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: 📀 invalid sortOrder: {fetch_direction}"
             )
@@ -98,7 +98,7 @@ class PgPriceService:
         #   确定从数据库的开头还是后面取数据
         #   但是，数据最终都是按照时间戳正序排列（从小到大）后返回
         sortBy = "DESC"
-        if EnumFetchDirection.HEAD == fetch_direction:
+        if DNextsEnumFetchDirection.HEAD == fetch_direction:
             sortBy = "ASC"
 
         #

@@ -4,15 +4,15 @@ from typing import TYPE_CHECKING, Set
 
 from typing import Optional, Tuple
 
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.triangle_geometry_base_checker_v2 import TriangleGeometryBaseCheckerV2
 from rules.rule_validator import RuleValidator
 from rules.conditions.triangle_base_rule import TriangleBaseRule
 from structures.structure_builder import StructureBuilder
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -123,7 +123,7 @@ class TriangleBaseStructure(StructureBuilder):
             DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
 
-        if EnumWaveType.TRIANGLE_EXPANDING == job_payload.wave_type:
+        if DNextsEnumWaveType.TRIANGLE_EXPANDING == job_payload.wave_type:
             #   仅仅针对扩张三角形
             if not geometry_result["et_is_wave_a_within_ac_channel_tolerance"]:
                 #   规则4 -
@@ -181,7 +181,7 @@ class TriangleBaseStructure(StructureBuilder):
         #   💎 浪B必须是基于锯齿形态的结构
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEB,
+            child_label=DNextsEnumSubwaveLabel.WAVEB,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveB_timestamp_start,
@@ -191,9 +191,9 @@ class TriangleBaseStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:

@@ -1,4 +1,4 @@
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumWaveType
 from rules.wave_rule import WaveRule
 
 
@@ -11,7 +11,7 @@ class DiagonalLeadingRule(WaveRule):
     #   构造函数
     #
     def __init__(self):
-        super().__init__(EnumWaveType.DIAGONAL_LEADING.value)
+        super().__init__(DNextsEnumWaveType.DIAGONAL_LEADING.value)
 
     #
     #   设置条件

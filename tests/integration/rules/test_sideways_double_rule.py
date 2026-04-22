@@ -1,14 +1,14 @@
 from collections.abc import KeysView
 from types import SimpleNamespace
 
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveType
 from tests.fixtures.generators.trade_data_sideways_double_generator import TradeDataSidewaysDoubleGenerator
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 from models.job_payload import JobPayload
 from rules.conditions.sideways_double_rule import SidewaysDoubleRule
 from rules.rule_validator import RuleValidator
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
 
 
 def test_wwxy_b_uses_larger_duration_between_wave_w_and_wave_x():
@@ -24,11 +24,11 @@ def test_wwxy_b_uses_larger_duration_between_wave_w_and_wave_x():
 
 
 def test_all_rules():
-    for market_trend in [EnumMarketTrend.DOWNTREND]:
+    for market_trend in [DNextsEnumMarketTrend.DOWNTREND]:
         #
         job_payload = JobPayload(
             market_trend=market_trend,
-            wave_type=EnumWaveType.SIDEWAYS_DOUBLE,
+            wave_type=DNextsEnumWaveType.SIDEWAYS_DOUBLE,
             pair="BTC/USDT",
             exchange="binance",
             timeframe=DNextsEnumTimeframe.one_week,

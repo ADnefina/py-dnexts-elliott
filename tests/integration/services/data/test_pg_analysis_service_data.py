@@ -1,11 +1,11 @@
 import pytest
 
-from dnextsutils import DNextsEnumTimeframe
-from enums.enum_check_type import EnumCheckType
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumCheckType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveType
 from models.elliott_wave import get_empty_elliott_wave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
@@ -23,9 +23,9 @@ def pg_analysis_service():
 
 def make_payload(**changes):
     data = {
-        "market_trend": EnumMarketTrend.UPTREND,
-        "wave_category": EnumWaveCategory.MOTIVE,
-        "wave_type": EnumWaveType.IMPULSE,
+        "market_trend": DNextsEnumMarketTrend.UPTREND,
+        "wave_category": DNextsEnumWaveCategory.MOTIVE,
+        "wave_type": DNextsEnumWaveType.IMPULSE,
         "pair": "BTC/USDT",
         "exchange": "binance",
         "timeframe": DNextsEnumTimeframe.one_week,
@@ -51,9 +51,9 @@ def make_wave_option(index: int) -> WaveOption:
 
 def make_elliott_wave(wave_option: WaveOption):
     elliott_wave = get_empty_elliott_wave(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.MOTIVE,
-        wave_type=EnumWaveType.IMPULSE,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
         timeframe=DNextsEnumTimeframe.one_week,
     )
     elliott_wave.wave_option = wave_option
@@ -83,7 +83,7 @@ def test_create_job_placeholder_creates_distinct_jobs_for_distinct_safe_cache_ke
     changed_child_label_job_id = create_job(
         pg_analysis_service,
         make_payload(
-            child_label=EnumSubwaveLabel.WAVE1,
+            child_label=DNextsEnumSubwaveLabel.WAVE1,
             parent_job_id=base_job_id,
             parent_candidate_id=12345,
         ),
@@ -102,7 +102,7 @@ def test_create_job_placeholder_creates_distinct_jobs_for_distinct_safe_cache_ke
 
 def test_create_job_placeholder_accepts_json_style_child_label_and_pivot_values(pg_analysis_service):
     payload = make_payload(
-        child_label=EnumSubwaveLabel.WAVE1.value,
+        child_label=DNextsEnumSubwaveLabel.WAVE1.value,
         pivot_timestamp_dict={
             DNextsEnumTimeframe.one_week: [
                 1636329600000,
@@ -190,17 +190,17 @@ def test_bulk_upsert_candidate_results_pages_deduplicates_and_updates_existing_r
         candidate_items=[
             {
                 "elliott_wave": first_wave,
-                "error_type": EnumCheckType.rules,
+                "error_type": DNextsEnumCheckType.rules,
                 "error_desc": "first rules error",
             },
             {
                 "elliott_wave": second_wave,
-                "error_type": EnumCheckType.children,
+                "error_type": DNextsEnumCheckType.children,
                 "error_desc": "second children error",
             },
             {
                 "elliott_wave": duplicate_first_wave,
-                "error_type": EnumCheckType.geometries,
+                "error_type": DNextsEnumCheckType.geometries,
                 "error_desc": "duplicate should be ignored",
             },
         ],
@@ -211,7 +211,7 @@ def test_bulk_upsert_candidate_results_pages_deduplicates_and_updates_existing_r
     assert set(first_id_map.keys()) == {first_wave.wave_option.string_values, second_wave.wave_option.string_values}
 
     first_candidate = pg_analysis_service.get_candidate_by_id(first_id_map[first_wave.wave_option.string_values])
-    assert first_candidate.error_type == EnumCheckType.rules
+    assert first_candidate.error_type == DNextsEnumCheckType.rules
     assert first_candidate.error_desc == "first rules error"
     assert isinstance(first_candidate.elliott_wave.wave_option, WaveOption)
     assert first_candidate.elliott_wave.wave_option == first_wave.wave_option
@@ -221,7 +221,7 @@ def test_bulk_upsert_candidate_results_pages_deduplicates_and_updates_existing_r
         candidate_items=[
             {
                 "elliott_wave": first_wave,
-                "error_type": EnumCheckType.geometries,
+                "error_type": DNextsEnumCheckType.geometries,
                 "error_desc": "updated geometries error",
             },
             {
@@ -238,7 +238,7 @@ def test_bulk_upsert_candidate_results_pages_deduplicates_and_updates_existing_r
 
     first_candidate = pg_analysis_service.get_candidate_by_id(first_id_map[first_wave.wave_option.string_values])
     second_candidate = pg_analysis_service.get_candidate_by_id(first_id_map[second_wave.wave_option.string_values])
-    assert first_candidate.error_type == EnumCheckType.geometries
+    assert first_candidate.error_type == DNextsEnumCheckType.geometries
     assert first_candidate.error_desc == "updated geometries error"
     assert second_candidate.error_type is None
     assert second_candidate.error_desc is None
@@ -249,7 +249,7 @@ def test_bulk_upsert_candidate_results_rejects_invalid_inputs(pg_analysis_servic
 
     err, candidate_id_map = pg_analysis_service.bulk_upsert_candidate_results(
         ana_job_id=job_id,
-        candidate_items=[{"elliott_wave": object(), "error_type": EnumCheckType.rules, "error_desc": "bad"}],
+        candidate_items=[{"elliott_wave": object(), "error_type": DNextsEnumCheckType.rules, "error_desc": "bad"}],
     )
     assert "invalid elliott_wave" in err
     assert candidate_id_map == {}
@@ -264,7 +264,7 @@ def test_bulk_upsert_candidate_results_rejects_invalid_inputs(pg_analysis_servic
 
     err, candidate_id_map = pg_analysis_service.bulk_upsert_candidate_results(
         ana_job_id=job_id,
-        candidate_items=[{"elliott_wave": invalid_wave, "error_type": EnumCheckType.rules, "error_desc": "bad"}],
+        candidate_items=[{"elliott_wave": invalid_wave, "error_type": DNextsEnumCheckType.rules, "error_desc": "bad"}],
         page_size=0,
     )
     assert "invalid page_size" in err

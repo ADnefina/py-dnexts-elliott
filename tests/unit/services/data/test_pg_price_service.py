@@ -2,8 +2,8 @@ import pandas as pd
 import pytest
 
 import services.data.pg_price_service as pg_price_service_module
-from dnextsutils import DNextsEnumTimeframe
-from enums.databases.enum_fetch_direction import EnumFetchDirection
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums.databases import DNextsEnumFetchDirection
 from services.data.pg_price_service import PgPriceService
 
 
@@ -87,7 +87,7 @@ def test_query_dataframe_head_direction_orders_ascending_before_normalization(mo
         exchange="binance",
         timeframe=DNextsEnumTimeframe.one_hour,
         limit=10,
-        fetch_direction=EnumFetchDirection.HEAD,
+        fetch_direction=DNextsEnumFetchDirection.HEAD,
     )
 
     assert "ORDER BY timestamp ASC" in calls[0]["sql"]

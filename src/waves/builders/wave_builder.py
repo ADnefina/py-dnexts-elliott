@@ -7,9 +7,9 @@ import ray
 
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
-from dnextsutils import DNextsLogUtil
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsYmlConfigUtil
+from dnextsutils.utils import DNextsLogUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsYmlConfigUtil
 
 
 class WaveBuilder(ABC):

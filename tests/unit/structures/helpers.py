@@ -2,11 +2,11 @@ import copy
 from dataclasses import dataclass
 
 import pandas as pd
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveType
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
@@ -22,7 +22,7 @@ class DummySubwave:
     low: float = 90.0
 
 
-def make_payload(wave_type=EnumWaveType.IMPULSE, timeframe=DNextsEnumTimeframe.one_day):
+def make_payload(wave_type=DNextsEnumWaveType.IMPULSE, timeframe=DNextsEnumTimeframe.one_day):
     skip = 15
     compute_window = StructureUtil.calc_compute_window(
         wave_type=wave_type,
@@ -35,8 +35,8 @@ def make_payload(wave_type=EnumWaveType.IMPULSE, timeframe=DNextsEnumTimeframe.o
         compute_window_level="normal",
         compute_window_min=compute_window.min,
         compute_window_max=compute_window.normal,
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.MOTIVE,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
         wave_type=wave_type,
         pair="BTC/USDT",
         exchange="binance",
@@ -67,7 +67,7 @@ def make_subwaves(count=5, gross_movements=None, highs=None):
 
 def make_wave(
     option_values=(1, 0, 0, 0, 0),
-    wave_type=EnumWaveType.IMPULSE,
+    wave_type=DNextsEnumWaveType.IMPULSE,
     subwave_count=5,
     err=None,
     candidate_id=None,
@@ -76,8 +76,8 @@ def make_wave(
 ):
     subwaves = make_subwaves(count=subwave_count, gross_movements=gross_movements, highs=highs)
     return ElliottWave(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.MOTIVE,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
         wave_type=wave_type,
         wave_result=None,
         wave_option=WaveOption(*option_values),

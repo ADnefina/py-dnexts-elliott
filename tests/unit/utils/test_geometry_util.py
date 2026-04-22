@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from enums.enum_market_trend import EnumMarketTrend
+from dnextsutils.enums import DNextsEnumMarketTrend
 from utils import geometry_util
 from utils.geometry_util import GeometryUtil
 
@@ -27,7 +27,7 @@ def _elliott_wave(market_trend):
 def test_get_channel_points_uses_1_3_upper_and_2_4_lower_for_uptrend(monkeypatch):
     monkeypatch.setattr(geometry_util, "is_valid_elliott_wave", lambda _: True)
 
-    points = GeometryUtil.get_channel_points(_elliott_wave(EnumMarketTrend.UPTREND))
+    points = GeometryUtil.get_channel_points(_elliott_wave(DNextsEnumMarketTrend.UPTREND))
 
     assert points.upper_p1 == (10, 110.0)
     assert points.upper_p2 == (30, 120.0)
@@ -38,7 +38,7 @@ def test_get_channel_points_uses_1_3_upper_and_2_4_lower_for_uptrend(monkeypatch
 def test_get_channel_points_uses_2_4_upper_and_1_3_lower_for_downtrend(monkeypatch):
     monkeypatch.setattr(geometry_util, "is_valid_elliott_wave", lambda _: True)
 
-    points = GeometryUtil.get_channel_points(_elliott_wave(EnumMarketTrend.DOWNTREND))
+    points = GeometryUtil.get_channel_points(_elliott_wave(DNextsEnumMarketTrend.DOWNTREND))
 
     assert points.upper_p1 == (20, 105.0)
     assert points.upper_p2 == (40, 115.0)

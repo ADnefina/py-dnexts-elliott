@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_subwave_label import EnumSubwaveLabel
-from dnextsutils import DNextsEnumTimeframe
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 
 
@@ -33,9 +33,9 @@ def test_derive():
 
 def test_derive_child():
     root_payload = JobPayload(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.MOTIVE,
-        wave_type=EnumWaveType.IMPULSE,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance",
         timeframe=DNextsEnumTimeframe.one_week,
@@ -76,53 +76,53 @@ def test_derive_child():
 
     #   ABCDE
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEA,  # 1
+        child_label=DNextsEnumSubwaveLabel.WAVEA,  # 1
     )
     assert child_payload.market_trend == root_payload.market_trend
 
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEB,  # 2
+        child_label=DNextsEnumSubwaveLabel.WAVEB,  # 2
     )
     assert child_payload.market_trend == root_payload.market_trend.opposite()
 
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEC,  # 3
+        child_label=DNextsEnumSubwaveLabel.WAVEC,  # 3
     )
     assert child_payload.market_trend == root_payload.market_trend
 
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVED,  # 4
+        child_label=DNextsEnumSubwaveLabel.WAVED,  # 4
     )
     assert child_payload.market_trend == root_payload.market_trend.opposite()
 
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEE,  # 5
+        child_label=DNextsEnumSubwaveLabel.WAVEE,  # 5
     )
     assert child_payload.market_trend == root_payload.market_trend
 
     #   XYZ
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEW,  # 1
+        child_label=DNextsEnumSubwaveLabel.WAVEW,  # 1
     )
     assert child_payload.market_trend == root_payload.market_trend
 
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEX,  # 2
+        child_label=DNextsEnumSubwaveLabel.WAVEX,  # 2
     )
     assert child_payload.market_trend == root_payload.market_trend.opposite()
 
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEY,  # 3
+        child_label=DNextsEnumSubwaveLabel.WAVEY,  # 3
     )
     assert child_payload.market_trend == root_payload.market_trend
 
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEXX,  # 4
+        child_label=DNextsEnumSubwaveLabel.WAVEXX,  # 4
     )
     assert child_payload.market_trend == root_payload.market_trend.opposite()
 
     child_payload = root_payload.derive_child(
-        child_label=EnumSubwaveLabel.WAVEZ,  # 5
+        child_label=DNextsEnumSubwaveLabel.WAVEZ,  # 5
     )
     assert child_payload.market_trend == root_payload.market_trend
 
@@ -195,9 +195,9 @@ def test_is_valid_pivot_timestamps():
 def test_pivot_timestamps():
 
     root_payload = JobPayload(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.CORRECTIVE,
-        wave_type=EnumWaveType.ZIGZAG,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.CORRECTIVE,
+        wave_type=DNextsEnumWaveType.ZIGZAG,
         pair="BTC/USDT",
         exchange="binance",
         timeframe=DNextsEnumTimeframe.one_week,

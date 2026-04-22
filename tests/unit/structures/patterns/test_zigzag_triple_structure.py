@@ -1,6 +1,6 @@
 import pytest
 
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumWaveType
 from structures.patterns.zigzag_triple_structure import ZigzagTripleStructure
 
 from helpers import make_payload, make_wave
@@ -18,7 +18,7 @@ def test_check_rules_delegates_to_zigzag_double_and_triple_rules(monkeypatch):
     assert_rule_delegates(
         monkeypatch,
         ZigzagTripleStructure,
-        EnumWaveType.ZIGZAG_TRIPLE,
+        DNextsEnumWaveType.ZIGZAG_TRIPLE,
         "structures.patterns.zigzag_triple_structure",
         ["ZigzagDoubleRule", "ZigzagTripleRule"],
     )
@@ -34,8 +34,8 @@ def test_check_rules_delegates_to_zigzag_double_and_triple_rules(monkeypatch):
 def test_check_rules_returns_error_when_any_rule_fails(monkeypatch, rule_results, expected_text):
     patch_rule_validator(monkeypatch, "structures.patterns.zigzag_triple_structure", rule_results)
 
-    err, valid = ZigzagTripleStructure(job_payload=make_payload(wave_type=EnumWaveType.ZIGZAG_TRIPLE)).check_rules(
-        make_wave(wave_type=EnumWaveType.ZIGZAG_TRIPLE)
+    err, valid = ZigzagTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE)).check_rules(
+        make_wave(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE)
     )
 
     assert valid is False
@@ -43,9 +43,9 @@ def test_check_rules_returns_error_when_any_rule_fails(monkeypatch, rule_results
 
 
 def test_detect_waves_success_and_errors(monkeypatch):
-    assert_detect_success(monkeypatch, ZigzagTripleStructure, EnumWaveType.ZIGZAG_TRIPLE, "build_corrective5_waves", {"wxyxxz_wave": True})
-    assert_detect_builder_error(monkeypatch, ZigzagTripleStructure, EnumWaveType.ZIGZAG_TRIPLE, "build_corrective5_waves")
-    assert_detect_validation_empty(monkeypatch, ZigzagTripleStructure, EnumWaveType.ZIGZAG_TRIPLE, "build_corrective5_waves")
+    assert_detect_success(monkeypatch, ZigzagTripleStructure, DNextsEnumWaveType.ZIGZAG_TRIPLE, "build_corrective5_waves", {"wxyxxz_wave": True})
+    assert_detect_builder_error(monkeypatch, ZigzagTripleStructure, DNextsEnumWaveType.ZIGZAG_TRIPLE, "build_corrective5_waves")
+    assert_detect_validation_empty(monkeypatch, ZigzagTripleStructure, DNextsEnumWaveType.ZIGZAG_TRIPLE, "build_corrective5_waves")
 
 
 def test_check_children_delegates_first_three_children(monkeypatch):
@@ -54,10 +54,10 @@ def test_check_children_delegates_first_three_children(monkeypatch):
         "structures.patterns.zigzag_triple_structure.ZigzagDoubleStructure.check_children",
         lambda self, elliott_wave: calls.append(elliott_wave.candidate_id) or (None, True),
     )
-    patch_allowed_child_structure(monkeypatch, "structures.patterns.zigzag_triple_structure", [(None, [EnumWaveType.FLAT]), (None, [EnumWaveType.ZIGZAG])])
+    patch_allowed_child_structure(monkeypatch, "structures.patterns.zigzag_triple_structure", [(None, [DNextsEnumWaveType.FLAT]), (None, [DNextsEnumWaveType.ZIGZAG])])
 
-    assert ZigzagTripleStructure(job_payload=make_payload(wave_type=EnumWaveType.ZIGZAG_TRIPLE)).check_children(
-        make_wave(wave_type=EnumWaveType.ZIGZAG_TRIPLE, candidate_id=654)
+    assert ZigzagTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE)).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE, candidate_id=654)
     ) == (None, True)
     assert calls == [654]
 
@@ -68,8 +68,8 @@ def test_check_children_rejects_invalid_first_three_children(monkeypatch):
         lambda self, elliott_wave: ("delegate failed", False),
     )
 
-    err, valid = ZigzagTripleStructure(job_payload=make_payload(wave_type=EnumWaveType.ZIGZAG_TRIPLE)).check_children(
-        make_wave(wave_type=EnumWaveType.ZIGZAG_TRIPLE, candidate_id=656)
+    err, valid = ZigzagTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE)).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE, candidate_id=656)
     )
 
     assert valid is False
@@ -81,15 +81,15 @@ def test_check_children_rejects_invalid_first_three_children(monkeypatch):
     ("responses", "expected_text"),
     [
         ([("bad XX", [])], "invalid waveXX"),
-        ([(None, [EnumWaveType.FLAT]), ("bad Z", [])], "invalid waveZ"),
+        ([(None, [DNextsEnumWaveType.FLAT]), ("bad Z", [])], "invalid waveZ"),
     ],
 )
 def test_check_children_rejects_invalid_late_children(monkeypatch, responses, expected_text):
     monkeypatch.setattr("structures.patterns.zigzag_triple_structure.ZigzagDoubleStructure.check_children", lambda self, elliott_wave: (None, True))
     patch_allowed_child_structure(monkeypatch, "structures.patterns.zigzag_triple_structure", responses)
 
-    err, valid = ZigzagTripleStructure(job_payload=make_payload(wave_type=EnumWaveType.ZIGZAG_TRIPLE)).check_children(
-        make_wave(wave_type=EnumWaveType.ZIGZAG_TRIPLE, candidate_id=655)
+    err, valid = ZigzagTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE)).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE, candidate_id=655)
     )
 
     assert valid is False

@@ -1,9 +1,9 @@
 import numpy as np
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from utils import job_cache_key_util
 from utils.job_cache_key_util import JobCacheKeyUtil
@@ -23,14 +23,14 @@ def _payload(**overrides):
     values = {
         "pair": " BTC/USDT ",
         "exchange": " BINANCE ",
-        "market_trend": EnumMarketTrend.UPTREND,
-        "wave_type": EnumWaveType.IMPULSE,
+        "market_trend": DNextsEnumMarketTrend.UPTREND,
+        "wave_type": DNextsEnumWaveType.IMPULSE,
         "timeframe": DNextsEnumTimeframe.one_day,
         "timeframe_stop": DNextsEnumTimeframe.one_hour,
         "skip": 15,
         "timestamp_start": 1690000000000,
         "timestamp_end": 1690100000000,
-        "child_label": EnumSubwaveLabel.WAVEA,
+        "child_label": DNextsEnumSubwaveLabel.WAVEA,
         "pivot_timestamp_dict": {DNextsEnumTimeframe.one_hour: [np.int64(1690000000000), np.int64(1690003600000)]},
     }
     values.update(overrides)
@@ -66,7 +66,7 @@ def test_job_cache_key_changes_for_business_inputs(monkeypatch):
 
     base_key = JobCacheKeyUtil.build(_payload())
     assert JobCacheKeyUtil.build(_payload(timestamp_end=1690200000000)) != base_key
-    assert JobCacheKeyUtil.build(_payload(wave_type=EnumWaveType.ZIGZAG)) != base_key
+    assert JobCacheKeyUtil.build(_payload(wave_type=DNextsEnumWaveType.ZIGZAG)) != base_key
     assert JobCacheKeyUtil.build(_payload(skip=16)) != base_key
 
 

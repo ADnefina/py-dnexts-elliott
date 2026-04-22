@@ -6,15 +6,15 @@ from typing import Optional, Tuple
 import ray
 
 
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_ending_rule import DiagonalEndingRule
 from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -110,16 +110,16 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
             elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
-                child_label=EnumSubwaveLabel.WAVE1,
+                child_label=DNextsEnumSubwaveLabel.WAVE1,
                 parent_job_id=job_payload.job_id,
                 parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave1_timestamp_start,
                 timestamp_end=wave1_timestamp_extreme,
             ),
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:
@@ -137,16 +137,16 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
             elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
-                child_label=EnumSubwaveLabel.WAVE3,
+                child_label=DNextsEnumSubwaveLabel.WAVE3,
                 parent_job_id=job_payload.job_id,
                 parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave3_timestamp_start,
                 timestamp_end=wave3_timestamp_extreme,
             ),
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:
@@ -164,16 +164,16 @@ class DiagonalEndingStructure(DiagonalBaseStructure):
         err, structure_type_list = StructureUtil.any_allowed_child_structure(
             elliott_wave=elliott_wave,
             job_payload=job_payload.derive_child(
-                child_label=EnumSubwaveLabel.WAVE5,
+                child_label=DNextsEnumSubwaveLabel.WAVE5,
                 parent_job_id=job_payload.job_id,
                 parent_candidate_id=elliott_wave.candidate_id,
                 timestamp_start=wave5_timestamp_start,
                 timestamp_end=wave5_timestamp_extreme,
             ),
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:

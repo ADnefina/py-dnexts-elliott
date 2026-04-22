@@ -6,18 +6,18 @@ from typing import Optional, Tuple
 
 import ray
 
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_result import WAVE_RESULT_TRUNCATED_FIFTH_LABEL
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import WAVE_RESULT_TRUNCATED_FIFTH_LABEL
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.impulse_rule import ImpulseRule
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
 from structures.patterns.diagonal_leading_structure import DiagonalLeadingStructure
 from structures.structure_builder import StructureBuilder
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import (
     payload_context,
@@ -122,7 +122,7 @@ class ImpulseStructure(StructureBuilder):
         #   必须是推动浪（Impulse）或引导楔形（Leading Diagonal）
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVE1,
+            child_label=DNextsEnumSubwaveLabel.WAVE1,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
@@ -133,7 +133,7 @@ class ImpulseStructure(StructureBuilder):
         child_attempts = []
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
-            wave_type=EnumWaveType.IMPULSE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave1_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
@@ -143,7 +143,7 @@ class ImpulseStructure(StructureBuilder):
         if err is not None:
             diagonal_child_payload = StructureUtil.with_fixed_compute_window(
                 job_payload=child_job_payload,
-                wave_type=EnumWaveType.DIAGONAL_LEADING,
+                wave_type=DNextsEnumWaveType.DIAGONAL_LEADING,
                 timeframe=job_payload.child_timeframe,
             )
             err, wave1_verified_wave_set = DiagonalLeadingStructure(job_payload=diagonal_child_payload).detect()
@@ -176,7 +176,7 @@ class ImpulseStructure(StructureBuilder):
         #   不能的修正结构：收敛三角形、扩张三角形
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVE2,
+            child_label=DNextsEnumSubwaveLabel.WAVE2,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=wave2_timestamp_start,
@@ -186,12 +186,12 @@ class ImpulseStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
-                EnumWaveType.SIDEWAYS_DOUBLE,
-                EnumWaveType.SIDEWAYS_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+                DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             ],
         )
         if err is not None:
@@ -230,7 +230,7 @@ class ImpulseStructure(StructureBuilder):
         #   必须是推动浪（Impulse）
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVE3,
+            child_label=DNextsEnumSubwaveLabel.WAVE3,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
@@ -240,7 +240,7 @@ class ImpulseStructure(StructureBuilder):
         )
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
-            wave_type=EnumWaveType.IMPULSE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave3_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
@@ -292,7 +292,7 @@ class ImpulseStructure(StructureBuilder):
         #   不能的修正结构：
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVE4,
+            child_label=DNextsEnumSubwaveLabel.WAVE4,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=wave4_timestamp_start,
@@ -302,14 +302,14 @@ class ImpulseStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
-                EnumWaveType.TRIANGLE_CONTRACTING,
-                EnumWaveType.TRIANGLE_EXPANDING,
-                EnumWaveType.SIDEWAYS_DOUBLE,
-                EnumWaveType.SIDEWAYS_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+                DNextsEnumWaveType.TRIANGLE_EXPANDING,
+                DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+                DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             ],
         )
         if err is not None:
@@ -361,7 +361,7 @@ class ImpulseStructure(StructureBuilder):
         #   浪5必须是推动浪（Impulse）或终结楔形（Ending Diagonal）。但如果浪5的 结构运行总量 超过浪3，则浪5必须是推动浪（Impulse）
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVE5,
+            child_label=DNextsEnumSubwaveLabel.WAVE5,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
@@ -372,7 +372,7 @@ class ImpulseStructure(StructureBuilder):
         child_attempts = []
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
-            wave_type=EnumWaveType.IMPULSE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave5_verified_wave_set = ImpulseStructure(job_payload=impulse_child_payload).detect()
@@ -385,7 +385,7 @@ class ImpulseStructure(StructureBuilder):
                 #   再次看看浪5是否是终结楔形（Ending Diagonal）
                 diagonal_child_payload = StructureUtil.with_fixed_compute_window(
                     job_payload=child_job_payload,
-                    wave_type=EnumWaveType.DIAGONAL_ENDING,
+                    wave_type=DNextsEnumWaveType.DIAGONAL_ENDING,
                     timeframe=job_payload.child_timeframe,
                 )
                 err, wave5_verified_wave_set = DiagonalEndingStructure(job_payload=diagonal_child_payload).detect()

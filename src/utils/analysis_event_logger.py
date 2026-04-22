@@ -3,7 +3,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from dnextsutils import DNextsDatetimeUtil, DNextsYmlConfigUtil
+from dnextsutils.utils import DNextsDatetimeUtil, DNextsYmlConfigUtil
 
 
 class AnalysisEventLogger:

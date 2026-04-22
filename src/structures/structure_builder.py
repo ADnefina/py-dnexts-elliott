@@ -10,8 +10,8 @@ import pandas as pd
 import gc
 
 
-from dnextsutils import DNextsRuntimeUtil, DNextsSysUtil
-from dnextsutils import DNextsLogUtil
+from dnextsutils.utils import DNextsRuntimeUtil, DNextsSysUtil
+from dnextsutils.utils import DNextsLogUtil
 from structures.structure_base import StructureBase
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, summarize_error

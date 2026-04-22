@@ -7,8 +7,8 @@ from database import get_session
 from entities.trading_orders import TradingOrders
 from enums.tradings.enum_order_side import EnumOrderSide, is_valid_enum_order_side, to_enum_order_side
 
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
 
 
 class PgTradingOrderService:

@@ -2,8 +2,8 @@ import pytest
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from enums.enum_check_type import EnumCheckType
-from enums.enum_wave_result import EnumWaveResult
+from dnextsutils.enums import DNextsEnumCheckType
+from dnextsutils.enums import DNextsEnumWaveResult
 from models.detect_result import DetectResult
 from structures.patterns.impulse_structure import ImpulseStructure
 import structures.structure_base as structure_base_module
@@ -52,20 +52,20 @@ def _install_direct_validate_chunks(monkeypatch, child_candidate_ids):
     def rules_handler(structure_ins, index_start, index_end, elliott_waves):
         for wave in elliott_waves:
             if wave.err is None and getattr(wave, "rule_error", None):
-                wave.err = f"{EnumCheckType.rules.value}::{wave.rule_error}"
+                wave.err = f"{DNextsEnumCheckType.rules.value}::{wave.rule_error}"
         return elliott_waves
 
     def geometries_handler(structure_ins, index_start, index_end, elliott_waves):
         for wave in elliott_waves:
             if wave.err is None and getattr(wave, "geometry_error", None):
-                wave.err = f"{EnumCheckType.geometries.value}::{wave.geometry_error}"
+                wave.err = f"{DNextsEnumCheckType.geometries.value}::{wave.geometry_error}"
         return elliott_waves
 
     def children_handler(structure_ins, index_start, index_end, elliott_waves):
         for wave in elliott_waves:
             child_candidate_ids.append(wave.candidate_id)
             if wave.err is None and getattr(wave, "child_error", None):
-                wave.err = f"{EnumCheckType.children.value}::{wave.child_error}"
+                wave.err = f"{DNextsEnumCheckType.children.value}::{wave.child_error}"
         return elliott_waves
 
     monkeypatch.setattr(structure_base_module, "check_rules_chunk", DirectRemote(rules_handler))
@@ -105,7 +105,7 @@ def test_validate_waves_bulk_creates_candidates_before_children(monkeypatch):
     assert child_error_wave.candidate_id > 0
     assert valid_wave.candidate_id != child_error_wave.candidate_id
     assert set(child_candidate_ids) == {valid_wave.candidate_id, child_error_wave.candidate_id}
-    assert valid_wave.wave_result == EnumWaveResult.FULL_SUCCESSFUL
+    assert valid_wave.wave_result == DNextsEnumWaveResult.FULL_SUCCESSFUL
     assert child_error_wave.wave_result is None
     assert sorted(wave_option.string_values for wave_option in structure.pg_analysis_service.created_wave_options) == [
         "1,0,0,0,0",
@@ -117,7 +117,7 @@ def test_validate_waves_bulk_creates_candidates_before_children(monkeypatch):
     }
     assert error_type_by_option == {
         "1,0,0,0,0": None,
-        "3,0,0,0,0": EnumCheckType.children,
+        "3,0,0,0,0": DNextsEnumCheckType.children,
     }
 
 
@@ -204,7 +204,7 @@ def test_validate_waves_saves_current_state_before_children_mutate_waves(monkeyp
     assert len(structure.pg_analysis_service.updated_current_states) == 1
     current_state = structure.pg_analysis_service.updated_current_states[0]
     assert current_state["id"] == structure.job_payload.job_id
-    assert current_state["current_passed"] == [EnumCheckType.rules, EnumCheckType.geometries]
+    assert current_state["current_passed"] == [DNextsEnumCheckType.rules, DNextsEnumCheckType.geometries]
 
     current_err, current_wave_set = current_state["current_result"].to_tuple()
     assert current_err is None
@@ -242,7 +242,7 @@ def test_validate_waves_current_passed_omits_geometries_when_geometry_check_disa
     assert verified_wave_set == {valid_wave}
     assert len(structure.pg_analysis_service.updated_current_states) == 1
     current_state = structure.pg_analysis_service.updated_current_states[0]
-    assert current_state["current_passed"] == [EnumCheckType.rules]
+    assert current_state["current_passed"] == [DNextsEnumCheckType.rules]
 
     current_err, current_wave_set = current_state["current_result"].to_tuple()
     assert current_err is None
@@ -265,7 +265,7 @@ def test_validate_waves_returns_error_when_all_candidates_fail(monkeypatch):
 
     assert verified_wave_set is None
     assert "violated_rule_key_set=rules::rule rejected" in err
-    assert structure.pg_analysis_service.updated_items[0]["error_type"] == EnumCheckType.rules
+    assert structure.pg_analysis_service.updated_items[0]["error_type"] == DNextsEnumCheckType.rules
 
 
 def test_validate_waves_raises_when_candidate_id_is_missing(monkeypatch):

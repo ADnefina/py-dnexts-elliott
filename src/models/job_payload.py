@@ -7,16 +7,16 @@ from typing import Any, Dict, List, Optional, Self, Tuple, Union
 import numpy as np
 
 
-from enums.enum_market_trend import EnumMarketTrend, is_valid_enum_market_trend
-from enums.enum_subwave_label import EnumSubwaveLabel, is_valid_enum_subwave_label, to_enum_subwave_label
-from enums.enum_wave_category import EnumWaveCategory, is_valid_enum_wave_category
-from enums.enum_wave_subdivision import EnumWaveSubdivision
-from enums.enum_wave_type import EnumWaveType, get_subwave_size_by_wave_type, is_valid_enum_wave_type
+from dnextsutils.enums import DNextsEnumMarketTrend, is_valid_dnexts_enum_market_trend
+from dnextsutils.enums import DNextsEnumSubwaveLabel, is_valid_dnexts_enum_subwave_label, to_dnexts_enum_subwave_label
+from dnextsutils.enums import DNextsEnumWaveCategory, is_valid_dnexts_enum_wave_category
+from dnextsutils.enums import DNextsEnumWaveSubdivision
+from dnextsutils.enums import DNextsEnumWaveType, get_dnexts_subwave_size_by_wave_type, is_valid_dnexts_enum_wave_type
 from models.derivable_dataclass import DerivableDataclass
-from dnextsutils import DNextsEnumTimeframe, to_dnexts_enum_timeframe
-from dnextsutils import is_valid_dnexts_enum_timeframe
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.enums import DNextsEnumTimeframe, to_dnexts_enum_timeframe
+from dnextsutils.enums import is_valid_dnexts_enum_timeframe
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
 
 
 @dataclass
@@ -45,9 +45,9 @@ class JobPayload(DerivableDataclass):
     compute_window_max: Optional[int] = None
 
     #   market trend, wave category, wave type
-    market_trend: EnumMarketTrend = EnumMarketTrend.UPTREND
-    wave_category: EnumWaveCategory = None
-    wave_type: EnumWaveType = None
+    market_trend: DNextsEnumMarketTrend = DNextsEnumMarketTrend.UPTREND
+    wave_category: DNextsEnumWaveCategory = None
+    wave_type: DNextsEnumWaveType = None
 
     #   structure config
     pair: str = None  #   其实是 pair : BTC/USDT，真正的 symbol 是 BTCUSDT
@@ -70,7 +70,7 @@ class JobPayload(DerivableDataclass):
 
     #
     child_timeframe: DNextsEnumTimeframe = None  #   相对于父浪自身的 timeframe
-    child_label: EnumSubwaveLabel = None  #   相对于父浪的自身的 label
+    child_label: DNextsEnumSubwaveLabel = None  #   相对于父浪的自身的 label
 
     job_id: int = None  #   analysis_jobs.id
     parent_candidate_id: int = None  #   analysis_candidates.id
@@ -90,7 +90,7 @@ class JobPayload(DerivableDataclass):
     #
     #   基于当前对象派生子对象
     #
-    def derive_child(self, child_label: EnumSubwaveLabel, **changes) -> Self:
+    def derive_child(self, child_label: DNextsEnumSubwaveLabel, **changes) -> Self:
         """
         Params:
             child_label  - 相对于父浪的自身的 label，例如：1，2，3，4，5，A，X 等
@@ -98,16 +98,16 @@ class JobPayload(DerivableDataclass):
             JobPayload
         """
         full_method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
-        if not is_valid_enum_market_trend(self.market_trend):
+        if not is_valid_dnexts_enum_market_trend(self.market_trend):
             raise ValueError(f"{ full_method_name } :: invalid child.market_trend")
-        if not is_valid_enum_subwave_label(child_label):
+        if not is_valid_dnexts_enum_subwave_label(child_label):
             raise ValueError(
-                f"{ full_method_name } :: invalid child_wave_num, it must be one of 1, 2, 3, 4, 5 or an valid EnumSubwaveLabel item"
+                f"{ full_method_name } :: invalid child_wave_num, it must be one of 1, 2, 3, 4, 5 or an valid DNextsEnumSubwaveLabel item"
             )
 
         #   1. 调用基类 derive 生成一个新对象
         child = super().derive(**changes)
-        child.child_label = to_enum_subwave_label(child_label)
+        child.child_label = to_dnexts_enum_subwave_label(child_label)
 
         #
         #   上涨趋势中：
@@ -195,11 +195,11 @@ class JobPayload(DerivableDataclass):
             err     - 验证错误信息
         """
         full_method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
-        if not is_valid_enum_market_trend(self.market_trend):
+        if not is_valid_dnexts_enum_market_trend(self.market_trend):
             return f"{ full_method_name } :: invalid market_trend, {self.market_trend}"
-        if self.wave_category is not None and not is_valid_enum_wave_category(self.wave_category):
+        if self.wave_category is not None and not is_valid_dnexts_enum_wave_category(self.wave_category):
             return f"{ full_method_name } :: invalid wave_category, {self.wave_category}"
-        if not is_valid_enum_wave_type(self.wave_type):
+        if not is_valid_dnexts_enum_wave_type(self.wave_type):
             return f"{ full_method_name } :: invalid wave_type, {self.wave_type}"
 
         if not DNextsTypeUtil.is_non_empty_str(self.pair):
@@ -257,7 +257,7 @@ class JobPayload(DerivableDataclass):
             return None
 
         #   获取子浪个数
-        subwave_size = get_subwave_size_by_wave_type(wave_type=self.wave_type)
+        subwave_size = get_dnexts_subwave_size_by_wave_type(wave_type=self.wave_type)
         pivot_timestamps = self.pivot_timestamp_dict.get(timeframe, None)
         if DNextsTypeUtil.is_int(subwave_size) and JobPayload.is_valid_pivot_timestamps(pivot_timestamps):
             if subwave_size == len(pivot_timestamps):
@@ -315,5 +315,5 @@ class JobPayload(DerivableDataclass):
         return None
 
     @property
-    def wave_subdivision(self) -> Optional[EnumWaveSubdivision]:
-        return get_subwave_size_by_wave_type(wave_type=self.wave_type)
+    def wave_subdivision(self) -> Optional[DNextsEnumWaveSubdivision]:
+        return get_dnexts_subwave_size_by_wave_type(wave_type=self.wave_type)

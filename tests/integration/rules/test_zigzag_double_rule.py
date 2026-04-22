@@ -1,20 +1,20 @@
 from collections.abc import KeysView
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveType
 from tests.fixtures.generators.trade_data_zigzag_double_generator import TradeDataZigzagDoubleGenerator
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 from models.job_payload import JobPayload
 from rules.conditions.zigzag_double_rule import ZigzagDoubleRule
 from rules.rule_validator import RuleValidator
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
 
 
 def test_all_rules():
-    for market_trend in [EnumMarketTrend.DOWNTREND]:
+    for market_trend in [DNextsEnumMarketTrend.DOWNTREND]:
         #
         job_payload = JobPayload(
             market_trend=market_trend,
-            wave_type=EnumWaveType.SIDEWAYS_TRIPLE,
+            wave_type=DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             pair="BTC/USDT",
             exchange="binance",
             timeframe=DNextsEnumTimeframe.one_week,

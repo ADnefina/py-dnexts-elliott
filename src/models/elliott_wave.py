@@ -8,11 +8,11 @@ import numpy as np
 #   只在类型检查阶段导入，不在运行时导入
 # if TYPE_CHECKING:
 from models.derivable_dataclass import DerivableDataclass
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_result import EnumWaveResult
-from enums.enum_wave_type import EnumWaveType
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveResult
+from dnextsutils.enums import DNextsEnumWaveType
+from dnextsutils.enums import DNextsEnumTimeframe
 from waves.mono_wave import MonoWave
 from waves.mono_wave_up import MonoWaveUp
 from waves.mono_wave_down import MonoWaveDown
@@ -24,16 +24,16 @@ class ElliottWave(DerivableDataclass):
     STORAGE_SUBWAVES_ARRAYS_FIELD = "subwaves_arrays"
 
     #   市场趋势：牛市（向上）、熊市（向下）
-    market_trend: EnumMarketTrend = None
+    market_trend: DNextsEnumMarketTrend = None
 
     #   波浪大类：驱动浪、调整浪
-    wave_category: EnumWaveCategory = None
+    wave_category: DNextsEnumWaveCategory = None
 
     #   波浪类型：推动浪、引导楔形 ……
-    wave_type: EnumWaveType = None
+    wave_type: DNextsEnumWaveType = None
 
     #   分析结果
-    wave_result: EnumWaveResult = None
+    wave_result: DNextsEnumWaveResult = None
 
     #   WaveOption
     wave_option: WaveOption = None
@@ -162,14 +162,14 @@ class ElliottWave(DerivableDataclass):
         return True
 
     def get_last_subwave_extreme_price(self) -> Optional[float]:
-        if EnumWaveType.IMPULSE == self.wave_type:
+        if DNextsEnumWaveType.IMPULSE == self.wave_type:
             #   推动浪
             #   浪5的价格变动（最高最低价格差绝对值） 不能大于 浪3的价格变动（最高最低价格差绝对值）的 6 倍
             if self.subwave_count < 5:
                 return None
-            if EnumMarketTrend.UPTREND == self.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.market_trend:
                 return self.subwaves[2].gross_price_movement * 6 + self.subwaves[4].gross_price_movement_low
-            elif EnumMarketTrend.DOWNTREND == self.market_trend:
+            elif DNextsEnumMarketTrend.DOWNTREND == self.market_trend:
                 return max(
                     0,
                     self.subwaves[4].gross_price_movement_high - self.subwaves[2].gross_price_movement * 6,
@@ -177,15 +177,15 @@ class ElliottWave(DerivableDataclass):
 
             return None
 
-        elif EnumWaveType.DIAGONAL_LEADING == self.wave_type:
+        elif DNextsEnumWaveType.DIAGONAL_LEADING == self.wave_type:
             #   引导楔形
             #   💎 浪5的结构运行总量在与浪1和浪3比较时，绝不能是最长的一浪
             #   所以浪5的结构运行总量的极值是：浪3的结构运行总量
             if self.subwave_count < 5:
                 return None
-            if EnumMarketTrend.UPTREND == self.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.market_trend:
                 return self.subwaves[2].gross_percentage_movement + self.subwaves[4].gross_price_movement_low
-            elif EnumMarketTrend.DOWNTREND == self.market_trend:
+            elif DNextsEnumMarketTrend.DOWNTREND == self.market_trend:
                 return max(
                     0,
                     self.subwaves[4].gross_price_movement_high - self.subwaves[2].gross_percentage_movement,
@@ -193,7 +193,7 @@ class ElliottWave(DerivableDataclass):
 
             return None
 
-        elif EnumWaveType.DIAGONAL_ENDING == self.wave_type:
+        elif DNextsEnumWaveType.DIAGONAL_ENDING == self.wave_type:
             #   终结楔形
             #   💎 浪5的结构运行总量在与浪1和浪3比较时，绝不能是最长的一浪
             #   所以浪5的结构运行总量的极值是：浪3的结构运行总量
@@ -201,14 +201,14 @@ class ElliottWave(DerivableDataclass):
                 return None
             return self.subwaves[2].gross_percentage_movement
 
-        elif EnumWaveType.TRIANGLE_CONTRACTING == self.wave_type:
+        elif DNextsEnumWaveType.TRIANGLE_CONTRACTING == self.wave_type:
             #   收敛三角形
             #   🍏 在收敛三角形（CT）中，浪E的价格幅度必须小于浪D，但不得低于浪D价格幅度的25%
             if self.subwave_count < 5:
                 return None
-            if EnumMarketTrend.UPTREND == self.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.market_trend:
                 return self.subwaves[3].gross_price_movement * 0.25 + self.subwaves[4].gross_price_movement_low
-            elif EnumMarketTrend.DOWNTREND == self.market_trend:
+            elif DNextsEnumMarketTrend.DOWNTREND == self.market_trend:
                 return max(
                     0,
                     self.subwaves[4].gross_price_movement_high - self.subwaves[3].gross_price_movement * 0.25,
@@ -216,14 +216,14 @@ class ElliottWave(DerivableDataclass):
 
             return None
 
-        elif EnumWaveType.TRIANGLE_EXPANDING == self.wave_type:
+        elif DNextsEnumWaveType.TRIANGLE_EXPANDING == self.wave_type:
             #   扩张三角形
             #   🍎 在扩张三角形（ET）中，浪E的结构运行总量必须大于浪D，且浪D的结构运行总量不得低于浪E的50%
             if self.subwave_count < 5:
                 return None
-            if EnumMarketTrend.UPTREND == self.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.market_trend:
                 return self.subwaves[3].gross_price_movement * 2 + self.subwaves[4].gross_price_movement_low
-            elif EnumMarketTrend.DOWNTREND == self.market_trend:
+            elif DNextsEnumMarketTrend.DOWNTREND == self.market_trend:
                 return max(
                     0,
                     self.subwaves[4].gross_price_movement_high - self.subwaves[3].gross_price_movement * 2,
@@ -231,7 +231,7 @@ class ElliottWave(DerivableDataclass):
 
             return None
 
-        elif EnumWaveType.FLAT == self.wave_type or EnumWaveType.ZIGZAG == self.wave_type:
+        elif DNextsEnumWaveType.FLAT == self.wave_type or DNextsEnumWaveType.ZIGZAG == self.wave_type:
             #
             #   平台型
             # 浪C 在 结构运行总量 上不得超过浪A 或浪B 中的任一浪的 10 倍
@@ -246,9 +246,9 @@ class ElliottWave(DerivableDataclass):
                 self.subwaves[0].gross_price_movement,
                 self.subwaves[1].gross_price_movement,
             )
-            if EnumMarketTrend.UPTREND == self.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.market_trend:
                 return min_ab_gross_price_movement * 10 + self.subwaves[2].gross_price_movement_low
-            elif EnumMarketTrend.DOWNTREND == self.market_trend:
+            elif DNextsEnumMarketTrend.DOWNTREND == self.market_trend:
                 return max(
                     0,
                     self.subwaves[2].gross_price_movement_high - min_ab_gross_price_movement * 10,
@@ -256,7 +256,7 @@ class ElliottWave(DerivableDataclass):
 
             return None
 
-        elif EnumWaveType.ZIGZAG_DOUBLE == self.wave_type or EnumWaveType.SIDEWAYS_DOUBLE == self.wave_type:
+        elif DNextsEnumWaveType.ZIGZAG_DOUBLE == self.wave_type or DNextsEnumWaveType.SIDEWAYS_DOUBLE == self.wave_type:
             #
             #   双锯齿形
             # 🍏 浪Y 在结构运行总量或时间上，均不得超过 X 浪或 W 浪的 5 倍
@@ -270,9 +270,9 @@ class ElliottWave(DerivableDataclass):
                 self.subwaves[0].gross_price_movement,
                 self.subwaves[1].gross_price_movement,
             )
-            if EnumMarketTrend.UPTREND == self.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.market_trend:
                 return min_ab_gross_price_movement * 5 + self.subwaves[2].gross_price_movement_low
-            elif EnumMarketTrend.DOWNTREND == self.market_trend:
+            elif DNextsEnumMarketTrend.DOWNTREND == self.market_trend:
                 return max(
                     0,
                     self.subwaves[2].gross_price_movement_high - min_ab_gross_price_movement * 5,
@@ -280,7 +280,7 @@ class ElliottWave(DerivableDataclass):
 
             return None
 
-        elif EnumWaveType.ZIGZAG_TRIPLE == self.wave_type or EnumWaveType.SIDEWAYS_TRIPLE == self.wave_type:
+        elif DNextsEnumWaveType.ZIGZAG_TRIPLE == self.wave_type or DNextsEnumWaveType.SIDEWAYS_TRIPLE == self.wave_type:
             #
             #   双锯齿形
             # ♦️ 浪Z 在结构运行总量和时间上均不得超过 XX 浪、Y 浪、X 浪或 W 浪的 5 倍
@@ -295,9 +295,9 @@ class ElliottWave(DerivableDataclass):
                 self.subwaves[2].gross_price_movement,
                 self.subwaves[3].gross_price_movement,
             )
-            if EnumMarketTrend.UPTREND == self.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.market_trend:
                 return min_wxyxx_gross_price_movement * 5 + self.subwaves[4].gross_price_movement_low
-            elif EnumMarketTrend.DOWNTREND == self.market_trend:
+            elif DNextsEnumMarketTrend.DOWNTREND == self.market_trend:
                 return max(
                     0,
                     self.subwaves[4].gross_price_movement_high - min_wxyxx_gross_price_movement * 5,
@@ -592,9 +592,9 @@ class ElliottWave(DerivableDataclass):
 #   获取一个空的 Elliott 波浪结构
 #
 def get_empty_elliott_wave(
-    market_trend: "EnumMarketTrend" = None,
-    wave_category: "EnumWaveCategory" = None,
-    wave_type: "EnumWaveType" = None,
+    market_trend: "DNextsEnumMarketTrend" = None,
+    wave_category: "DNextsEnumWaveCategory" = None,
+    wave_type: "DNextsEnumWaveType" = None,
     timeframe: "DNextsEnumTimeframe" = None,
 ) -> ElliottWave:
     """

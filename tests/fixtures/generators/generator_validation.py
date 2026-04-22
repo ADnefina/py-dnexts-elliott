@@ -5,11 +5,11 @@ from typing import Iterable, Optional, Type
 import numpy as np
 import pandas as pd
 
-from dnextsutils import DNextsEnumTimeframe
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_result import EnumWaveResult
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveResult
+from dnextsutils.enums import DNextsEnumWaveType
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
@@ -58,9 +58,9 @@ def filter_valid_waves(
 def build_manual_elliott_wave(
     *,
     points: list[float],
-    market_trend: EnumMarketTrend,
-    wave_type: EnumWaveType,
-    wave_category: EnumWaveCategory,
+    market_trend: DNextsEnumMarketTrend,
+    wave_type: DNextsEnumWaveType,
+    wave_category: DNextsEnumWaveCategory,
     timeframe: DNextsEnumTimeframe,
     start_timestamp: int = 1744502400000,
     step_ms: int = 604800000,
@@ -68,7 +68,7 @@ def build_manual_elliott_wave(
     timestamps = np.array([start_timestamp + i * step_ms for i in range(len(points))], dtype=np.int64)
     values = np.array(points, dtype=float)
 
-    if market_trend == EnumMarketTrend.UPTREND:
+    if market_trend == DNextsEnumMarketTrend.UPTREND:
         wave_classes = [MonoWaveUp, MonoWaveDown, MonoWaveUp, MonoWaveDown, MonoWaveUp]
     else:
         wave_classes = [MonoWaveDown, MonoWaveUp, MonoWaveDown, MonoWaveUp, MonoWaveDown]
@@ -91,7 +91,7 @@ def build_manual_elliott_wave(
         market_trend=market_trend,
         wave_category=wave_category,
         wave_type=wave_type,
-        wave_result=EnumWaveResult.FULL_SUCCESSFUL,
+        wave_result=DNextsEnumWaveResult.FULL_SUCCESSFUL,
         wave_option=None,
         timeframe=timeframe,
         wave_timestamp_start=int(timestamps[0]),
@@ -100,8 +100,8 @@ def build_manual_elliott_wave(
     )
 
 
-def build_valid_diagonal_wave(job_payload: JobPayload, wave_type: EnumWaveType) -> ElliottWave:
-    if job_payload.market_trend == EnumMarketTrend.UPTREND:
+def build_valid_diagonal_wave(job_payload: JobPayload, wave_type: DNextsEnumWaveType) -> ElliottWave:
+    if job_payload.market_trend == DNextsEnumMarketTrend.UPTREND:
         points = [100, 120, 105, 130, 120, 138]
     else:
         points = [138, 118, 135, 108, 122, 100]
@@ -110,7 +110,7 @@ def build_valid_diagonal_wave(job_payload: JobPayload, wave_type: EnumWaveType) 
         points=points,
         market_trend=job_payload.market_trend,
         wave_type=wave_type,
-        wave_category=EnumWaveCategory.MOTIVE,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
         timeframe=job_payload.timeframe,
     )
 
@@ -140,7 +140,7 @@ def dataframe_from_wave_points(
 
 
 def build_valid_contracting_triangle_wave(job_payload: JobPayload) -> ElliottWave:
-    if job_payload.market_trend == EnumMarketTrend.UPTREND:
+    if job_payload.market_trend == DNextsEnumMarketTrend.UPTREND:
         points = [100, 180, 110, 170, 120, 150]
     else:
         points = [180, 100, 170, 110, 160, 130]
@@ -148,14 +148,14 @@ def build_valid_contracting_triangle_wave(job_payload: JobPayload) -> ElliottWav
     return build_manual_elliott_wave(
         points=points,
         market_trend=job_payload.market_trend,
-        wave_type=EnumWaveType.TRIANGLE_CONTRACTING,
-        wave_category=EnumWaveCategory.CORRECTIVE,
+        wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+        wave_category=DNextsEnumWaveCategory.CORRECTIVE,
         timeframe=job_payload.timeframe,
     )
 
 
 def build_valid_expanding_triangle_wave(job_payload: JobPayload) -> ElliottWave:
-    if job_payload.market_trend == EnumMarketTrend.UPTREND:
+    if job_payload.market_trend == DNextsEnumMarketTrend.UPTREND:
         points = [90, 110, 70, 130, 50, 150]
     else:
         points = [110, 90, 130, 70, 150, 50]
@@ -163,7 +163,7 @@ def build_valid_expanding_triangle_wave(job_payload: JobPayload) -> ElliottWave:
     return build_manual_elliott_wave(
         points=points,
         market_trend=job_payload.market_trend,
-        wave_type=EnumWaveType.TRIANGLE_EXPANDING,
-        wave_category=EnumWaveCategory.CORRECTIVE,
+        wave_type=DNextsEnumWaveType.TRIANGLE_EXPANDING,
+        wave_category=DNextsEnumWaveCategory.CORRECTIVE,
         timeframe=job_payload.timeframe,
     )

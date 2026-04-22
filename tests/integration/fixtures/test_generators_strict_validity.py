@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from dnextsutils import DNextsDatetimeUtil, DNextsEnumTimeframe
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.utils import DNextsDatetimeUtil
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.conditions.flat_rule import FlatRule
@@ -32,7 +33,7 @@ from tests.fixtures.generators.trade_data_zigzag_generator import TradeDataZigza
 from tests.fixtures.generators.trade_data_zigzag_triple_generator import TradeDataZigzagTripleGenerator
 
 
-def build_payload(wave_type: EnumWaveType, market_trend: EnumMarketTrend) -> JobPayload:
+def build_payload(wave_type: DNextsEnumWaveType, market_trend: DNextsEnumMarketTrend) -> JobPayload:
     return JobPayload(
         market_trend=market_trend,
         wave_type=wave_type,
@@ -49,104 +50,104 @@ def build_payload(wave_type: EnumWaveType, market_trend: EnumMarketTrend) -> Job
 CASES = [
     (
         "impulse",
-        EnumWaveType.IMPULSE,
-        EnumMarketTrend.UPTREND,
+        DNextsEnumWaveType.IMPULSE,
+        DNextsEnumMarketTrend.UPTREND,
         TradeDataImpulseGenerator.generate_valid_elliott_waves,
         ImpulseRule,
         None,
     ),
     (
         "diagonal_leading",
-        EnumWaveType.DIAGONAL_LEADING,
-        EnumMarketTrend.UPTREND,
+        DNextsEnumWaveType.DIAGONAL_LEADING,
+        DNextsEnumMarketTrend.UPTREND,
         TradeDataDiagonalLeadingGenerator.generate_valid_elliott_waves,
         DiagonalBaseRule,
         DiagonalGeometryChecker,
     ),
     (
         "diagonal_ending",
-        EnumWaveType.DIAGONAL_ENDING,
-        EnumMarketTrend.UPTREND,
+        DNextsEnumWaveType.DIAGONAL_ENDING,
+        DNextsEnumMarketTrend.UPTREND,
         TradeDataDiagonalEndingGenerator.generate_valid_elliott_waves,
         DiagonalBaseRule,
         DiagonalGeometryChecker,
     ),
     (
         "flat",
-        EnumWaveType.FLAT,
-        EnumMarketTrend.DOWNTREND,
+        DNextsEnumWaveType.FLAT,
+        DNextsEnumMarketTrend.DOWNTREND,
         TradeDataFlatGenerator.generate_downtrend_elliott_waves,
         FlatRule,
         None,
     ),
     (
         "zigzag",
-        EnumWaveType.ZIGZAG,
-        EnumMarketTrend.DOWNTREND,
+        DNextsEnumWaveType.ZIGZAG,
+        DNextsEnumMarketTrend.DOWNTREND,
         TradeDataZigzagGenerator.generate_valid_elliott_waves,
         ZigzagRule,
         None,
     ),
     (
         "zigzag_double",
-        EnumWaveType.ZIGZAG_DOUBLE,
-        EnumMarketTrend.DOWNTREND,
+        DNextsEnumWaveType.ZIGZAG_DOUBLE,
+        DNextsEnumMarketTrend.DOWNTREND,
         TradeDataZigzagDoubleGenerator.generate_valid_elliott_waves,
         ZigzagDoubleRule,
         None,
     ),
     (
         "zigzag_triple",
-        EnumWaveType.ZIGZAG_TRIPLE,
-        EnumMarketTrend.DOWNTREND,
+        DNextsEnumWaveType.ZIGZAG_TRIPLE,
+        DNextsEnumMarketTrend.DOWNTREND,
         TradeDataZigzagTripleGenerator.generate_valid_elliott_waves,
         ZigzagTripleRule,
         None,
     ),
     (
         "sideways_double",
-        EnumWaveType.SIDEWAYS_DOUBLE,
-        EnumMarketTrend.DOWNTREND,
+        DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+        DNextsEnumMarketTrend.DOWNTREND,
         TradeDataSidewaysDoubleGenerator.generate_valid_elliott_waves,
         SidewaysDoubleRule,
         None,
     ),
     (
         "sideways_triple",
-        EnumWaveType.SIDEWAYS_TRIPLE,
-        EnumMarketTrend.DOWNTREND,
+        DNextsEnumWaveType.SIDEWAYS_TRIPLE,
+        DNextsEnumMarketTrend.DOWNTREND,
         TradeDataSidewaysTripleGenerator.generate_valid_elliott_waves,
         SidewaysTripleRule,
         None,
     ),
     (
         "triangle_contracting_up",
-        EnumWaveType.TRIANGLE_CONTRACTING,
-        EnumMarketTrend.UPTREND,
+        DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+        DNextsEnumMarketTrend.UPTREND,
         TradeDataTriangleContractingGenerator.generate_valid_elliott_waves_by_market_trend,
         TriangleContractingRule,
         TriangleGeometryBaseCheckerV2,
     ),
     (
         "triangle_contracting_down",
-        EnumWaveType.TRIANGLE_CONTRACTING,
-        EnumMarketTrend.DOWNTREND,
+        DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+        DNextsEnumMarketTrend.DOWNTREND,
         TradeDataTriangleContractingGenerator.generate_valid_elliott_waves_by_market_trend,
         TriangleContractingRule,
         TriangleGeometryBaseCheckerV2,
     ),
     (
         "triangle_expanding_up",
-        EnumWaveType.TRIANGLE_EXPANDING,
-        EnumMarketTrend.UPTREND,
+        DNextsEnumWaveType.TRIANGLE_EXPANDING,
+        DNextsEnumMarketTrend.UPTREND,
         TradeDataTriangleExpandingGenerator.generate_valid_elliott_waves_by_market_trend,
         TriangleExpandingRule,
         TriangleGeometryBaseCheckerV2,
     ),
     (
         "triangle_expanding_down",
-        EnumWaveType.TRIANGLE_EXPANDING,
-        EnumMarketTrend.DOWNTREND,
+        DNextsEnumWaveType.TRIANGLE_EXPANDING,
+        DNextsEnumMarketTrend.DOWNTREND,
         TradeDataTriangleExpandingGenerator.generate_valid_elliott_waves_by_market_trend,
         TriangleExpandingRule,
         TriangleGeometryBaseCheckerV2,

@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
-from dnextsutils import DNextsDatetimeUtil, DNextsYmlConfigUtil, get_dnexts_enum_timeframe_value
+from dnextsutils.enums import get_dnexts_enum_timeframe_value
+from dnextsutils.utils import DNextsDatetimeUtil, DNextsYmlConfigUtil
 
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload

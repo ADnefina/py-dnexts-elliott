@@ -1,7 +1,7 @@
 import pytest
-from dnextsutils import DNextsEnumTimeframe
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from utils.structure_util import StructureUtil
 
@@ -66,20 +66,20 @@ def test_batch_iter_365():
 
 def test_calc_compute_window_returns_min_and_monotonic_levels():
     expected_min_by_wave_type = {
-        EnumWaveType.IMPULSE: 15,
-        EnumWaveType.DIAGONAL_LEADING: 15,
-        EnumWaveType.DIAGONAL_ENDING: 15,
-        EnumWaveType.TRIANGLE_CONTRACTING: 15,
-        EnumWaveType.TRIANGLE_EXPANDING: 15,
-        EnumWaveType.FLAT: 9,
-        EnumWaveType.ZIGZAG: 9,
-        EnumWaveType.ZIGZAG_DOUBLE: 20,
-        EnumWaveType.ZIGZAG_TRIPLE: 30,
-        EnumWaveType.SIDEWAYS_DOUBLE: 20,
-        EnumWaveType.SIDEWAYS_TRIPLE: 30,
+        DNextsEnumWaveType.IMPULSE: 15,
+        DNextsEnumWaveType.DIAGONAL_LEADING: 15,
+        DNextsEnumWaveType.DIAGONAL_ENDING: 15,
+        DNextsEnumWaveType.TRIANGLE_CONTRACTING: 15,
+        DNextsEnumWaveType.TRIANGLE_EXPANDING: 15,
+        DNextsEnumWaveType.FLAT: 9,
+        DNextsEnumWaveType.ZIGZAG: 9,
+        DNextsEnumWaveType.ZIGZAG_DOUBLE: 20,
+        DNextsEnumWaveType.ZIGZAG_TRIPLE: 30,
+        DNextsEnumWaveType.SIDEWAYS_DOUBLE: 20,
+        DNextsEnumWaveType.SIDEWAYS_TRIPLE: 30,
     }
 
-    for wt in EnumWaveType:
+    for wt in DNextsEnumWaveType:
         for tf in DNextsEnumTimeframe:
             compute_window = StructureUtil.calc_compute_window(timeframe=tf, wave_type=wt)
 
@@ -91,19 +91,19 @@ def test_calc_compute_window_returns_min_and_monotonic_levels():
 
 def test_calc_compute_window_uses_skip_and_min_candles():
     compute_window = StructureUtil.calc_compute_window(
-        wave_type=EnumWaveType.IMPULSE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
         timeframe=DNextsEnumTimeframe.one_hour,
         skip=15,
         min_candles=3,
     )
     larger_skip_window = StructureUtil.calc_compute_window(
-        wave_type=EnumWaveType.IMPULSE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
         timeframe=DNextsEnumTimeframe.one_hour,
         skip=30,
         min_candles=3,
     )
     larger_min_window = StructureUtil.calc_compute_window(
-        wave_type=EnumWaveType.IMPULSE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
         timeframe=DNextsEnumTimeframe.one_hour,
         skip=15,
         min_candles=4,
@@ -123,8 +123,8 @@ def test_calc_compute_window_uses_skip_and_min_candles():
 
 def test_with_fixed_compute_window_sets_min_and_clears_max():
     payload = JobPayload(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_type=EnumWaveType.IMPULSE,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_type=DNextsEnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance",
         timeframe=DNextsEnumTimeframe.one_hour,
@@ -139,11 +139,11 @@ def test_with_fixed_compute_window_sets_min_and_clears_max():
 
     fixed_payload = StructureUtil.with_fixed_compute_window(
         job_payload=payload,
-        wave_type=EnumWaveType.ZIGZAG_DOUBLE,
+        wave_type=DNextsEnumWaveType.ZIGZAG_DOUBLE,
         timeframe=DNextsEnumTimeframe.thirty_minutes,
     )
     expected_window = StructureUtil.calc_compute_window(
-        wave_type=EnumWaveType.ZIGZAG_DOUBLE,
+        wave_type=DNextsEnumWaveType.ZIGZAG_DOUBLE,
         timeframe=DNextsEnumTimeframe.thirty_minutes,
         skip=payload.skip,
         min_candles=3,

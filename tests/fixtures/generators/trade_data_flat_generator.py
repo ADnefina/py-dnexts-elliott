@@ -4,8 +4,8 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator3 import WaveOptionGenerator3
 from rules.conditions.flat_rule import FlatRule
@@ -69,7 +69,7 @@ class TradeDataFlatGenerator:
 
         step = DNEXTS_TIMEFRAME_SECOND_MAP[timeframe]
         tf = DNextsEnumTimeframe(timeframe)
-        compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.FLAT, timeframe=tf)
+        compute_window = StructureUtil.calc_compute_window(wave_type=DNextsEnumWaveType.FLAT, timeframe=tf)
         min_candle = compute_window.min
         max_candle_range = compute_window.normal
         candles = min(max_candle, max_candle_range)

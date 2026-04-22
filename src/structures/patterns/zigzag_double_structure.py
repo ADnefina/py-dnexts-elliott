@@ -5,14 +5,14 @@ from typing import TYPE_CHECKING, Set
 from typing import Optional, Tuple
 
 import ray
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.zigzag_double_rule import ZigzagDoubleRule
 from structures.structure_builder import StructureBuilder
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -99,7 +99,7 @@ class ZigzagDoubleStructure(StructureBuilder):
         #   🍏 波浪 W 必须是一个锯齿形（Zigzag）结构
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEW,
+            child_label=DNextsEnumSubwaveLabel.WAVEW,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveW_timestamp_start,
@@ -109,9 +109,9 @@ class ZigzagDoubleStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:
@@ -129,7 +129,7 @@ class ZigzagDoubleStructure(StructureBuilder):
         #   不能的修正结构：扩张三角形
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEX,
+            child_label=DNextsEnumSubwaveLabel.WAVEX,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveX_timestamp_start,
@@ -139,14 +139,14 @@ class ZigzagDoubleStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
-                EnumWaveType.TRIANGLE_CONTRACTING,
-                EnumWaveType.TRIANGLE_EXPANDING,
-                EnumWaveType.SIDEWAYS_DOUBLE,
-                EnumWaveType.SIDEWAYS_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+                DNextsEnumWaveType.TRIANGLE_EXPANDING,
+                DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+                DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             ],
         )
         if err is not None:
@@ -162,7 +162,7 @@ class ZigzagDoubleStructure(StructureBuilder):
         #   🍏 Y 浪必须是一个锯齿形（Zigzag）结构。
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEY,
+            child_label=DNextsEnumSubwaveLabel.WAVEY,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveY_timestamp_start,
@@ -172,9 +172,9 @@ class ZigzagDoubleStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:

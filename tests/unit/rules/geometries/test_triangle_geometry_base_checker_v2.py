@@ -1,10 +1,10 @@
 from types import SimpleNamespace
 
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumWaveType
 from rules.geometries.triangle_geometry_base_checker_v2 import TriangleGeometryBaseCheckerV2
 
 
-def make_checker(wave_type: EnumWaveType, *, expanding_specific_result: bool) -> TriangleGeometryBaseCheckerV2:
+def make_checker(wave_type: DNextsEnumWaveType, *, expanding_specific_result: bool) -> TriangleGeometryBaseCheckerV2:
     checker = TriangleGeometryBaseCheckerV2.__new__(TriangleGeometryBaseCheckerV2)
     checker.elliott_wave = SimpleNamespace(wave_type=wave_type)
     checker.is_valid_channel = lambda: True
@@ -18,7 +18,7 @@ def make_checker(wave_type: EnumWaveType, *, expanding_specific_result: bool) ->
 
 def test_contracting_triangle_result_ignores_expanding_specific_geometry_failure():
     checker = make_checker(
-        EnumWaveType.TRIANGLE_CONTRACTING,
+        DNextsEnumWaveType.TRIANGLE_CONTRACTING,
         expanding_specific_result=False,
     )
 
@@ -30,7 +30,7 @@ def test_contracting_triangle_result_ignores_expanding_specific_geometry_failure
 
 def test_expanding_triangle_result_requires_expanding_specific_geometry():
     checker = make_checker(
-        EnumWaveType.TRIANGLE_EXPANDING,
+        DNextsEnumWaveType.TRIANGLE_EXPANDING,
         expanding_specific_result=False,
     )
 
@@ -42,7 +42,7 @@ def test_expanding_triangle_result_requires_expanding_specific_geometry():
 
 def test_expanding_triangle_result_passes_when_all_geometry_checks_pass():
     checker = make_checker(
-        EnumWaveType.TRIANGLE_EXPANDING,
+        DNextsEnumWaveType.TRIANGLE_EXPANDING,
         expanding_specific_result=True,
     )
 

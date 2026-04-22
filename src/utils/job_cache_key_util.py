@@ -2,9 +2,10 @@ import hashlib
 import json
 from typing import Any
 
-from dnextsutils import DNextsYmlConfigUtil, get_dnexts_enum_timeframe_value
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import to_enum_wave_type
+from dnextsutils.enums import get_dnexts_enum_timeframe_value
+from dnextsutils.utils import DNextsYmlConfigUtil
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import to_dnexts_enum_wave_type
 from models.job_payload import JobPayload
 
 
@@ -15,7 +16,7 @@ def _enum_value(value: Any):
 class JobCacheKeyUtil:
     @staticmethod
     def build(payload: JobPayload) -> str:
-        wave_type = to_enum_wave_type(payload.wave_type)
+        wave_type = to_dnexts_enum_wave_type(payload.wave_type)
 
         child_label = None
         if payload.child_label is not None:
@@ -40,7 +41,7 @@ class JobCacheKeyUtil:
             "timestamp_end": int(payload.timestamp_end or 0),
             "target_wave_type": wave_type.value if wave_type else str(payload.wave_type),
             "market_trend": (
-                payload.market_trend.value if isinstance(payload.market_trend, EnumMarketTrend) else str(payload.market_trend)
+                payload.market_trend.value if isinstance(payload.market_trend, DNextsEnumMarketTrend) else str(payload.market_trend)
             ),
             "child_label": child_label,
             "skip": int(payload.skip or 0),

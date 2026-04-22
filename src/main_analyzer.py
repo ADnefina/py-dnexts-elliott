@@ -18,23 +18,24 @@ from ray.exceptions import ActorDiedError, RayTaskError
 
 from database import create_database_engine, create_session_provider
 from models.elliott_wave import ElliottWave
-from enums.enum_wave_category import to_enum_wave_category
-from enums.enum_wave_result import to_wave_result
-from enums.enum_wave_type import is_valid_enum_wave_type, to_enum_wave_type
+from dnextsutils.enums import to_dnexts_enum_wave_category
+from dnextsutils.enums import to_dnexts_wave_result
+from dnextsutils.enums import is_valid_dnexts_enum_wave_type, to_dnexts_enum_wave_type
 from services.data.pg_analysis_service import PgAnalysisService
 from structures.structure_base import StructureBase
 from utils.structure_util import StructureUtil
 
 
-from dnextsutils import DNextsEnumTimeframe, DNextsRuntimeUtil, to_dnexts_enum_timeframe
+from dnextsutils.enums import DNextsEnumTimeframe, to_dnexts_enum_timeframe
+from dnextsutils.utils import DNextsRuntimeUtil
 from models.job_payload import JobPayload
 from services.data.pg_price_service import PgPriceService
 
-from dnextsutils import DNextsDatetimeUtil
-from dnextsutils import DNextsLogUtil
+from dnextsutils.utils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsLogUtil
 from utils.plot_util import PlotUtil
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsYmlConfigUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsYmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, prefix_timestamp_range, result_summary, summarize_error
 
@@ -142,7 +143,7 @@ def run_analyzer():
     if not isinstance(scan_wave_types, list) or 0 == len(scan_wave_types):
         raise ValueError(f"invalid scan_wave_types={ scan_wave_types }")
     for scan_wave_type in scan_wave_types:
-        if not is_valid_enum_wave_type(scan_wave_type):
+        if not is_valid_dnexts_enum_wave_type(scan_wave_type):
             raise ValueError(f"invalid scan_wave_types.scan_wave_type={ scan_wave_type }")
 
     #
@@ -214,8 +215,8 @@ def run_analyzer():
     # timeframe_stop = DNextsEnumTimeframe.ONE_HOUR
     # timestamp_start = DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 12:00:00")
     # timestamp_end = DNextsDatetimeUtil.iso_to_timestamp("2025-09-19 20:00:00")
-    # structure_type = EnumWaveType.IMPULSE  #   ⭐️
-    # structure_type = EnumWaveType.ZIGZAG_TRIPLE  #   ⭐️
+    # structure_type = DNextsEnumWaveType.IMPULSE  #   ⭐️
+    # structure_type = DNextsEnumWaveType.ZIGZAG_TRIPLE  #   ⭐️
 
     #
     base_payload = JobPayload(
@@ -261,7 +262,7 @@ def run_analyzer():
         #   run checkpoint
         RunCheckpoint.check()
 
-        structure_type = to_enum_wave_type(scan_wave_type)  #   ⭐️
+        structure_type = to_dnexts_enum_wave_type(scan_wave_type)  #   ⭐️
         structure_cls_name = StructureUtil.type_to_class_name(structure_type)
         structure_cls: StructureBase = StructureUtil.load_structure_class(class_name=structure_cls_name)
 
@@ -419,10 +420,10 @@ def run_analyzer():
                     #
                     chart_title = (
                         f"[{ wave.wave_timestamp_start / 1000 } ~ { wave.wave_timestamp_end / 1000 }] "
-                        f"cat: { to_enum_wave_category( wave.wave_category ).value } / "
-                        f"type: { to_enum_wave_type( wave.wave_type ).value } / "
+                        f"cat: { to_dnexts_enum_wave_category( wave.wave_category ).value } / "
+                        f"type: { to_dnexts_enum_wave_type( wave.wave_type ).value } / "
                         f"tf: { to_dnexts_enum_timeframe( wave.timeframe ).value } / "
-                        f"res: { to_wave_result( wave.wave_result ).value } / "
+                        f"res: { to_dnexts_wave_result( wave.wave_result ).value } / "
                         f"opt: { wave.wave_option }"
                     )
                     PlotUtil.plot_ohlc_chart(elliott_wave=wave, timeframe=scan_timeframe, title=chart_title)

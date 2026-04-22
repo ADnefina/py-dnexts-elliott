@@ -1,15 +1,15 @@
 from collections.abc import KeysView
 from types import SimpleNamespace
 
-from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import DNextsEnumTimeframe
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from tests.fixtures.generators.trade_data_diagonal_leading_generator import TradeDataDiagonalLeadingGenerator
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
 
 
 def test_diagonal_base_w135_a_allows_wave3_tied_with_one_of_wave1_or_wave5():
@@ -27,11 +27,11 @@ def test_diagonal_base_w135_a_allows_wave3_tied_with_one_of_wave1_or_wave5():
 
 
 def test_geometries():
-    for market_trend in [EnumMarketTrend.UPTREND]:
+    for market_trend in [DNextsEnumMarketTrend.UPTREND]:
         #
         job_payload = JobPayload(
             market_trend=market_trend,
-            wave_type=EnumWaveType.DIAGONAL_LEADING,
+            wave_type=DNextsEnumWaveType.DIAGONAL_LEADING,
             pair="BTC/USDT",
             exchange="binance",
             timeframe=DNextsEnumTimeframe.one_week,
@@ -91,11 +91,11 @@ def test_geometries():
 
 
 def test_all_rules():
-    for market_trend in [EnumMarketTrend.UPTREND]:
+    for market_trend in [DNextsEnumMarketTrend.UPTREND]:
         #
         job_payload = JobPayload(
             market_trend=market_trend,
-            wave_type=EnumWaveType.DIAGONAL_LEADING,
+            wave_type=DNextsEnumWaveType.DIAGONAL_LEADING,
             pair="BTC/USDT",
             exchange="binance",
             timeframe=DNextsEnumTimeframe.one_week,

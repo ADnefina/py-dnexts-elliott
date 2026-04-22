@@ -3,10 +3,10 @@ from datetime import datetime, timedelta
 import numpy as np
 import pandas as pd
 
-from enums.enum_market_trend import EnumMarketTrend
+from dnextsutils.enums import DNextsEnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from utils.price_util import PriceUtil
@@ -144,7 +144,7 @@ class TradeDataDiagonalLeadingGenerator:
 
         tf = DNextsEnumTimeframe(timeframe)
         # 确定蜡烛数量
-        compute_window = StructureUtil.calc_compute_window(wave_type=EnumWaveType.DIAGONAL_LEADING, timeframe=tf)
+        compute_window = StructureUtil.calc_compute_window(wave_type=DNextsEnumWaveType.DIAGONAL_LEADING, timeframe=tf)
         min_w = compute_window.min
         max_w = compute_window.normal
         n_candles = max(min_w, min(max_candle, max_w)) if max_candle is not None else (min_w + max_w) // 2

@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 
 from models.elliott_wave import ElliottWave
-from enums.enum_market_trend import EnumMarketTrend
-from dnextsutils import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNEXTS_TIMEFRAME_SECOND_MAP, DNextsEnumTimeframe
 from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from utils.price_util import PriceUtil
@@ -44,7 +44,7 @@ class TradeDataTriangleContractingGenerator:
     #     wave_option_gen = WaveOptionGenerator5(up_to=15)
     #     job_payload = job_payload.derive(
     #         timeframe=DNextsEnumTimeframe.ONE_WEEK,
-    #         wave_type=EnumWaveType.TRIANGLE_CONTRACTING,
+    #         wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING,
     #     )
     #     wa = WaveAnalyzerCorrective5(df=df, job_payload=job_payload)
 

@@ -1,4 +1,4 @@
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumWaveType
 
 from helpers import make_payload, make_wave
 
@@ -152,4 +152,4 @@ def patch_allowed_child_structure(monkeypatch, module_name, responses):
 
 
 def child_wave_set():
-    return {make_wave(wave_type=EnumWaveType.IMPULSE, gross_movements=[3.0, 1.0, 4.0, 1.0, 5.0])}
+    return {make_wave(wave_type=DNextsEnumWaveType.IMPULSE, gross_movements=[3.0, 1.0, 4.0, 1.0, 5.0])}

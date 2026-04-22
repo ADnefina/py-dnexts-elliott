@@ -1,4 +1,4 @@
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumWaveType
 from rules.wave_rule import WaveRule
 
 
@@ -11,7 +11,7 @@ class TriangleContractingRule(WaveRule):
     #   构造函数
     #
     def __init__(self):
-        super().__init__(EnumWaveType.TRIANGLE_CONTRACTING.value)
+        super().__init__(DNextsEnumWaveType.TRIANGLE_CONTRACTING.value)
 
     #
     #   设置条件

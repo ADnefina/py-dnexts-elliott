@@ -6,14 +6,14 @@ from typing import Optional, Tuple
 
 import ray
 
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.rule_validator import RuleValidator
 from rules.conditions.flat_rule import FlatRule
 from structures.structure_builder import StructureBuilder
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -95,7 +95,7 @@ class FlatStructure(StructureBuilder):
         #   不能的修正结构：收敛三角形、扩张三角形
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEA,
+            child_label=DNextsEnumSubwaveLabel.WAVEA,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveA_timestamp_start,
@@ -105,12 +105,12 @@ class FlatStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
-                EnumWaveType.SIDEWAYS_DOUBLE,
-                EnumWaveType.SIDEWAYS_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+                DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             ],
         )
         if err is not None:
@@ -128,7 +128,7 @@ class FlatStructure(StructureBuilder):
         #   不能的修正结构：收敛三角形、扩张三角形
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEB,
+            child_label=DNextsEnumSubwaveLabel.WAVEB,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveB_timestamp_start,
@@ -138,12 +138,12 @@ class FlatStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
-                EnumWaveType.SIDEWAYS_DOUBLE,
-                EnumWaveType.SIDEWAYS_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+                DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             ],
         )
         if err is not None:
@@ -159,7 +159,7 @@ class FlatStructure(StructureBuilder):
         #   波浪C必须是一个推动浪（Impulse）或终结楔形（Ending Diagonal）
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEC,
+            child_label=DNextsEnumSubwaveLabel.WAVEC,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveC_timestamp_start,
@@ -169,8 +169,8 @@ class FlatStructure(StructureBuilder):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.IMPULSE,
-                EnumWaveType.DIAGONAL_ENDING,
+                DNextsEnumWaveType.IMPULSE,
+                DNextsEnumWaveType.DIAGONAL_ENDING,
             ],
         )
         if err is not None:

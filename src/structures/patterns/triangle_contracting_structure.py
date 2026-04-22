@@ -6,15 +6,15 @@ from typing import Optional, Tuple
 
 import ray
 
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.conditions.triangle_base_rule import TriangleBaseRule
 from rules.rule_validator import RuleValidator
 from rules.conditions.triangle_contracting_rule import TriangleContractingRule
 from structures.patterns.triangle_base_structure import TriangleBaseStructure
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -113,7 +113,7 @@ class TriangleContractingStructure(TriangleBaseStructure):
         #   🍏 收敛三角形（CT）的浪A 始终是基于 锯齿形结构 或 平台型结构
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEA,
+            child_label=DNextsEnumSubwaveLabel.WAVEA,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveA_timestamp_start,
@@ -123,10 +123,10 @@ class TriangleContractingStructure(TriangleBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:
@@ -144,7 +144,7 @@ class TriangleContractingStructure(TriangleBaseStructure):
         #   不能的修正结构：收敛三角形、扩张三角形
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEC,
+            child_label=DNextsEnumSubwaveLabel.WAVEC,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveC_timestamp_start,
@@ -154,12 +154,12 @@ class TriangleContractingStructure(TriangleBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
-                EnumWaveType.SIDEWAYS_DOUBLE,
-                EnumWaveType.SIDEWAYS_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+                DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             ],
         )
         if err is not None:
@@ -177,7 +177,7 @@ class TriangleContractingStructure(TriangleBaseStructure):
         #   不能的修正结构：收敛三角形、扩张三角形
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVED,
+            child_label=DNextsEnumSubwaveLabel.WAVED,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveD_timestamp_start,
@@ -187,12 +187,12 @@ class TriangleContractingStructure(TriangleBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.FLAT,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
-                EnumWaveType.SIDEWAYS_DOUBLE,
-                EnumWaveType.SIDEWAYS_TRIPLE,
+                DNextsEnumWaveType.FLAT,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+                DNextsEnumWaveType.SIDEWAYS_TRIPLE,
             ],
         )
         if err is not None:
@@ -208,7 +208,7 @@ class TriangleContractingStructure(TriangleBaseStructure):
         #   🍏 收敛三角形（CT）的浪E可以是另一个收敛三角形（CT）或锯齿形态家族的结构
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVEE,
+            child_label=DNextsEnumSubwaveLabel.WAVEE,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timestamp_start=waveE_timestamp_start,
@@ -218,10 +218,10 @@ class TriangleContractingStructure(TriangleBaseStructure):
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
-                EnumWaveType.TRIANGLE_CONTRACTING,
-                EnumWaveType.ZIGZAG,
-                EnumWaveType.ZIGZAG_DOUBLE,
-                EnumWaveType.ZIGZAG_TRIPLE,
+                DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+                DNextsEnumWaveType.ZIGZAG,
+                DNextsEnumWaveType.ZIGZAG_DOUBLE,
+                DNextsEnumWaveType.ZIGZAG_TRIPLE,
             ],
         )
         if err is not None:

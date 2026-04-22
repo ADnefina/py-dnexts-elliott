@@ -5,16 +5,16 @@ from typing import Optional, Tuple
 
 import ray
 
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_leading_rule import DiagonalLeadingRule
 from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
 from structures.patterns.diagonal_ending_structure import DiagonalEndingStructure
-from dnextsutils import DNextsLogUtil, DNextsRuntimeUtil
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsLogUtil, DNextsRuntimeUtil
+from dnextsutils.utils import DNextsSysUtil
 from utils.analysis_log_context import prefix_embedded_timestamp_range
 from utils.structure_util import StructureUtil
 
@@ -112,7 +112,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #   💚 引导楔形（LD）中的浪1必须是一个推动浪（Impulse）或另一个引导楔形（LD）
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVE1,
+            child_label=DNextsEnumSubwaveLabel.WAVE1,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
@@ -122,14 +122,14 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         )
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
-            wave_type=EnumWaveType.IMPULSE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave1_detected_waves = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
             diagonal_child_payload = StructureUtil.with_fixed_compute_window(
                 job_payload=child_job_payload,
-                wave_type=EnumWaveType.DIAGONAL_LEADING,
+                wave_type=DNextsEnumWaveType.DIAGONAL_LEADING,
                 timeframe=job_payload.child_timeframe,
             )
             err, wave1_detected_waves = DiagonalLeadingStructure(job_payload=diagonal_child_payload).detect()
@@ -147,7 +147,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #   💚 引导楔形（LD）中的浪3必须是一个推动浪（Impulse）
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVE3,
+            child_label=DNextsEnumSubwaveLabel.WAVE3,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
@@ -157,7 +157,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         )
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
-            wave_type=EnumWaveType.IMPULSE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave3_detected_waves = ImpulseStructure(job_payload=impulse_child_payload).detect()
@@ -175,7 +175,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #   💚 引导楔形（LD）中的浪5必须是一个推动浪（Impulse）或终结楔形（ED）
         #
         child_job_payload = job_payload.derive_child(
-            child_label=EnumSubwaveLabel.WAVE5,
+            child_label=DNextsEnumSubwaveLabel.WAVE5,
             parent_job_id=job_payload.job_id,
             parent_candidate_id=elliott_wave.candidate_id,
             timeframe=job_payload.child_timeframe,
@@ -185,14 +185,14 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         )
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
-            wave_type=EnumWaveType.IMPULSE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave5_detected_waves = ImpulseStructure(job_payload=impulse_child_payload).detect()
         if err is not None:
             diagonal_child_payload = StructureUtil.with_fixed_compute_window(
                 job_payload=child_job_payload,
-                wave_type=EnumWaveType.DIAGONAL_ENDING,
+                wave_type=DNextsEnumWaveType.DIAGONAL_ENDING,
                 timeframe=job_payload.child_timeframe,
             )
             err, wave5_detected_waves = DiagonalEndingStructure(job_payload=diagonal_child_payload).detect()

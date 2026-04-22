@@ -4,11 +4,11 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
-from enums.enum_wave_category import EnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveCategory
 from models.job_payload import JobPayload
-from dnextsutils import DNextsSysUtil
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveType
 from waves.core import find_peak, find_valley
 
 
@@ -17,7 +17,7 @@ class WaveAnalyzer(ABC):
         self,
         job_payload: JobPayload,
         df: pd.DataFrame,
-        wave_category: EnumWaveCategory,
+        wave_category: DNextsEnumWaveCategory,
     ):
         if not isinstance(job_payload, JobPayload):
             raise ValueError(f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid job_payload")
@@ -83,15 +83,15 @@ class WaveAnalyzer(ABC):
         #
         if self.job_payload.wave_type in [
             #   驱动浪
-            EnumWaveType.IMPULSE,  #   标准推动浪
-            EnumWaveType.DIAGONAL_LEADING,  #   引导楔形
-            EnumWaveType.DIAGONAL_ENDING,  #   终结楔形
+            DNextsEnumWaveType.IMPULSE,  #   标准推动浪
+            DNextsEnumWaveType.DIAGONAL_LEADING,  #   引导楔形
+            DNextsEnumWaveType.DIAGONAL_ENDING,  #   终结楔形
             #   调整浪
-            EnumWaveType.ZIGZAG,  #   锯齿
-            EnumWaveType.ZIGZAG_DOUBLE,  #   双锯齿
-            EnumWaveType.ZIGZAG_TRIPLE,  #   三锯齿
+            DNextsEnumWaveType.ZIGZAG,  #   锯齿
+            DNextsEnumWaveType.ZIGZAG_DOUBLE,  #   双锯齿
+            DNextsEnumWaveType.ZIGZAG_TRIPLE,  #   三锯齿
         ]:
-            if EnumMarketTrend.UPTREND == self.job_payload.market_trend:
+            if DNextsEnumMarketTrend.UPTREND == self.job_payload.market_trend:
                 #   牛市整体向上
                 #   起点为浪1的最低价
                 return self.get_lowest_price_index()
@@ -101,11 +101,11 @@ class WaveAnalyzer(ABC):
                 return self.get_highest_price_index()
 
         elif self.job_payload.wave_type in [
-            EnumWaveType.TRIANGLE_CONTRACTING,
-            EnumWaveType.TRIANGLE_EXPANDING,
-            EnumWaveType.FLAT,
-            EnumWaveType.SIDEWAYS_DOUBLE,
-            EnumWaveType.SIDEWAYS_TRIPLE,
+            DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+            DNextsEnumWaveType.TRIANGLE_EXPANDING,
+            DNextsEnumWaveType.FLAT,
+            DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+            DNextsEnumWaveType.SIDEWAYS_TRIPLE,
         ]:
             #   牛市、熊市均横向整理，无法通过极值确定起点
             #   起点为第一个浪的起点，即索引为 0 的点

@@ -1,11 +1,11 @@
 import numpy as np
 import pandas as pd
 import pytest
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from waves.analyzers.wave_analyzer_motive import WaveAnalyzerMotive
 from waves.mono_wave_down import MonoWaveDown
@@ -27,9 +27,9 @@ def _motive_df():
 
 def _payload(pivot_timestamps=None):
     return JobPayload(
-        market_trend=EnumMarketTrend.UPTREND,
-        wave_category=EnumWaveCategory.MOTIVE,
-        wave_type=EnumWaveType.IMPULSE,
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
+        wave_type=DNextsEnumWaveType.IMPULSE,
         pair="BTC/USDT",
         exchange="binance",
         timeframe=DNextsEnumTimeframe.one_day,
@@ -49,9 +49,9 @@ def test_find_up_motive_wave_with_pivot_timestamps_builds_five_subwaves():
     wave = analyzer.find_up_motive_wave(wave_option_values=[0, 0, 0, 0, 0])
 
     assert wave is not None
-    assert wave.market_trend == EnumMarketTrend.UPTREND
-    assert wave.wave_category == EnumWaveCategory.MOTIVE
-    assert wave.wave_type == EnumWaveType.IMPULSE
+    assert wave.market_trend == DNextsEnumMarketTrend.UPTREND
+    assert wave.wave_category == DNextsEnumWaveCategory.MOTIVE
+    assert wave.wave_type == DNextsEnumWaveType.IMPULSE
     assert [subwave.idx_start for subwave in wave.subwaves] == [0, 2, 4, 6, 8]
     assert [subwave.idx_end for subwave in wave.subwaves] == [2, 4, 6, 8, 10]
     assert [type(subwave) for subwave in wave.subwaves] == [

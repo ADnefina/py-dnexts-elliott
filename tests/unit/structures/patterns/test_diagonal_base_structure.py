@@ -1,5 +1,5 @@
-from enums.enum_subwave_label import EnumSubwaveLabel
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumSubwaveLabel
+from dnextsutils.enums import DNextsEnumWaveType
 from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
 
 from helpers import make_wave
@@ -18,7 +18,7 @@ def test_check_rules_delegates_to_diagonal_base_rule(monkeypatch):
     assert_rule_delegates(
         monkeypatch,
         DiagonalBaseStructure,
-        EnumWaveType.DIAGONAL_LEADING,
+        DNextsEnumWaveType.DIAGONAL_LEADING,
         "structures.patterns.diagonal_base_structure",
         ["DiagonalBaseRule"],
         instance_factory=base_instance,
@@ -29,21 +29,21 @@ def test_detect_waves_success_and_errors(monkeypatch):
     assert_detect_success(
         monkeypatch,
         DiagonalBaseStructure,
-        EnumWaveType.DIAGONAL_LEADING,
+        DNextsEnumWaveType.DIAGONAL_LEADING,
         "build_motive_waves",
         instance_factory=base_instance,
     )
     assert_detect_builder_error(
         monkeypatch,
         DiagonalBaseStructure,
-        EnumWaveType.DIAGONAL_LEADING,
+        DNextsEnumWaveType.DIAGONAL_LEADING,
         "build_motive_waves",
         instance_factory=base_instance,
     )
     assert_detect_validation_empty(
         monkeypatch,
         DiagonalBaseStructure,
-        EnumWaveType.DIAGONAL_LEADING,
+        DNextsEnumWaveType.DIAGONAL_LEADING,
         "build_motive_waves",
         instance_factory=base_instance,
     )
@@ -54,8 +54,8 @@ def test_check_geometries_success_and_each_failure(monkeypatch):
         "structures.patterns.diagonal_base_structure.DiagonalGeometryChecker",
         FakeDiagonalGeometryChecker,
     )
-    structure = base_instance(DiagonalBaseStructure, EnumWaveType.DIAGONAL_LEADING)
-    wave = make_wave(wave_type=EnumWaveType.DIAGONAL_LEADING)
+    structure = base_instance(DiagonalBaseStructure, DNextsEnumWaveType.DIAGONAL_LEADING)
+    wave = make_wave(wave_type=DNextsEnumWaveType.DIAGONAL_LEADING)
 
     FakeDiagonalGeometryChecker.responses = {
         "check_diagonals_within_channel": True,
@@ -83,24 +83,24 @@ def test_check_children_passes_expected_labels_and_parent_candidate_id(monkeypat
         monkeypatch,
         "structures.patterns.diagonal_base_structure",
         [
-            (None, [EnumWaveType.FLAT]),
-            (None, [EnumWaveType.FLAT]),
-            (None, [EnumWaveType.DIAGONAL_LEADING]),
+            (None, [DNextsEnumWaveType.FLAT]),
+            (None, [DNextsEnumWaveType.FLAT]),
+            (None, [DNextsEnumWaveType.DIAGONAL_LEADING]),
             ("not ending", []),
         ],
     )
 
-    err, valid = base_instance(DiagonalBaseStructure, EnumWaveType.DIAGONAL_LEADING).check_children(
-        make_wave(wave_type=EnumWaveType.DIAGONAL_LEADING, candidate_id=123)
+    err, valid = base_instance(DiagonalBaseStructure, DNextsEnumWaveType.DIAGONAL_LEADING).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.DIAGONAL_LEADING, candidate_id=123)
     )
 
     assert err is None
     assert valid is True
     assert [call[0] for call in calls] == [
-        EnumSubwaveLabel.WAVE2,
-        EnumSubwaveLabel.WAVE4,
-        EnumSubwaveLabel.WAVE1,
-        EnumSubwaveLabel.WAVE5,
+        DNextsEnumSubwaveLabel.WAVE2,
+        DNextsEnumSubwaveLabel.WAVE4,
+        DNextsEnumSubwaveLabel.WAVE1,
+        DNextsEnumSubwaveLabel.WAVE5,
     ]
     assert {call[1] for call in calls} == {123}
 
@@ -110,15 +110,15 @@ def test_check_children_rejects_leading_diagonal_wave1_with_ending_diagonal_wave
         monkeypatch,
         "structures.patterns.diagonal_base_structure",
         [
-            (None, [EnumWaveType.FLAT]),
-            (None, [EnumWaveType.FLAT]),
-            (None, [EnumWaveType.DIAGONAL_LEADING]),
-            (None, [EnumWaveType.DIAGONAL_ENDING]),
+            (None, [DNextsEnumWaveType.FLAT]),
+            (None, [DNextsEnumWaveType.FLAT]),
+            (None, [DNextsEnumWaveType.DIAGONAL_LEADING]),
+            (None, [DNextsEnumWaveType.DIAGONAL_ENDING]),
         ],
     )
 
-    err, valid = base_instance(DiagonalBaseStructure, EnumWaveType.DIAGONAL_LEADING).check_children(
-        make_wave(wave_type=EnumWaveType.DIAGONAL_LEADING, candidate_id=123)
+    err, valid = base_instance(DiagonalBaseStructure, DNextsEnumWaveType.DIAGONAL_LEADING).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.DIAGONAL_LEADING, candidate_id=123)
     )
 
     assert valid is False

@@ -1,7 +1,7 @@
 import json
 from typing import List
 
-from dnextsutils import DNextsSysUtil
+from dnextsutils.utils import DNextsSysUtil
 
 
 #

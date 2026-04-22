@@ -7,17 +7,22 @@ from database import get_session
 from entities.analysis_candidates import AnalysisCandidates
 from entities.analysis_jobs import AnalysisJobs
 
-from enums.enum_check_type import EnumCheckType, is_valid_enum_check_type, is_valid_enum_check_type_list, to_enum_check_type
-from dnextsutils import get_dnexts_enum_timeframe_value
-from enums.enum_wave_type import EnumWaveType, is_valid_enum_wave_type, to_enum_wave_type
+from dnextsutils.enums import (
+    DNextsEnumCheckType,
+    is_valid_dnexts_enum_check_type,
+    is_valid_dnexts_enum_check_type_list,
+    to_dnexts_enum_check_type,
+)
+from dnextsutils.enums import get_dnexts_enum_timeframe_value
+from dnextsutils.enums import DNextsEnumWaveType, is_valid_dnexts_enum_wave_type, to_dnexts_enum_wave_type
 from models.detect_result import DetectResult
 from models.elliott_wave import ElliottWave
 from models.job_payload import JobPayload
 from options.wave_option import WaveOption
-from dnextsutils import DNextsDatetimeUtil
-from dnextsutils import DNextsLogUtil
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsLogUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
 from utils.job_cache_key_util import JobCacheKeyUtil
 
 
@@ -70,7 +75,7 @@ class PgAnalysisService:
         timestamp_start_str = DNextsDatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_start)
         timestamp_end_str = DNextsDatetimeUtil.format_utc_timestamp(timestamp=payload.timestamp_end)
 
-        target_wave_type = to_enum_wave_type(payload.wave_type)
+        target_wave_type = to_dnexts_enum_wave_type(payload.wave_type)
 
         #   build job_cache_key
         job_cache_key = JobCacheKeyUtil.build(payload)
@@ -130,13 +135,13 @@ class PgAnalysisService:
         #
         #   从 result 中提取 wave_type、wave_count
         #
-        wave_type: EnumWaveType = None
+        wave_type: DNextsEnumWaveType = None
         wave_count: int = 0
         if isinstance(result, DetectResult) and isinstance(result.elliott_wave_set, set):
             elliott_wave: ElliottWave
             for elliott_wave in result.elliott_wave_set:
-                if is_valid_enum_wave_type(elliott_wave.wave_type):
-                    wave_type = to_enum_wave_type(elliott_wave.wave_type)
+                if is_valid_dnexts_enum_wave_type(elliott_wave.wave_type):
+                    wave_type = to_dnexts_enum_wave_type(elliott_wave.wave_type)
                     break
             wave_count = len(result.elliott_wave_set)
 
@@ -175,7 +180,7 @@ class PgAnalysisService:
         self,
         id: int,
         current_result: DetectResult = None,
-        current_passed: List[EnumCheckType] = None,
+        current_passed: List[DNextsEnumCheckType] = None,
     ) -> Tuple[Optional[str], int]:
         """
         用于更新当前timeframe的波浪计算结果，不考虑下钻
@@ -189,20 +194,20 @@ class PgAnalysisService:
                 msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid current_result={ current_result }"
                 return msg, -1
         if current_passed is not None:
-            if not is_valid_enum_check_type_list(current_passed):
+            if not is_valid_dnexts_enum_check_type_list(current_passed):
                 msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid current_passed={ current_passed }"
                 return msg, -1
 
         #
         #   从 result 中提取 wave_type、wave_count
         #
-        current_wave_type: EnumWaveType = None
+        current_wave_type: DNextsEnumWaveType = None
         current_wave_count: int = 0
         if isinstance(current_result, DetectResult) and isinstance(current_result.elliott_wave_set, set):
             elliott_wave: ElliottWave
             for elliott_wave in current_result.elliott_wave_set:
-                if is_valid_enum_wave_type(elliott_wave.wave_type):
-                    current_wave_type = to_enum_wave_type(elliott_wave.wave_type)
+                if is_valid_dnexts_enum_wave_type(elliott_wave.wave_type):
+                    current_wave_type = to_dnexts_enum_wave_type(elliott_wave.wave_type)
                     break
             current_wave_count = len(current_result.elliott_wave_set)
 
@@ -215,7 +220,7 @@ class PgAnalysisService:
         #
         current_passed_json = json.dumps([])  # 默认值 [] 表示“已计算但无通过项”
         if current_passed is not None:
-            current_passed_json = json.dumps([to_enum_check_type(x).value for x in current_passed])
+            current_passed_json = json.dumps([to_dnexts_enum_check_type(x).value for x in current_passed])
 
         with get_session() as session:
             with session.begin():
@@ -343,7 +348,7 @@ class PgAnalysisService:
         self,
         id: int,
         elliott_wave: ElliottWave = None,
-        error_type: EnumCheckType = None,
+        error_type: DNextsEnumCheckType = None,
         error_desc: str = None,
     ) -> Tuple[Optional[str], int]:
         """
@@ -356,7 +361,7 @@ class PgAnalysisService:
                 msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid elliott_wave"
                 return msg, -1
         if error_type is not None:
-            if not is_valid_enum_check_type(error_type):
+            if not is_valid_dnexts_enum_check_type(error_type):
                 msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid error_type={ error_type }"
                 return msg, -1
         if error_desc is not None:
@@ -371,7 +376,7 @@ class PgAnalysisService:
             return msg, -1
 
         #
-        error_type = to_enum_check_type(error_type)
+        error_type = to_dnexts_enum_check_type(error_type)
         with get_session() as session:
             with session.begin():
                 res = session.execute(
@@ -528,9 +533,9 @@ class PgAnalysisService:
                 continue
             seen_wave_options.add(wave_option)
 
-            if error_type is not None and not is_valid_enum_check_type(error_type):
+            if error_type is not None and not is_valid_dnexts_enum_check_type(error_type):
                 return f"{ method_name } :: invalid error_type={ error_type }", {}
-            error_type = to_enum_check_type(error_type)
+            error_type = to_dnexts_enum_check_type(error_type)
 
             if error_desc is not None and not isinstance(error_desc, str):
                 return f"{ method_name } :: invalid error_desc={ error_desc }", {}
@@ -604,7 +609,7 @@ class PgAnalysisService:
         ana_job_id: int,
         wave_option: WaveOption,
         elliott_wave: ElliottWave = None,
-        error_type: EnumCheckType = None,
+        error_type: DNextsEnumCheckType = None,
         error_desc: str = None,
     ) -> Tuple[Optional[str], int]:
         method_name = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() }"
@@ -623,7 +628,7 @@ class PgAnalysisService:
                 msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid elliott_wave"
                 return msg, -1
         if error_type is not None:
-            if not is_valid_enum_check_type(error_type):
+            if not is_valid_dnexts_enum_check_type(error_type):
                 msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid error_type={ error_type }"
                 return msg, -1
         if error_desc is not None:
@@ -631,7 +636,7 @@ class PgAnalysisService:
                 msg = f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid error_desc={ error_desc }"
                 return msg, -1
 
-        error_type = to_enum_check_type(error_type)
+        error_type = to_dnexts_enum_check_type(error_type)
         with get_session() as session:
             with session.begin():  # 自动事务管理
                 res = session.execute(

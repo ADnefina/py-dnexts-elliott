@@ -1,4 +1,4 @@
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumWaveType
 from rules.wave_rule import WaveRule
 
 
@@ -14,7 +14,7 @@ class ImpulseRule(WaveRule):
     #   构造函数
     #
     def __init__(self):
-        super().__init__(EnumWaveType.IMPULSE.value)
+        super().__init__(DNextsEnumWaveType.IMPULSE.value)
 
     #
     #   设置条件

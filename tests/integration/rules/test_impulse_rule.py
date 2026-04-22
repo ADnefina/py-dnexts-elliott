@@ -1,24 +1,24 @@
 from collections.abc import KeysView
 from typing import Set
-from enums.enum_market_trend import EnumMarketTrend
+from dnextsutils.enums import DNextsEnumMarketTrend
 from models.elliott_wave import ElliottWave
-from dnextsutils import DNextsEnumTimeframe, to_dnexts_enum_timeframe
-from enums.enum_wave_category import to_enum_wave_category
-from enums.enum_wave_type import EnumWaveType, to_enum_wave_type
+from dnextsutils.enums import DNextsEnumTimeframe, to_dnexts_enum_timeframe
+from dnextsutils.enums import to_dnexts_enum_wave_category
+from dnextsutils.enums import DNextsEnumWaveType, to_dnexts_enum_wave_type
 from models.job_payload import JobPayload
 from rules.conditions.impulse_rule import ImpulseRule
 from rules.rule_validator import RuleValidator
 from tests.fixtures.generators.trade_data_impulse_generator import TradeDataImpulseGenerator
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
 from utils.plot_util import PlotUtil
 
 
 def test_draw_impulse_chart():
-    for market_trend in [EnumMarketTrend.UPTREND]:
+    for market_trend in [DNextsEnumMarketTrend.UPTREND]:
         #
         job_payload = JobPayload(
             market_trend=market_trend,
-            wave_type=EnumWaveType.IMPULSE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
             pair="BTC/USDT",
             exchange="binance",
             timeframe=DNextsEnumTimeframe.one_week,
@@ -51,8 +51,8 @@ def test_draw_impulse_chart():
         for wave in elliott_wave_set:
             chart_title = (
                 f"[{wave.wave_timestamp_start} ~ {wave.wave_timestamp_end}] "
-                f"cat: { to_enum_wave_category(wave.wave_category).value } / "
-                f"type: { to_enum_wave_type(wave.wave_type).value } / "
+                f"cat: { to_dnexts_enum_wave_category(wave.wave_category).value } / "
+                f"type: { to_dnexts_enum_wave_type(wave.wave_type).value } / "
                 f"tf: { to_dnexts_enum_timeframe(wave.timeframe).value } / "
                 f"opt: {wave.wave_option}"
             )
@@ -65,11 +65,11 @@ def test_draw_impulse_chart():
 
 
 def test_all_rules():
-    for market_trend in [EnumMarketTrend.UPTREND]:
+    for market_trend in [DNextsEnumMarketTrend.UPTREND]:
         #
         job_payload = JobPayload(
             market_trend=market_trend,
-            wave_type=EnumWaveType.IMPULSE,
+            wave_type=DNextsEnumWaveType.IMPULSE,
             pair="BTC/USDT",
             exchange="binance",
             timeframe=DNextsEnumTimeframe.one_week,

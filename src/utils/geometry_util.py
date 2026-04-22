@@ -2,7 +2,7 @@ from typing import Optional, Tuple
 
 from models.elliott_channel_points import ElliottChannelPoints
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
-from enums.enum_market_trend import EnumMarketTrend
+from dnextsutils.enums import DNextsEnumMarketTrend
 
 
 class GeometryUtil:
@@ -20,7 +20,7 @@ class GeometryUtil:
         wave3 = elliott_wave.subwaves[2]
         wave4 = elliott_wave.subwaves[3]
 
-        if EnumMarketTrend.UPTREND == elliott_wave.market_trend:
+        if DNextsEnumMarketTrend.UPTREND == elliott_wave.market_trend:
             #   上升楔形，牛市
             #   上轨：Wave1 高点 -> Wave3 高点
             #   下轨：Wave2 低点 -> Wave4 低点
@@ -30,7 +30,7 @@ class GeometryUtil:
                 lower_p1=(wave2.low_time, wave2.low),
                 lower_p2=(wave4.low_time, wave4.low),
             )
-        elif EnumMarketTrend.DOWNTREND == elliott_wave.market_trend:
+        elif DNextsEnumMarketTrend.DOWNTREND == elliott_wave.market_trend:
             #   下降楔形，熊市
             #   上轨：Wave2 高点 -> Wave4 高点
             #   下轨：Wave1 低点 -> Wave3 低点

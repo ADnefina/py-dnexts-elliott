@@ -10,25 +10,23 @@ from dnextscompute import RayRunCheckpoint
 import pandas as pd
 import ray
 from database import pg_advisory_lock
-from enums.enum_check_type import EnumCheckType
+from dnextsutils.enums import DNextsEnumCheckType
 from models.detect_result import DetectResult
-from enums.enum_wave_result import WAVE_RESULT_TRUNCATED_FIFTH_LABEL, EnumWaveResult
+from dnextsutils.enums import WAVE_RESULT_TRUNCATED_FIFTH_LABEL, DNextsEnumWaveResult
 from models.job_payload import JobPayload
 
 from models.elliott_wave import ElliottWave
-from enums.enum_wave_type import (
-    get_subwave_size_by_wave_type,
-)
+from dnextsutils.enums import get_dnexts_subwave_size_by_wave_type
 from services.data.pg_analysis_service import PgAnalysisService
 from services.data.pg_price_service import PgPriceService
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
 from utils.structure_util import StructureUtil
 from utils.job_cache_key_util import JobCacheKeyUtil
-from dnextsutils import DNextsTimeframeUtil
-from dnextsutils import DNextsLogUtil
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTypeUtil
-from dnextsutils import DNextsYmlConfigUtil
+from dnextsutils.utils import DNextsTimeframeUtil
+from dnextsutils.utils import DNextsLogUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTypeUtil
+from dnextsutils.utils import DNextsYmlConfigUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import (
     payload_context,
@@ -61,7 +59,7 @@ def check_rules_chunk(
     for elliott_wave in elliott_waves:
         if elliott_wave.err is None:
             err, valid_rules = structure_ins.check_rules(elliott_wave=elliott_wave)
-            elliott_wave.err = None if valid_rules else f"{ EnumCheckType.rules.value }::{ err }"
+            elliott_wave.err = None if valid_rules else f"{ DNextsEnumCheckType.rules.value }::{ err }"
     #
     return elliott_waves
 
@@ -90,7 +88,7 @@ def check_geometries_chunk(
             err, valid_rules = structure_ins.check_geometries(
                 elliott_wave=elliott_wave,
             )
-            elliott_wave.err = None if valid_rules else f"{ EnumCheckType.geometries.value }::{ err }"
+            elliott_wave.err = None if valid_rules else f"{ DNextsEnumCheckType.geometries.value }::{ err }"
     #
     return elliott_waves
 
@@ -124,7 +122,7 @@ def check_children_chunk(
             err, valid_children = structure_ins.check_children(
                 elliott_wave=elliott_wave,
             )
-            elliott_wave.err = None if valid_children else f"{ EnumCheckType.children.value }::{ err }"
+            elliott_wave.err = None if valid_children else f"{ DNextsEnumCheckType.children.value }::{ err }"
     #
     return elliott_waves
 
@@ -165,7 +163,7 @@ class StructureBase(ABC):
             )
 
         #   波浪有几浪，例如：5 = 1-2-3-4-5浪；3 = A-B-C浪，W-X-Y浪等
-        self.subwave_size: int = get_subwave_size_by_wave_type(wave_type=self.job_payload.wave_type)
+        self.subwave_size: int = get_dnexts_subwave_size_by_wave_type(wave_type=self.job_payload.wave_type)
 
         #
         #   获取计算窗口信息
@@ -441,7 +439,7 @@ class StructureBase(ABC):
 
         find_wave_count = len(elliott_waves)
         candidate_wave_count = find_wave_count
-        current_passed: List[EnumCheckType] = []
+        current_passed: List[DNextsEnumCheckType] = []
 
         def _passed_wave_count(waves: List[ElliottWave]) -> int:
             return len([wave for wave in waves if wave.err is None])
@@ -541,7 +539,7 @@ class StructureBase(ABC):
         rules_failed_count = max(remaining_checkable_count - rules_passed_count, 0)
         if rules_passed_count > 0:
             # 有 rules 检测通过的波浪
-            current_passed.append(EnumCheckType.rules)
+            current_passed.append(DNextsEnumCheckType.rules)
 
         DNextsLogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[R] after rules-check, "
@@ -584,7 +582,7 @@ class StructureBase(ABC):
             for v_waves in ray.get(futures):
                 for wave in v_waves:
                     verified_waves.append(wave)
-                    if DNextsTypeUtil.is_non_empty_str(wave.err) and wave.err.startswith(f"{EnumCheckType.geometries.value}::"):
+                    if DNextsTypeUtil.is_non_empty_str(wave.err) and wave.err.startswith(f"{DNextsEnumCheckType.geometries.value}::"):
                         geometries_error_set.add(wave.err)
             #
             elliott_waves = verified_waves
@@ -594,7 +592,7 @@ class StructureBase(ABC):
         geometries_failed_count = max(remaining_checkable_count - geometries_passed_count, 0)
         if self.config_check_geometries and geometries_passed_count > 0:
             #   有 geometries 验证通过
-            current_passed.append(EnumCheckType.geometries)
+            current_passed.append(DNextsEnumCheckType.geometries)
 
         DNextsLogUtil.debug(
             f"{ method_name } :: ⚡️🐟🐟[G] after geometries-check, "
@@ -652,12 +650,12 @@ class StructureBase(ABC):
             wave: ElliottWave
             for wave in v_waves:
                 if wave.err is None:
-                    wave.wave_result = EnumWaveResult.FULL_SUCCESSFUL
+                    wave.wave_result = DNextsEnumWaveResult.FULL_SUCCESSFUL
                 elif DNextsTypeUtil.is_non_empty_str(wave.err):
                     if WAVE_RESULT_TRUNCATED_FIFTH_LABEL in wave.err:
                         #   截断的第五浪
-                        wave.wave_result = EnumWaveResult.TRUNCATED_SUCCESSFUL
-                    elif wave.err.startswith(f"{EnumCheckType.children.value}::"):
+                        wave.wave_result = DNextsEnumWaveResult.TRUNCATED_SUCCESSFUL
+                    elif wave.err.startswith(f"{DNextsEnumCheckType.children.value}::"):
                         children_error_set.add(wave.err)
                 #
                 verified_waves.append(wave)

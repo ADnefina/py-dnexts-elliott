@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Optional, Tuple
 import numpy as np
-from dnextsutils import DNextsDatetimeUtil
+from dnextsutils.utils import DNextsDatetimeUtil
 from waves.core import (
     find_valley,
     find_next_lower_valley,

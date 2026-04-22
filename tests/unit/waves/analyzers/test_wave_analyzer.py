@@ -1,11 +1,11 @@
 import numpy as np
 import pandas as pd
 import pytest
-from dnextsutils import DNextsEnumTimeframe
+from dnextsutils.enums import DNextsEnumTimeframe
 
-from enums.enum_market_trend import EnumMarketTrend
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import EnumWaveType
+from dnextsutils.enums import DNextsEnumMarketTrend
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from waves.analyzers.wave_analyzer import WaveAnalyzer
 
@@ -22,10 +22,10 @@ def _df():
     )
 
 
-def _payload(market_trend=EnumMarketTrend.UPTREND, wave_type=EnumWaveType.IMPULSE):
+def _payload(market_trend=DNextsEnumMarketTrend.UPTREND, wave_type=DNextsEnumWaveType.IMPULSE):
     return JobPayload(
         market_trend=market_trend,
-        wave_category=EnumWaveCategory.MOTIVE,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
         wave_type=wave_type,
         pair="BTC/USDT",
         exchange="binance",
@@ -38,7 +38,7 @@ def _payload(market_trend=EnumMarketTrend.UPTREND, wave_type=EnumWaveType.IMPULS
 
 
 def test_wave_analyzer_initializes_ohlc_arrays_and_motive_uptrend_start_index():
-    analyzer = WaveAnalyzer(job_payload=_payload(), df=_df(), wave_category=EnumWaveCategory.MOTIVE)
+    analyzer = WaveAnalyzer(job_payload=_payload(), df=_df(), wave_category=DNextsEnumWaveCategory.MOTIVE)
 
     assert analyzer.size == 6
     assert analyzer.idx_start == 4
@@ -50,9 +50,9 @@ def test_wave_analyzer_initializes_ohlc_arrays_and_motive_uptrend_start_index():
 
 def test_wave_analyzer_motive_downtrend_uses_highest_price_start_index():
     analyzer = WaveAnalyzer(
-        job_payload=_payload(market_trend=EnumMarketTrend.DOWNTREND),
+        job_payload=_payload(market_trend=DNextsEnumMarketTrend.DOWNTREND),
         df=_df(),
-        wave_category=EnumWaveCategory.MOTIVE,
+        wave_category=DNextsEnumWaveCategory.MOTIVE,
     )
 
     assert analyzer.idx_start == 5
@@ -60,16 +60,16 @@ def test_wave_analyzer_motive_downtrend_uses_highest_price_start_index():
 
 def test_wave_analyzer_sideways_wave_type_starts_at_zero():
     analyzer = WaveAnalyzer(
-        job_payload=_payload(wave_type=EnumWaveType.FLAT),
+        job_payload=_payload(wave_type=DNextsEnumWaveType.FLAT),
         df=_df(),
-        wave_category=EnumWaveCategory.CORRECTIVE,
+        wave_category=DNextsEnumWaveCategory.CORRECTIVE,
     )
 
     assert analyzer.idx_start == 0
 
 
 def test_wave_analyzer_finds_first_peak_and_valley():
-    analyzer = WaveAnalyzer(job_payload=_payload(), df=_df(), wave_category=EnumWaveCategory.MOTIVE)
+    analyzer = WaveAnalyzer(job_payload=_payload(), df=_df(), wave_category=DNextsEnumWaveCategory.MOTIVE)
 
     assert analyzer.find_first_peak_index() == 2
     assert analyzer.find_first_valley_index() == 1
@@ -77,11 +77,11 @@ def test_wave_analyzer_finds_first_peak_and_valley():
 
 def test_wave_analyzer_rejects_invalid_inputs():
     with pytest.raises(ValueError, match="invalid job_payload"):
-        WaveAnalyzer(job_payload=None, df=_df(), wave_category=EnumWaveCategory.MOTIVE)
+        WaveAnalyzer(job_payload=None, df=_df(), wave_category=DNextsEnumWaveCategory.MOTIVE)
 
     with pytest.raises(ValueError, match="invalid df"):
         WaveAnalyzer(
             job_payload=_payload(),
             df=pd.DataFrame({"timestamp": [1690000000000], "open": [1.0]}),
-            wave_category=EnumWaveCategory.MOTIVE,
+            wave_category=DNextsEnumWaveCategory.MOTIVE,
         )

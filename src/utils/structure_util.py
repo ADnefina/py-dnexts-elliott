@@ -2,26 +2,25 @@ from typing import Generator, List, Optional, Tuple
 from typing import TYPE_CHECKING
 import importlib
 import ray
-from enums.enum_check_type import EnumCheckType
-from enums.enum_structure_type import STRUCTURE_CLASS_NAME_TYPE_MAP, is_valid_structure_class_name
+from dnextsutils.enums import DNextsEnumCheckType
+from dnextsutils.enums import DNEXTS_STRUCTURE_CLASS_NAME_TYPE_MAP, is_valid_dnexts_structure_class_name
 
-from dnextsutils import DNextsEnumTimeframe, DNextsYmlConfigUtil, is_valid_dnexts_enum_timeframe, to_dnexts_enum_timeframe
-from enums.enum_wave_category import EnumWaveCategory
-from enums.enum_wave_type import (
-    EnumWaveType,
-    get_subwave_size_by_wave_type,
-    is_corrective_structure,
-    is_motive_structure,
-    is_valid_enum_wave_type,
-    to_enum_wave_type,
+from dnextsutils.enums import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe, to_dnexts_enum_timeframe
+from dnextsutils.utils import DNextsYmlConfigUtil
+from dnextsutils.enums import DNextsEnumWaveCategory
+from dnextsutils.enums import (
+    DNextsEnumWaveType,
+    get_dnexts_subwave_size_by_wave_type,
+    is_valid_dnexts_enum_wave_type,
+    to_dnexts_enum_wave_type,
 )
 from models.compute_window import ComputeWindow
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
 from models.job_payload import JobPayload
 
-from dnextsutils import DNextsSysUtil
-from dnextsutils import DNextsTimeframeUtil
-from dnextsutils import DNextsTypeUtil
+from dnextsutils.utils import DNextsSysUtil
+from dnextsutils.utils import DNextsTimeframeUtil
+from dnextsutils.utils import DNextsTypeUtil
 from utils.analysis_event_logger import AnalysisEventLogger
 from utils.analysis_log_context import payload_context, result_summary, summarize_error, wave_context
 
@@ -37,7 +36,7 @@ class StructureUtil:
     #
     @staticmethod
     def calc_compute_window(
-        wave_type: EnumWaveType,
+        wave_type: DNextsEnumWaveType,
         timeframe: DNextsEnumTimeframe,
         skip: int = 15,
         min_candles: int = 3,
@@ -110,14 +109,14 @@ class StructureUtil:
         #
         #   1. 统一枚举类型
         #
-        #   外部调用可能传入 EnumWaveType，也可能传入字符串；
+        #   外部调用可能传入 DNextsEnumWaveType，也可能传入字符串；
         #   timeframe 也可能是 DNextsEnumTimeframe 或字符串。
         #   这里统一转成 enum，避免后续 dict lookup 出错。
         #
-        wave_type = to_enum_wave_type(wave_type)
+        wave_type = to_dnexts_enum_wave_type(wave_type)
         timeframe = to_dnexts_enum_timeframe(timeframe)
 
-        if not is_valid_enum_wave_type(wave_type):
+        if not is_valid_dnexts_enum_wave_type(wave_type):
             raise ValueError(f"{method_name} :: invalid wave_type={wave_type}")
 
         if not is_valid_dnexts_enum_timeframe(timeframe):
@@ -141,7 +140,7 @@ class StructureUtil:
         #   TRIPLE:
         #       5 个子浪
         #
-        subwave_count = get_subwave_size_by_wave_type(wave_type)
+        subwave_count = get_dnexts_subwave_size_by_wave_type(wave_type)
         if not DNextsTypeUtil.is_int(subwave_count) or subwave_count <= 0:
             raise ValueError(f"{method_name} :: failed to get subwave_count, wave_type={wave_type}")
 
@@ -161,17 +160,17 @@ class StructureUtil:
         #       但 W / Y 往往本身又是子结构，所以保留更高的最低窗口。
         #
         min_floor_by_wave_type = {
-            EnumWaveType.IMPULSE: 5 * min_candles,
-            EnumWaveType.DIAGONAL_LEADING: 5 * min_candles,
-            EnumWaveType.DIAGONAL_ENDING: 5 * min_candles,
-            EnumWaveType.TRIANGLE_CONTRACTING: 5 * min_candles,
-            EnumWaveType.TRIANGLE_EXPANDING: 5 * min_candles,
-            EnumWaveType.FLAT: 3 * min_candles,
-            EnumWaveType.ZIGZAG: 3 * min_candles,
-            EnumWaveType.ZIGZAG_DOUBLE: max(20, 3 * min_candles),
-            EnumWaveType.SIDEWAYS_DOUBLE: max(20, 3 * min_candles),
-            EnumWaveType.ZIGZAG_TRIPLE: max(30, 5 * min_candles),
-            EnumWaveType.SIDEWAYS_TRIPLE: max(30, 5 * min_candles),
+            DNextsEnumWaveType.IMPULSE: 5 * min_candles,
+            DNextsEnumWaveType.DIAGONAL_LEADING: 5 * min_candles,
+            DNextsEnumWaveType.DIAGONAL_ENDING: 5 * min_candles,
+            DNextsEnumWaveType.TRIANGLE_CONTRACTING: 5 * min_candles,
+            DNextsEnumWaveType.TRIANGLE_EXPANDING: 5 * min_candles,
+            DNextsEnumWaveType.FLAT: 3 * min_candles,
+            DNextsEnumWaveType.ZIGZAG: 3 * min_candles,
+            DNextsEnumWaveType.ZIGZAG_DOUBLE: max(20, 3 * min_candles),
+            DNextsEnumWaveType.SIDEWAYS_DOUBLE: max(20, 3 * min_candles),
+            DNextsEnumWaveType.ZIGZAG_TRIPLE: max(30, 5 * min_candles),
+            DNextsEnumWaveType.SIDEWAYS_TRIPLE: max(30, 5 * min_candles),
         }
 
         if wave_type not in min_floor_by_wave_type:
@@ -226,17 +225,17 @@ class StructureUtil:
         #       结构通常比 IMPULSE 短，所以略低于 1。
         #
         wave_complexity_multiplier = {
-            EnumWaveType.IMPULSE: 1.00,
-            EnumWaveType.DIAGONAL_LEADING: 1.15,
-            EnumWaveType.DIAGONAL_ENDING: 1.15,
-            EnumWaveType.TRIANGLE_CONTRACTING: 1.20,
-            EnumWaveType.TRIANGLE_EXPANDING: 1.25,
-            EnumWaveType.FLAT: 0.90,
-            EnumWaveType.ZIGZAG: 0.90,
-            EnumWaveType.ZIGZAG_DOUBLE: 1.35,
-            EnumWaveType.SIDEWAYS_DOUBLE: 1.40,
-            EnumWaveType.ZIGZAG_TRIPLE: 1.60,
-            EnumWaveType.SIDEWAYS_TRIPLE: 1.70,
+            DNextsEnumWaveType.IMPULSE: 1.00,
+            DNextsEnumWaveType.DIAGONAL_LEADING: 1.15,
+            DNextsEnumWaveType.DIAGONAL_ENDING: 1.15,
+            DNextsEnumWaveType.TRIANGLE_CONTRACTING: 1.20,
+            DNextsEnumWaveType.TRIANGLE_EXPANDING: 1.25,
+            DNextsEnumWaveType.FLAT: 0.90,
+            DNextsEnumWaveType.ZIGZAG: 0.90,
+            DNextsEnumWaveType.ZIGZAG_DOUBLE: 1.35,
+            DNextsEnumWaveType.SIDEWAYS_DOUBLE: 1.40,
+            DNextsEnumWaveType.ZIGZAG_TRIPLE: 1.60,
+            DNextsEnumWaveType.SIDEWAYS_TRIPLE: 1.70,
         }
 
         if wave_type not in wave_complexity_multiplier:
@@ -397,7 +396,7 @@ class StructureUtil:
     @staticmethod
     def with_fixed_compute_window(
         job_payload: JobPayload,
-        wave_type: EnumWaveType,
+        wave_type: DNextsEnumWaveType,
         timeframe: DNextsEnumTimeframe = None,
     ) -> JobPayload:
         """
@@ -413,7 +412,7 @@ class StructureUtil:
             所以必须按 child structure 自己的 wave_type 计算，
             不能继承 parent payload 的 min。
         """
-        structure_type = to_enum_wave_type(wave_type)
+        structure_type = to_dnexts_enum_wave_type(wave_type)
         if structure_type is None:
             raise ValueError(f"StructureUtil.with_fixed_compute_window :: invalid wave_type={wave_type}")
 
@@ -460,44 +459,58 @@ class StructureUtil:
     #   根据 wave type 获取 category
     #
     @staticmethod
-    def get_wave_category(wave_type: EnumWaveType) -> Optional[EnumWaveCategory]:
-        if is_motive_structure(wave_type):
-            return EnumWaveCategory.MOTIVE
-        elif is_corrective_structure(wave_type):
-            return EnumWaveCategory.CORRECTIVE
+    def get_wave_category(wave_type: DNextsEnumWaveType) -> Optional[DNextsEnumWaveCategory]:
+        wave_type = to_dnexts_enum_wave_type(wave_type)
+        if wave_type in (
+            DNextsEnumWaveType.IMPULSE,
+            DNextsEnumWaveType.DIAGONAL_LEADING,
+            DNextsEnumWaveType.DIAGONAL_ENDING,
+        ):
+            return DNextsEnumWaveCategory.MOTIVE
+        elif wave_type in (
+            DNextsEnumWaveType.FLAT,
+            DNextsEnumWaveType.ZIGZAG,
+            DNextsEnumWaveType.ZIGZAG_DOUBLE,
+            DNextsEnumWaveType.ZIGZAG_TRIPLE,
+            DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+            DNextsEnumWaveType.TRIANGLE_EXPANDING,
+            DNextsEnumWaveType.SIDEWAYS_DOUBLE,
+            DNextsEnumWaveType.SIDEWAYS_TRIPLE,
+        ):
+            return DNextsEnumWaveCategory.CORRECTIVE
         #
         return None
 
     @staticmethod
-    def class_name_to_type(class_name: str) -> Optional[EnumWaveType]:
+    def class_name_to_type(class_name: str) -> Optional[DNextsEnumWaveType]:
         """
         根据类实例判断结构类型
         """
-        if not is_valid_structure_class_name(class_name):
+        if not is_valid_dnexts_structure_class_name(class_name):
             return None
 
-        return STRUCTURE_CLASS_NAME_TYPE_MAP.get(class_name, None)
+        return DNEXTS_STRUCTURE_CLASS_NAME_TYPE_MAP.get(class_name, None)
 
     @staticmethod
-    def type_to_class_name(st_type: EnumWaveType) -> Optional[str]:
+    def type_to_class_name(st_type: DNextsEnumWaveType) -> Optional[str]:
         """
         根据值在字典中查找对应的键。
         如果值存在，返回第一个匹配到的键；如果不存在，返回 None。
         """
-        for key, value in STRUCTURE_CLASS_NAME_TYPE_MAP.items():
+        for key, value in DNEXTS_STRUCTURE_CLASS_NAME_TYPE_MAP.items():
             if value == st_type:
                 return key
         return None
 
     @staticmethod
-    def class_names_to_types(structure_names: List[str]) -> List[EnumWaveType]:
+    def class_names_to_types(structure_names: List[str]) -> List[DNextsEnumWaveType]:
         """
-        字符串类型的 structure_names 转换为 EnumWaveType 类型的 StructureTypes
+        字符串类型的 structure_names 转换为 DNextsEnumWaveType 类型的 StructureTypes
         """
         if not isinstance(structure_names, list):
             return []
 
-        structure_type_list: List[EnumWaveType] = []
+        structure_type_list: List[DNextsEnumWaveType] = []
         for class_name in structure_names:
             structure_type = StructureUtil.class_name_to_type(class_name=class_name)
             if structure_type is not None:
@@ -507,13 +520,13 @@ class StructureUtil:
         return structure_type_list
 
     @staticmethod
-    def types_to_class_names(st_types: List[EnumWaveType]) -> List[str]:
+    def types_to_class_names(st_types: List[DNextsEnumWaveType]) -> List[str]:
         """
         Params:
             st_types :
             [
-                EnumWaveType.IMPULSE,
-                EnumWaveType.ZIGZAG
+                DNextsEnumWaveType.IMPULSE,
+                DNextsEnumWaveType.ZIGZAG
             ]
         Returns:
             [
@@ -526,23 +539,23 @@ class StructureUtil:
 
         class_names = []
         for st_type in st_types:
-            for _class_name, _st_type in STRUCTURE_CLASS_NAME_TYPE_MAP.items():
+            for _class_name, _st_type in DNEXTS_STRUCTURE_CLASS_NAME_TYPE_MAP.items():
                 if _st_type == st_type:
                     class_names.append(_class_name)
         #
         return class_names
 
     @staticmethod
-    def normalize_to_class_names(wave_types: List[EnumWaveType | str]) -> List[str]:
+    def normalize_to_class_names(wave_types: List[DNextsEnumWaveType | str]) -> List[str]:
         if not isinstance(wave_types, list):
             return []
 
         class_names = []
         for value in wave_types:
-            if is_valid_enum_wave_type(value):
+            if is_valid_dnexts_enum_wave_type(value):
                 #   类似：EnumStructureType.CORRECTIVE_FLAT
                 class_names.append(StructureUtil.type_to_class_name(value))
-            if is_valid_structure_class_name(value):
+            if is_valid_dnexts_structure_class_name(value):
                 #   类似："FlatStructure"
                 class_names.append(value)
         #
@@ -579,8 +592,8 @@ class StructureUtil:
     def any_allowed_child_structure(
         elliott_wave: ElliottWave,
         job_payload: JobPayload,
-        allowed_structures: List[EnumWaveType | str],
-    ) -> Tuple[Optional[str], List[EnumWaveType]]:
+        allowed_structures: List[DNextsEnumWaveType | str],
+    ) -> Tuple[Optional[str], List[DNextsEnumWaveType]]:
         """
         只要满足 allowed_structure_names 中的其中一种浪，就返回 True
 
@@ -679,7 +692,7 @@ class StructureUtil:
                     }
                 )
         #
-        structure_type_list: List[EnumWaveType] = []
+        structure_type_list: List[DNextsEnumWaveType] = []
         if len(children_results) > 0:
             for structure_cls_name, (err, v_wave_set) in children_results:
                 if err is None and isinstance(v_wave_set, set):
@@ -760,11 +773,11 @@ class StructureUtil:
                 yield idx_start, idx_end - 1, data_list[idx_start:idx_end]
 
     @staticmethod
-    def get_check_type_by_err(err: str) -> Optional[EnumCheckType]:
+    def get_check_type_by_err(err: str) -> Optional[DNextsEnumCheckType]:
         if not DNextsTypeUtil.is_non_empty_str(err):
             return None
 
-        for item in EnumCheckType:
+        for item in DNextsEnumCheckType:
             prefix = f"{ item.value }::"
             if err.startswith(prefix):
                 return item
@@ -776,7 +789,7 @@ class StructureUtil:
         if not DNextsTypeUtil.is_non_empty_str(err):
             return None
 
-        for item in EnumCheckType:
+        for item in DNextsEnumCheckType:
             prefix = f"{ item.value }::"
             if err.startswith(prefix):
                 return err.removeprefix(prefix)
