@@ -111,6 +111,7 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #   浪1 子浪探索
         #   💚 引导楔形（LD）中的浪1必须是一个推动浪（Impulse）或另一个引导楔形（LD）
         #
+        wave1_is_leading_diagonal = False
         child_job_payload = job_payload.derive_child(
             child_label=DNextsEnumSubwaveLabel.WAVE1,
             parent_job_id=job_payload.job_id,
@@ -133,7 +134,10 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
                 timeframe=job_payload.child_timeframe,
             )
             err, wave1_detected_waves = DiagonalLeadingStructure(job_payload=diagonal_child_payload).detect()
-            if err is not None:
+            if err is None:
+                #   wave1 是引导楔形
+                wave1_is_leading_diagonal = True
+            else:
                 msg = (
                     f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
                     f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
@@ -174,6 +178,8 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         #   浪5 子浪探索
         #   💚 引导楔形（LD）中的浪5必须是一个推动浪（Impulse）或终结楔形（ED）
         #
+        wave5_is_impulse = False
+        wave5_is_ending_diagonal = False
         child_job_payload = job_payload.derive_child(
             child_label=DNextsEnumSubwaveLabel.WAVE5,
             parent_job_id=job_payload.job_id,
@@ -183,27 +189,44 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
             timestamp_start=wave5_timestamp_start,
             timestamp_end=wave5_timestamp_extreme,
         )
+        #   检测 wave5 是不是 DiagonalEndingStructure
+        diagonal_child_payload = StructureUtil.with_fixed_compute_window(
+            job_payload=child_job_payload,
+            wave_type=DNextsEnumWaveType.DIAGONAL_ENDING,
+            timeframe=job_payload.child_timeframe,
+        )
+        err, wave5_detected_waves = DiagonalEndingStructure(job_payload=diagonal_child_payload).detect()
+        wave5_is_ending_diagonal = err is None
+
+        #   检测 wave5 是不是 ImpulseStructure
         impulse_child_payload = StructureUtil.with_fixed_compute_window(
             job_payload=child_job_payload,
             wave_type=DNextsEnumWaveType.IMPULSE,
             timeframe=job_payload.child_timeframe,
         )
         err, wave5_detected_waves = ImpulseStructure(job_payload=impulse_child_payload).detect()
-        if err is not None:
-            diagonal_child_payload = StructureUtil.with_fixed_compute_window(
-                job_payload=child_job_payload,
-                wave_type=DNextsEnumWaveType.DIAGONAL_ENDING,
-                timeframe=job_payload.child_timeframe,
+        wave5_is_impulse = err is None
+
+        if not wave5_is_impulse and not wave5_is_ending_diagonal:
+            msg = (
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
+                f"pair={child_job_payload.pair}, timeframe={child_job_payload.timeframe}, child_timeframe={child_job_payload.child_timeframe}, "
+                f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
             )
-            err, wave5_detected_waves = DiagonalEndingStructure(job_payload=diagonal_child_payload).detect()
-            if err is not None:
-                msg = (
-                    f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid { child_job_payload.child_label.wave_name }, "
-                    f"pair={child_job_payload.pair}, timeframe={child_job_payload.timeframe}, child_timeframe={child_job_payload.child_timeframe}, "
-                    f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
-                )
-                DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
-                return (msg, False)
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
+            return (msg, False)
+
+        #
+        #   If Wave 1 is a LD then Wave 5 cannot be an ED.
+        #
+        if wave1_is_leading_diagonal and wave5_is_ending_diagonal:
+            msg = (
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: If Wave 1 is a LD then Wave 5 cannot be an ED, "
+                f"pair={child_job_payload.pair}, timeframe={child_job_payload.timeframe}, child_timeframe={child_job_payload.child_timeframe}, "
+                f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
+            )
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
+            return (msg, False)
 
         #
         return None, True

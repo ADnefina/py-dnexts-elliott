@@ -36,6 +36,16 @@ class DiagonalGeometryChecker:
             )
 
     #
+    def _pattern_gross_movement(self) -> float:
+        """
+        计算整个 diagonal 形态的 gross movement。
+
+        PDF 规则里的容差基准是整个形态的 gross movement，而不是
+        各子浪 length 的平均值。
+        """
+        return float(sum(w.gross_price_movement for w in self.elliott_wave.subwaves))
+
+    #
     def check_intersection_beyond_pattern(self, base_wave_count=4, std_threshold=0.5):
         """
         🧮 规则3 - 判断通道上下轨延长线交点的时间戳是否在浪5结束时间之后，且不超过4个浪的最大时间跨度。
@@ -166,7 +176,7 @@ class DiagonalGeometryChecker:
 
         优化点：
         - 使用时间戳精确横坐标判断点位是否在通道内
-        - gross movement基于时间序列对应价格差，更符合行情逻辑
+        - 容差严格基于整个 diagonal 形态的 gross movement
         """
         channel_points: ElliottChannelPoints = GeometryUtil.get_channel_points(elliott_wave=self.elliott_wave)
         if channel_points is None:
@@ -178,16 +188,11 @@ class DiagonalGeometryChecker:
         if upper_k is None or lower_k is None:
             return False
 
-        #
-        #   之前的算法：
-        # # 计算gross movement（通道最大价格波动）
-        # gross_movement = max(w.high for w in (wave1, wave3)) - min(w.low for w in (wave2, wave4))
-        # tolerance = tolerance_ratio * gross_movement
-        #
-
-        # ✅ 改进点：使用平均波浪高度替代 gross 计算容差
-        avg_length = np.mean([w.length for w in self.elliott_wave.subwaves])
-        tolerance = tolerance_ratio * avg_length
+        # PDF:
+        # Diagonals must move within the two channel lines or be within
+        # 10% of gross movement.
+        gross_movement = self._pattern_gross_movement()
+        tolerance = tolerance_ratio * gross_movement
 
         #
         for wave in self.elliott_wave.subwaves:
