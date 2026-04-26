@@ -177,5 +177,107 @@ def test_all_rules():
         assert is_valid_wave is True, f"🔺 failed to validate the rule with key={invalid_rule_key}"
 
 
+def test_bcd_channel_tolerance_uses_wave_c_range_on_real_contracting_triangle(monkeypatch):
+    job_payload = JobPayload(
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+        pair="BTC/USDT",
+        exchange="binance",
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
+        skip=15,
+        timestamp_start=DNextsDatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
+        timestamp_end=DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
+    )
+
+    elliott_waves = TradeDataTriangleContractingGenerator.generate_valid_elliott_waves_by_market_trend(
+        job_payload=job_payload
+    )
+    assert elliott_waves
+
+    checker = TriangleGeometryBaseCheckerV2(elliott_wave=elliott_waves[0])
+    point_a, point_c, point_b, point_d = checker._TriangleGeometryBaseCheckerV2__get_ac_bd_points()
+    target = checker.candles["B"][0]
+    c_range = abs(checker.highs["C"][0] - checker.lows["C"][0])
+    c_tolerance = 0.1 * c_range
+    assert c_tolerance > 0
+
+    def fake_get_y_by_2points(p1, p2, ts_x):
+        if ts_x == target.timestamp and (p1, p2) == (point_a, point_c):
+            return target.high - (c_tolerance - 1)
+        if ts_x == target.timestamp and (p1, p2) == (point_b, point_d):
+            return target.high - (c_tolerance - 1) - 20.0
+
+        if (p1, p2) == (point_a, point_c):
+            return target.high + 1000.0
+        return target.low - 1000.0
+
+    monkeypatch.setattr(
+        "rules.geometries.triangle_geometry_base_checker_v2.GeometryUtil.get_y_by_2points",
+        fake_get_y_by_2points,
+    )
+
+    # Target candle exceeds the upper channel by less than 10% of Wave C's range.
+    # The old implementation would have used the local channel height (20 -> tolerance 2)
+    # and rejected this same candle.
+    assert checker.is_waves_bcd_within_channel_tolerance()["B"] is True
+
+    def fake_get_y_by_2points_reject(p1, p2, ts_x):
+        if ts_x == target.timestamp and (p1, p2) == (point_a, point_c):
+            return target.high - (c_tolerance + 1)
+        if ts_x == target.timestamp and (p1, p2) == (point_b, point_d):
+            return target.high - (c_tolerance + 1) - 20.0
+
+        if (p1, p2) == (point_a, point_c):
+            return target.high + 1000.0
+        return target.low - 1000.0
+
+    monkeypatch.setattr(
+        "rules.geometries.triangle_geometry_base_checker_v2.GeometryUtil.get_y_by_2points",
+        fake_get_y_by_2points_reject,
+    )
+
+    assert checker.is_waves_bcd_within_channel_tolerance()["B"] is False
+
+
+def test_parallel_triangle_channel_lines_fail_intersection_rules_on_real_wave(monkeypatch):
+    job_payload = JobPayload(
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_type=DNextsEnumWaveType.TRIANGLE_CONTRACTING,
+        pair="BTC/USDT",
+        exchange="binance",
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
+        skip=15,
+        timestamp_start=DNextsDatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
+        timestamp_end=DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
+    )
+
+    elliott_waves = TradeDataTriangleContractingGenerator.generate_valid_elliott_waves_by_market_trend(
+        job_payload=job_payload
+    )
+    assert elliott_waves
+
+    checker = TriangleGeometryBaseCheckerV2(elliott_wave=elliott_waves[0])
+    wave_start = checker.candles["A"][0].timestamp
+    wave_end = checker.candles["E"][-1].timestamp
+
+    parallel_points = (
+        (wave_start, 100.0),
+        (wave_start + 10, 90.0),
+        (wave_start + 5, 80.0),
+        (wave_start + 15, 70.0),
+    )
+
+    monkeypatch.setattr(
+        checker,
+        "_TriangleGeometryBaseCheckerV2__get_ac_bd_points",
+        lambda: parallel_points,
+    )
+
+    assert checker.is_valid_ct_et_intersections() is False
+    assert checker.is_channel_intersection_within_future_limit() is False
+
+
 if __name__ == "__main__":
     test_geometries()

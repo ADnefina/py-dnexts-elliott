@@ -139,5 +139,40 @@ def test_all_rules():
         assert is_valid_wave is True, f"🔺timeframe={timeframe}, failed to validate the rule with key={invalid_rule_key}"
 
 
+def test_intersection_beyond_pattern_enforces_fixed_four_pattern_lengths(monkeypatch):
+    job_payload = JobPayload(
+        market_trend=DNextsEnumMarketTrend.UPTREND,
+        wave_type=DNextsEnumWaveType.DIAGONAL_LEADING,
+        pair="BTC/USDT",
+        exchange="binance",
+        timeframe=DNextsEnumTimeframe.one_week,
+        timeframe_stop=DNextsEnumTimeframe.one_hour,
+        skip=15,
+        timestamp_start=DNextsDatetimeUtil.iso_to_timestamp("2022-11-07 00:00:00"),
+        timestamp_end=DNextsDatetimeUtil.iso_to_timestamp("2025-09-01 00:00:00"),
+    )
+
+    elliott_waves = TradeDataDiagonalLeadingGenerator.generate_valid_elliott_waves(job_payload=job_payload)
+    assert elliott_waves
+
+    checker = DiagonalGeometryChecker(elliott_wave=elliott_waves[0])
+    pattern_start = checker.elliott_wave.subwaves[0].timestamps_arr[0]
+    pattern_end = checker.elliott_wave.subwaves[4].timestamps_arr[-1]
+    pattern_length = pattern_end - pattern_start
+    assert pattern_length > 0
+
+    monkeypatch.setattr(
+        "rules.geometries.diagonal_geometry_checker.GeometryUtil.get_line_intersection",
+        lambda k1, b1, k2, b2: (pattern_end + 4 * pattern_length, 0.0),
+    )
+    assert checker.check_intersection_beyond_pattern() is True
+
+    monkeypatch.setattr(
+        "rules.geometries.diagonal_geometry_checker.GeometryUtil.get_line_intersection",
+        lambda k1, b1, k2, b2: (pattern_end + 4 * pattern_length + 1, 0.0),
+    )
+    assert checker.check_intersection_beyond_pattern() is False
+
+
 if __name__ == "__main__":
     test_geometries()

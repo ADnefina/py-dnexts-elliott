@@ -1,7 +1,6 @@
 from __future__ import annotations
 import copy
-
-import numpy as np
+import math
 
 from models.elliott_channel_points import ElliottChannelPoints
 from models.elliott_wave import ElliottWave, is_valid_elliott_wave
@@ -46,21 +45,19 @@ class DiagonalGeometryChecker:
         return float(sum(w.gross_price_movement for w in self.elliott_wave.subwaves))
 
     #
-    def check_intersection_beyond_pattern(self, base_wave_count=4, std_threshold=0.5):
+    def check_intersection_beyond_pattern(self, max_pattern_lengths=4):
         """
-        🧮 规则3 - 判断通道上下轨延长线交点的时间戳是否在浪5结束时间之后，且不超过4个浪的最大时间跨度。
+        🧮 规则3 - 判断通道上下轨延长线交点是否位于浪5结束之后，
+        且不超过 4 个 pattern lengths。
 
-        优化点：
-        - 横坐标使用时间戳，符合行情实际时间序列
-        - 计算最大浪时间跨度，做交点最大容忍限制
+        PDF 原文：
+        The maximum number of pattern lengths into the future that the
+        channel lines intersect is 4.
 
-        动态调节 max_wave_count：
-        - 根据波浪时间跨度的标准差调整 max_wave_count，
-        - 波浪时间跨度分布越稳定（std越小），max_wave_count 越接近 base_wave_count；
-        - 反之，std较大时，适当增大 max_wave_count 以放宽容忍度。
+        这里的 pattern length 指整个 diagonal 形态的时间跨度：
+            pattern_length = wave5_end - wave1_start
 
-        :param base_wave_count: 基础的浪数倍数（默认4）
-        :param std_threshold: 标准差阈值，用于调整比例（可根据需求调）
+        :param max_pattern_lengths: 允许交点最多超出形态结束点的 pattern lengths 倍数
         :return: bool
         """
         # 使用统一的 diagonal 通道边界，避免 UPTREND / DOWNTREND 取点不一致。
@@ -86,39 +83,25 @@ class DiagonalGeometryChecker:
 
         x_intersect, _ = inter
 
-        # 浪5结束时间戳
+        wave1 = self.elliott_wave.subwaves[0]
         wave5 = self.elliott_wave.subwaves[4]
+        pattern_start = wave1.timestamps_arr[0]
         end_time_wave5 = wave5.timestamps_arr[-1]
+        pattern_length = end_time_wave5 - pattern_start
 
-        # ✅ 改进点：使用全体波浪时间跨度平均值作为限制单位
-        durations = [w.timestamps_arr[-1] - w.timestamps_arr[0] for w in self.elliott_wave.subwaves]
-        # median_duration = np.median(durations)
-        std_duration = np.std(durations)
+        if pattern_length <= 0:
+            return False
 
-        # ✅ 动态计算倍数，std越大，倍数越大；越小，越接近base_wave_count
-        # 这里用简单线性映射，也可以换成更复杂的函数
-        if std_duration <= std_threshold:
-            max_wave_count = base_wave_count
-        else:
-            # 例如 std是阈值的2倍，则扩大倍数1.5倍（示例，按需调整）
-            factor = 1 + (std_duration - std_threshold) / std_threshold * 0.5
-            max_wave_count = base_wave_count * factor
-
-        # ✅
-        sorted_durations = sorted(durations)
-        if len(sorted_durations) > 2:
-            # ⭐️ 防止极值抖动的影响：去掉最小值和最大值
-            trimmed = sorted_durations[1:-1]
-            robust_avg_duration = sum(trimmed) / len(trimmed)
-        else:
-            # 如果是两个元素，即：偶数个元素，取他们两个的平均值
-            robust_avg_duration = np.median(sorted_durations)
-
-        # 计算容忍时间界限
-        max_future_time_limit = end_time_wave5 + max_wave_count * robust_avg_duration
-
-        # 判断交点时间是否晚于浪5结束，且不超过浪5结束 + 4个浪最大跨度
-        result = bool((x_intersect > end_time_wave5) and (x_intersect <= max_future_time_limit))
+        # 交点必须严格在浪5结束之后，且最多不超过固定的 4 个 pattern lengths。
+        extension_length = x_intersect - end_time_wave5
+        max_extension_length = max_pattern_lengths * pattern_length
+        within_limit = (extension_length < max_extension_length) or math.isclose(
+            extension_length,
+            max_extension_length,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        )
+        result = bool((x_intersect > end_time_wave5) and within_limit)
         return result
 
     #

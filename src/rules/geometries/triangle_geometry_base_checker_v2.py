@@ -191,6 +191,12 @@ class TriangleGeometryBaseCheckerV2:
         #
         result = {"B": True, "C": True, "D": True}
 
+        # PDF:
+        # Wave B, C and D must not move more than 10% beyond the
+        # A-C & B-D channel lines, based on the length of Wave C.
+        c_range = self.__get_price_range(high=self.highs["C"][0], low=self.lows["C"][0])
+        c_tolerance = 0.1 * c_range
+
         #   获取四个点的坐标
         point_a, point_c, point_b, point_d = self.__get_ac_bd_points()
 
@@ -217,13 +223,10 @@ class TriangleGeometryBaseCheckerV2:
                     #   AC 线在下面 🔻
                     y_lower = GeometryUtil.get_y_by_2points(point_a, point_c, ts_x)
 
-                #
-                #   当前 ts_x 下，垂直于 ts_x 的三角形内的高度
-                current_height = abs(y_upper - y_lower)
-
-                #   当前 ts_x 下，计算扩容 10% 后的 AC、BD 线的 y 值
-                max_allowed_price = y_upper + current_height * 0.1
-                min_allowed_price = y_lower - current_height * 0.1
+                #   固定使用 Wave C 的价格振幅作为容差基准，
+                #   不能随着当前 ts_x 的通道高度动态变化。
+                max_allowed_price = y_upper + c_tolerance
+                min_allowed_price = y_lower - c_tolerance
 
                 #   计算是否越界
                 if high > max_allowed_price:
@@ -373,9 +376,9 @@ class TriangleGeometryBaseCheckerV2:
         #   计算 BD 线在 Y 轴上的截距
         intercept_bd = b_y - slope_bd * b_x
 
-        # 两线平行则无交点
+        # 两线平行则无交点，而 PDF 要求交点必须出现在正确位置。
         if abs(slope_ac - slope_bd) < 1e-6:
-            return True  # 平行线不相交
+            return False
 
         #
         #   两条直线
@@ -462,7 +465,7 @@ class TriangleGeometryBaseCheckerV2:
         intercept_bd = b_y - slope_bd * b_x
 
         if abs(slope_ac - slope_bd) < 1e-6:
-            return True  # 平行线不相交
+            return False
 
         #   计算交点横 x 坐标（时间戳）
         #   算法详见：is_valid_ct_et_intersections()
