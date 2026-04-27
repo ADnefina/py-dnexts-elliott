@@ -147,14 +147,10 @@ class DiagonalBaseStructure(StructureBuilder):
         subwaves = elliott_wave.subwaves
 
         #   浪1，浪2，浪3，浪4，浪5 的开始/结束时间戳
-        wave1_timestamp_start = subwaves[0].timestamp_start
-        wave1_timestamp_extreme = subwaves[0].timestamp_end
         wave2_timestamp_start = subwaves[1].timestamp_start
         wave2_timestamp_extreme = subwaves[1].timestamp_end
         wave4_timestamp_start = subwaves[3].timestamp_start
         wave4_timestamp_extreme = subwaves[3].timestamp_end
-        wave5_timestamp_start = subwaves[4].timestamp_start
-        wave5_timestamp_extreme = subwaves[4].timestamp_end
 
         #
         #   💎🚦 浪2可以是任何一种调整形态，但不得为三角形（Triangle）
@@ -222,46 +218,4 @@ class DiagonalBaseStructure(StructureBuilder):
             DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False
 
-        #
-        #   💎 如果浪1是引导楔形（LD），则浪5不得为终结楔形（ED）
-        #
-        err, structure_type_list = StructureUtil.any_allowed_child_structure(
-            elliott_wave=elliott_wave,
-            job_payload=self.job_payload.derive_child(
-                child_label=DNextsEnumSubwaveLabel.WAVE1,
-                parent_job_id=job_payload.job_id,
-                parent_candidate_id=elliott_wave.candidate_id,
-                timestamp_start=wave1_timestamp_start,
-                timestamp_end=wave1_timestamp_extreme,
-            ),
-            allowed_structures=[
-                DNextsEnumWaveType.DIAGONAL_LEADING,
-            ],
-        )
-        if err is None and isinstance(structure_type_list, list):
-            #   经检测：浪1是 引导楔形（LD）
-            err, structure_type_list = StructureUtil.any_allowed_child_structure(
-                elliott_wave=elliott_wave,
-                job_payload=self.job_payload.derive_child(
-                    child_label=DNextsEnumSubwaveLabel.WAVE5,
-                    parent_job_id=job_payload.job_id,
-                    parent_candidate_id=elliott_wave.candidate_id,
-                    timestamp_start=wave5_timestamp_start,
-                    timestamp_end=wave5_timestamp_extreme,
-                ),
-                allowed_structures=[
-                    DNextsEnumWaveType.DIAGONAL_ENDING,
-                ],
-            )
-            if err is None and isinstance(structure_type_list, list):
-                #   浪5不得为终结楔形（ED）
-                msg = (
-                    f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid wave5, "
-                    f"pair={self.job_payload.pair}, timeframe={self.job_payload.timeframe}, child_timeframe={self.job_payload.child_timeframe}, "
-                    f"timestamp_start={wave5_timestamp_start}, timestamp_end={wave5_timestamp_extreme}, err={err}"
-                )
-                DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
-                return (msg, False)
-
-        #
         return None, True

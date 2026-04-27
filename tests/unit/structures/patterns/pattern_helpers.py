@@ -1,4 +1,4 @@
-from dnextsutils.enums import DNextsEnumWaveType
+from dnextsutils.enums import DNextsEnumWaveResult, DNextsEnumWaveType, WAVE_RESULT_TRUNCATED_FIFTH_LABEL
 
 from helpers import make_payload, make_wave
 
@@ -148,6 +148,35 @@ def patch_allowed_child_structure(monkeypatch, module_name, responses):
         return responses.pop(0) if responses else (None, list(allowed_structures[:1]))
 
     monkeypatch.setattr(f"{module_name}.StructureUtil.any_allowed_child_structure", fake_any_allowed_child_structure)
+    return calls
+
+
+def make_child_matches(structure_type=DNextsEnumWaveType.IMPULSE, truncated=False):
+    child_wave = make_wave(wave_type=structure_type, gross_movements=[3.0, 1.0, 4.0, 1.0, 5.0])
+    if truncated:
+        child_wave.wave_result = DNextsEnumWaveResult.TRUNCATED_SUCCESSFUL
+        child_wave.err = WAVE_RESULT_TRUNCATED_FIFTH_LABEL
+    else:
+        child_wave.wave_result = DNextsEnumWaveResult.FULL_SUCCESSFUL
+        child_wave.err = None
+    return [(structure_type, {child_wave})]
+
+
+def patch_detect_allowed_child_structures(monkeypatch, module_name, responses):
+    calls = []
+
+    def fake_detect_allowed_child_structures(elliott_wave, job_payload, allowed_structures):
+        calls.append((job_payload.child_label, job_payload.parent_candidate_id, list(allowed_structures)))
+        if responses:
+            response = responses.pop(0)
+            if len(response) == 2:
+                err, structure_types = response
+                return err, structure_types, []
+            return response
+        default_structure = allowed_structures[0]
+        return None, [default_structure], make_child_matches(default_structure)
+
+    monkeypatch.setattr(f"{module_name}.StructureUtil.detect_allowed_child_structures", fake_detect_allowed_child_structures)
     return calls
 
 

@@ -149,10 +149,18 @@ def find_super_enum_wave_type(class_node: ast.ClassDef) -> str | None:
             continue
         if not is_super_init_call(node):
             continue
-        if not node.args:
+        wave_type_arg = None
+        if node.args:
+            wave_type_arg = node.args[0]
+        else:
+            for keyword in node.keywords:
+                if keyword.arg == "wave_type":
+                    wave_type_arg = keyword.value
+                    break
+        if wave_type_arg is None:
             continue
 
-        wave_type = parse_enum_wave_type_value(node.args[0])
+        wave_type = parse_enum_wave_type_value(wave_type_arg)
         if wave_type is not None:
             return wave_type
 

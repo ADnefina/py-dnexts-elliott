@@ -14,15 +14,15 @@ def test_check_rules_delegates_to_diagonal_ending_rule(monkeypatch):
         DiagonalEndingStructure,
         DNextsEnumWaveType.DIAGONAL_ENDING,
         "structures.patterns.diagonal_ending_structure",
-        ["DiagonalBaseRule", "DiagonalEndingRule"],
+        ["DiagonalEndingRule"],
     )
 
 
-def test_check_rules_rejects_when_diagonal_base_rule_fails(monkeypatch):
+def test_check_rules_rejects_when_inherited_diagonal_rule_fails(monkeypatch):
     patch_rule_validator(
         monkeypatch,
         "structures.patterns.diagonal_ending_structure",
-        [("base failed", False), (None, True)],
+        [("ending failed", False)],
     )
 
     err, valid = DiagonalEndingStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.DIAGONAL_ENDING)).check_rules(
@@ -30,7 +30,7 @@ def test_check_rules_rejects_when_diagonal_base_rule_fails(monkeypatch):
     )
 
     assert valid is False
-    assert err == "base failed"
+    assert err == "ending failed"
 
 
 def test_detect_waves_revalidates_super_result(monkeypatch):

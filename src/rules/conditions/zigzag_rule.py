@@ -53,7 +53,6 @@ class ZigzagRule(WaveRule):
             #   wbc
             "wbc_a": {
                 #   🌈 💎 波浪C的 结构运行总量 必须超过波浪B的90%
-                "enabled": False,
                 "waves": ["waveB", "waveC"],
                 "function": lambda waveB, waveC: waveC.gross_price_movement > waveB.gross_price_movement * 0.9,
                 "message": "The gross price movement of Wave C is shorter than 90% that of Wave B",

@@ -13,15 +13,15 @@ def test_check_rules_delegates_to_diagonal_leading_rule(monkeypatch):
         DiagonalLeadingStructure,
         DNextsEnumWaveType.DIAGONAL_LEADING,
         "structures.patterns.diagonal_leading_structure",
-        ["DiagonalBaseRule", "DiagonalLeadingRule"],
+        ["DiagonalLeadingRule"],
     )
 
 
-def test_check_rules_rejects_when_diagonal_base_rule_fails(monkeypatch):
+def test_check_rules_rejects_when_inherited_diagonal_rule_fails(monkeypatch):
     patch_rule_validator(
         monkeypatch,
         "structures.patterns.diagonal_leading_structure",
-        [("base failed", False), (None, True)],
+        [("leading failed", False)],
     )
 
     err, valid = DiagonalLeadingStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.DIAGONAL_LEADING)).check_rules(
@@ -29,7 +29,7 @@ def test_check_rules_rejects_when_diagonal_base_rule_fails(monkeypatch):
     )
 
     assert valid is False
-    assert err == "base failed"
+    assert err == "leading failed"
 
 
 def test_detect_waves_revalidates_super_result(monkeypatch):

@@ -105,7 +105,7 @@ class ZigzagDoubleStructure(StructureBuilder):
             timestamp_start=waveW_timestamp_start,
             timestamp_end=waveW_timestamp_extreme,
         )
-        err, structure_type_list = StructureUtil.any_allowed_child_structure(
+        err, structure_type_list, waveW_matches = StructureUtil.detect_allowed_child_structures(
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
@@ -122,6 +122,16 @@ class ZigzagDoubleStructure(StructureBuilder):
             )
             DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
+
+        if not StructureUtil.has_non_failure_child_candidate(waveW_matches):
+            msg = (
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveW, "
+                f"Wave C of W cannot be a failure, truncated fifth wave, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"timestamp_start={waveW_timestamp_start}, timestamp_end={waveW_timestamp_extreme}"
+            )
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
+            return msg, False
 
         #
         #   🍏🚦 X 浪可以是任何修正形态，但不能是扩展三角形（ET, Expanded Triangle）
@@ -168,7 +178,7 @@ class ZigzagDoubleStructure(StructureBuilder):
             timestamp_start=waveY_timestamp_start,
             timestamp_end=waveY_timestamp_extreme,
         )
-        err, structure_type_list = StructureUtil.any_allowed_child_structure(
+        err, structure_type_list, waveY_matches = StructureUtil.detect_allowed_child_structures(
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
@@ -185,6 +195,16 @@ class ZigzagDoubleStructure(StructureBuilder):
             )
             DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
+
+        if not StructureUtil.has_non_failure_child_candidate(waveY_matches):
+            msg = (
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveY, "
+                f"Wave C of Y cannot be a failure, truncated fifth wave, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"timestamp_start={waveY_timestamp_start}, timestamp_end={waveY_timestamp_extreme}"
+            )
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
+            return msg, False
 
         #
         return None, True

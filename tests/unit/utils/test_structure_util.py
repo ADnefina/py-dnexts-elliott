@@ -1,8 +1,9 @@
 import pytest
 from dnextsutils.enums import DNextsEnumTimeframe
 from dnextsutils.enums import DNextsEnumMarketTrend
-from dnextsutils.enums import DNextsEnumWaveType
+from dnextsutils.enums import DNextsEnumWaveResult, DNextsEnumWaveType, WAVE_RESULT_TRUNCATED_FIFTH_LABEL
 from models.job_payload import JobPayload
+from tests.unit.structures.helpers import make_wave
 from utils.structure_util import StructureUtil
 
 
@@ -155,6 +156,20 @@ def test_with_fixed_compute_window_sets_min_and_clears_max():
     assert fixed_payload.compute_window_max == 0
     assert payload.compute_window_level == "normal"
     assert payload.compute_window_max == 256
+
+
+def test_has_non_failure_child_candidate_detects_full_candidate():
+    full_wave = make_wave(wave_type=DNextsEnumWaveType.ZIGZAG)
+    full_wave.wave_result = DNextsEnumWaveResult.FULL_SUCCESSFUL
+
+    assert StructureUtil.has_non_failure_child_candidate([(DNextsEnumWaveType.ZIGZAG, {full_wave})]) is True
+
+
+def test_has_non_failure_child_candidate_rejects_truncated_only_matches():
+    truncated_wave = make_wave(wave_type=DNextsEnumWaveType.ZIGZAG, err=WAVE_RESULT_TRUNCATED_FIFTH_LABEL)
+    truncated_wave.wave_result = DNextsEnumWaveResult.TRUNCATED_SUCCESSFUL
+
+    assert StructureUtil.has_non_failure_child_candidate([(DNextsEnumWaveType.ZIGZAG, {truncated_wave})]) is False
 
 
 if __name__ == "__main__":

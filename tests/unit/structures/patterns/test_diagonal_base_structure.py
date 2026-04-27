@@ -85,8 +85,6 @@ def test_check_children_passes_expected_labels_and_parent_candidate_id(monkeypat
         [
             (None, [DNextsEnumWaveType.FLAT]),
             (None, [DNextsEnumWaveType.FLAT]),
-            (None, [DNextsEnumWaveType.DIAGONAL_LEADING]),
-            ("not ending", []),
         ],
     )
 
@@ -99,21 +97,16 @@ def test_check_children_passes_expected_labels_and_parent_candidate_id(monkeypat
     assert [call[0] for call in calls] == [
         DNextsEnumSubwaveLabel.WAVE2,
         DNextsEnumSubwaveLabel.WAVE4,
-        DNextsEnumSubwaveLabel.WAVE1,
-        DNextsEnumSubwaveLabel.WAVE5,
     ]
     assert {call[1] for call in calls} == {123}
 
 
-def test_check_children_rejects_leading_diagonal_wave1_with_ending_diagonal_wave5(monkeypatch):
+def test_check_children_rejects_first_invalid_common_child(monkeypatch):
     patch_allowed_child_structure(
         monkeypatch,
         "structures.patterns.diagonal_base_structure",
         [
-            (None, [DNextsEnumWaveType.FLAT]),
-            (None, [DNextsEnumWaveType.FLAT]),
-            (None, [DNextsEnumWaveType.DIAGONAL_LEADING]),
-            (None, [DNextsEnumWaveType.DIAGONAL_ENDING]),
+            ("bad wave2", []),
         ],
     )
 
@@ -122,4 +115,4 @@ def test_check_children_rejects_leading_diagonal_wave1_with_ending_diagonal_wave
     )
 
     assert valid is False
-    assert "invalid wave5" in err
+    assert "invalid wave2" in err

@@ -7,6 +7,7 @@ from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from rules.conditions.diagonal_base_rule import DiagonalBaseRule
+from rules.conditions.diagonal_leading_rule import DiagonalLeadingRule
 from rules.rule_validator import RuleValidator
 from tests.fixtures.generators.trade_data_diagonal_leading_generator import TradeDataDiagonalLeadingGenerator
 from dnextsutils.utils import DNextsDatetimeUtil
@@ -117,7 +118,7 @@ def test_all_rules():
         invalid_rule_key = None
         for wave in elliott_waves:
             #
-            up_diagonal_base_rule = DiagonalBaseRule()
+            up_diagonal_base_rule = DiagonalLeadingRule()
             rule_validator = RuleValidator(elliott_wave=wave, job_payload=job_payload)
             rule_keys = up_diagonal_base_rule.get_rule_keys()
 
@@ -137,6 +138,10 @@ def test_all_rules():
 
         #
         assert is_valid_wave is True, f"🔺timeframe={timeframe}, failed to validate the rule with key={invalid_rule_key}"
+
+
+def test_leading_rule_inherits_exact_base_numeric_contract():
+    assert list(DiagonalLeadingRule().get_rule_keys()) == list(DiagonalBaseRule().get_rule_keys())
 
 
 def test_intersection_beyond_pattern_enforces_fixed_four_pattern_lengths(monkeypatch):

@@ -8,7 +8,7 @@ from models.elliott_wave import ElliottWave
 from dnextsutils.enums import DNextsEnumTimeframe
 from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
-from rules.conditions.diagonal_base_rule import DiagonalBaseRule
+from rules.conditions.diagonal_ending_rule import DiagonalEndingRule
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from tests.fixtures.generators.generator_validation import (
     build_valid_diagonal_wave,
@@ -37,7 +37,7 @@ class TradeDataDiagonalEndingGenerator:
                 elliott_waves = filter_valid_waves(
                     waves=elliott_waves,
                     job_payload=job_payload,
-                    wave_rule=DiagonalBaseRule(),
+                    wave_rule=DiagonalEndingRule(),
                     geometry_checker=DiagonalGeometryChecker,
                 )
 
@@ -90,7 +90,7 @@ class TradeDataDiagonalEndingGenerator:
         return filter_valid_waves(
             waves=[elliott_wave],
             job_payload=job_payload,
-            wave_rule=DiagonalBaseRule(),
+            wave_rule=DiagonalEndingRule(),
             geometry_checker=DiagonalGeometryChecker,
         )
 

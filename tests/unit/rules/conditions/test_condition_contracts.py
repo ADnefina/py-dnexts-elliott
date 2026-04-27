@@ -21,8 +21,8 @@ from tests.unit.rules.conditions.condition_helpers import assert_condition_contr
     ("rule_cls", "expected_keys"),
     [
         (DiagonalBaseRule, ["w12_a", "w135_a", "w135_b", "w14_a", "w23_a", "w234_a", "w24_a", "w345_a", "w35_a", "w45_a"]),
-        (DiagonalEndingRule, []),
-        (DiagonalLeadingRule, []),
+        (DiagonalEndingRule, ["w12_a", "w135_a", "w135_b", "w14_a", "w23_a", "w234_a", "w24_a", "w345_a", "w35_a", "w45_a"]),
+        (DiagonalLeadingRule, ["w12_a", "w135_a", "w135_b", "w14_a", "w23_a", "w234_a", "w24_a", "w345_a", "w35_a", "w45_a"]),
         (FlatRule, ["wab_a", "wab_b", "wab_c", "wabc_a", "wabc_b", "wabc_c", "wac_a", "wac_b"]),
         (ImpulseRule, ["w12_a", "w12_b", "w12_c", "w124_a", "w13_a", "w13_b", "w13_c", "w135_a", "w135_b", "w23_a", "w24_a", "w24_b", "w24_c", "w24_d", "w34_a", "w35_a", "w35_b", "w45_a"]),
         (SidewaysDoubleRule, ["wwx_a", "wwx_b", "wwxy_a", "wwxy_b"]),

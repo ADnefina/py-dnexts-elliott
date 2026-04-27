@@ -102,7 +102,7 @@ class ZigzagStructure(StructureBuilder):
             timestamp_start=waveA_timestamp_start,
             timestamp_end=waveA_timestamp_extreme,
         )
-        err, structure_type_list = StructureUtil.any_allowed_child_structure(
+        err, structure_type_list, waveA_matches = StructureUtil.detect_allowed_child_structures(
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
@@ -179,7 +179,7 @@ class ZigzagStructure(StructureBuilder):
             timestamp_start=waveC_timestamp_start,
             timestamp_end=waveC_timestamp_extreme,
         )
-        err, structure_type_list = StructureUtil.any_allowed_child_structure(
+        err, structure_type_list, waveC_matches = StructureUtil.detect_allowed_child_structures(
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
@@ -212,6 +212,24 @@ class ZigzagStructure(StructureBuilder):
             )
             DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return (msg, False)
+
+        #
+        #   PDF Rule:
+        #   It is not allowable to have both Wave 5 of A a failure and Wave 5 of C a failure.
+        #
+        waveA_has_non_failure = StructureUtil.has_non_failure_child_candidate(waveA_matches)
+        waveC_has_non_failure = StructureUtil.has_non_failure_child_candidate(waveC_matches)
+        if not waveA_has_non_failure and not waveC_has_non_failure:
+            msg = (
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveA/waveC, "
+                f"both Wave 5 of A and Wave 5 of C are failures, truncated fifth wave, "
+                f"pair={job_payload.pair}, exchange={job_payload.exchange}, timeframe={job_payload.timeframe}, "
+                f"child_timeframe={job_payload.child_timeframe}, "
+                f"waveA_timestamp_start={waveA_timestamp_start}, waveA_timestamp_end={waveA_timestamp_extreme}, "
+                f"waveC_timestamp_start={waveC_timestamp_start}, waveC_timestamp_end={waveC_timestamp_extreme}"
+            )
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
+            return msg, False
 
         #
         return None, True

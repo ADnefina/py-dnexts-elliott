@@ -41,9 +41,9 @@ def test_zigzag_wave_b_must_be_shorter_but_not_too_small():
     assert condition(rule, "wab_b")(wave(gross_price_movement=10), wave(gross_price_movement=1.9)) is False
 
 
-def test_zigzag_disabled_wbc_a_documents_current_business_switch():
+def test_zigzag_wave_c_must_exceed_ninety_percent_of_wave_b():
     item = ZigzagRule().conditions["wbc_a"]
 
-    assert item["enabled"] is False
+    assert item.get("enabled", True) is True
     assert item["function"](wave(gross_price_movement=10), wave(gross_price_movement=9.1)) is True
     assert item["function"](wave(gross_price_movement=10), wave(gross_price_movement=9.0)) is False

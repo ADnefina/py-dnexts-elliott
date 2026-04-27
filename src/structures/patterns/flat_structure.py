@@ -101,7 +101,7 @@ class FlatStructure(StructureBuilder):
             timestamp_start=waveA_timestamp_start,
             timestamp_end=waveA_timestamp_extreme,
         )
-        err, structure_type_list = StructureUtil.any_allowed_child_structure(
+        err, structure_type_list, waveA_matches = StructureUtil.detect_allowed_child_structures(
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
@@ -165,7 +165,7 @@ class FlatStructure(StructureBuilder):
             timestamp_start=waveC_timestamp_start,
             timestamp_end=waveC_timestamp_extreme,
         )
-        err, structure_type_list = StructureUtil.any_allowed_child_structure(
+        err, structure_type_list, waveC_matches = StructureUtil.detect_allowed_child_structures(
             elliott_wave=elliott_wave,
             job_payload=child_job_payload,
             allowed_structures=[
@@ -178,6 +178,23 @@ class FlatStructure(StructureBuilder):
                 f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveC, "
                 f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
                 f"timestamp_start={waveB_timestamp_start}, timestamp_end={waveB_timestamp_extreme}, err={err}"
+            )
+            DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
+            return msg, False
+
+        #
+        #   PDF Rule:
+        #   Disallow back to back failures.
+        #
+        waveA_has_non_failure = StructureUtil.has_non_failure_child_candidate(waveA_matches)
+        waveC_has_non_failure = StructureUtil.has_non_failure_child_candidate(waveC_matches)
+        if not waveA_has_non_failure and not waveC_has_non_failure:
+            msg = (
+                f"{ self.__class__.__name__ }.{ DNextsSysUtil.current_method_name() } :: invalid waveA/waveC, "
+                f"back to back failures are not allowed, truncated fifth wave, "
+                f"pair={job_payload.pair}, timeframe={job_payload.timeframe}, child_timeframe={job_payload.child_timeframe}, "
+                f"waveA_timestamp_start={waveA_timestamp_start}, waveA_timestamp_end={waveA_timestamp_extreme}, "
+                f"waveC_timestamp_start={waveC_timestamp_start}, waveC_timestamp_end={waveC_timestamp_extreme}"
             )
             DNextsLogUtil.warning(prefix_embedded_timestamp_range(msg))
             return msg, False

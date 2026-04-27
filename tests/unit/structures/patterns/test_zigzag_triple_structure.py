@@ -77,6 +77,20 @@ def test_check_children_rejects_invalid_first_three_children(monkeypatch):
     assert "delegate failed" in err
 
 
+def test_check_children_preserves_truncated_failure_from_wxy_delegate(monkeypatch):
+    monkeypatch.setattr(
+        "structures.patterns.zigzag_triple_structure.ZigzagDoubleStructure.check_children",
+        lambda self, elliott_wave: ("Wave C of Y cannot be a failure, truncated fifth wave", False),
+    )
+
+    err, valid = ZigzagTripleStructure(job_payload=make_payload(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE)).check_children(
+        make_wave(wave_type=DNextsEnumWaveType.ZIGZAG_TRIPLE, candidate_id=657)
+    )
+
+    assert valid is False
+    assert "truncated fifth wave" in err
+
+
 @pytest.mark.parametrize(
     ("responses", "expected_text"),
     [

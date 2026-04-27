@@ -424,6 +424,17 @@ class StructureBase(ABC):
         )
         return detect_result.to_tuple()
 
+    def detect_with_truncated(self) -> Tuple[Optional[str], Optional[Set[ElliottWave]]]:
+        include_truncated = getattr(self, "_include_truncated_results", False)
+        self._include_truncated_results = True
+        try:
+            return self.detect()
+        finally:
+            if include_truncated:
+                self._include_truncated_results = include_truncated
+            elif hasattr(self, "_include_truncated_results"):
+                delattr(self, "_include_truncated_results")
+
     #
     #   validate waves
     #
@@ -717,9 +728,24 @@ class StructureBase(ABC):
         #
         #   返回不重复的，没有 err 的正确的波浪 set
         #
+        include_truncated_results = bool(getattr(self, "_include_truncated_results", False))
         verified_wave_set: Set[ElliottWave] = set()
         for elliott_wave in elliott_waves:
-            if elliott_wave.err is None and elliott_wave not in verified_wave_set:
+            include_wave = elliott_wave.err is None
+            if (
+                not include_wave
+                and include_truncated_results
+                and (
+                    elliott_wave.wave_result == DNextsEnumWaveResult.TRUNCATED_SUCCESSFUL
+                    or (
+                        DNextsTypeUtil.is_non_empty_str(elliott_wave.err)
+                        and WAVE_RESULT_TRUNCATED_FIFTH_LABEL in elliott_wave.err
+                    )
+                )
+            ):
+                include_wave = True
+
+            if include_wave and elliott_wave not in verified_wave_set:
                 verified_wave_set.add(elliott_wave)
 
         #

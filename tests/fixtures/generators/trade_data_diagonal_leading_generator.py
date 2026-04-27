@@ -11,7 +11,7 @@ from models.job_payload import JobPayload
 from options.wave_option_generator5 import WaveOptionGenerator5
 from utils.price_util import PriceUtil
 from utils.structure_util import StructureUtil
-from rules.conditions.diagonal_base_rule import DiagonalBaseRule
+from rules.conditions.diagonal_leading_rule import DiagonalLeadingRule
 from rules.geometries.diagonal_geometry_checker import DiagonalGeometryChecker
 from tests.fixtures.generators.generator_validation import filter_valid_waves
 from waves.analyzers.wave_analyzer_motive import WaveAnalyzerMotive
@@ -93,7 +93,7 @@ class TradeDataDiagonalLeadingGenerator:
         return filter_valid_waves(
             waves=candidate_waves,
             job_payload=job_payload,
-            wave_rule=DiagonalBaseRule(),
+            wave_rule=DiagonalLeadingRule(),
             geometry_checker=DiagonalGeometryChecker,
         )
 

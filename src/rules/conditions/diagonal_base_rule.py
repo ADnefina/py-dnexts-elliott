@@ -9,8 +9,8 @@ class DiagonalBaseRule(WaveRule):
     #
     #   构造函数
     #
-    def __init__(self):
-        super().__init__("diagonal_base")
+    def __init__(self, wave_type: str = "diagonal_base"):
+        super().__init__(wave_type)
 
     #
     #   设置条件

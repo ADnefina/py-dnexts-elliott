@@ -8,7 +8,6 @@ import ray
 from dnextsutils.enums import DNextsEnumSubwaveLabel
 from dnextsutils.enums import DNextsEnumWaveType
 from models.job_payload import JobPayload
-from rules.conditions.diagonal_base_rule import DiagonalBaseRule
 from rules.rule_validator import RuleValidator
 from rules.conditions.diagonal_leading_rule import DiagonalLeadingRule
 from structures.patterns.diagonal_base_structure import DiagonalBaseStructure
@@ -68,22 +67,9 @@ class DiagonalLeadingStructure(DiagonalBaseStructure):
         self,
         elliott_wave: ElliottWave,
     ) -> Tuple[Optional[str], bool]:
-        diagonal_base_rule = DiagonalBaseRule()
         diagonal_leading_rule = DiagonalLeadingRule()
         validator = RuleValidator(elliott_wave=elliott_wave, job_payload=self.job_payload)
-
-        base_err, base_valid_rules = validator.check_rule(diagonal_base_rule)
-        leading_err, leading_valid_rules = validator.check_rule(diagonal_leading_rule)
-
-        valid_rules = base_valid_rules and leading_valid_rules
-
-        err = None
-        if base_err and leading_err:
-            err = f"{base_err},,,{leading_err}"
-        else:
-            err = base_err or leading_err
-
-        return err, valid_rules
+        return validator.check_rule(diagonal_leading_rule)
 
     #
     #   check children

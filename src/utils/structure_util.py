@@ -4,6 +4,7 @@ import importlib
 import ray
 from dnextsutils.enums import DNextsEnumCheckType
 from dnextsutils.enums import DNEXTS_STRUCTURE_CLASS_NAME_TYPE_MAP, is_valid_dnexts_structure_class_name
+from dnextsutils.enums import DNextsEnumWaveResult, WAVE_RESULT_TRUNCATED_FIFTH_LABEL
 
 from dnextsutils.enums import DNextsEnumTimeframe, is_valid_dnexts_enum_timeframe, to_dnexts_enum_timeframe
 from dnextsutils.utils import DNextsYmlConfigUtil
@@ -606,6 +607,19 @@ class StructureUtil:
             err     None 表示成功，否则返回错误描述（调用者主要是判断这个参数）
             list    0个或者多个结构类型
         """
+        err, structure_type_list, _ = StructureUtil.detect_allowed_child_structures(
+            elliott_wave=elliott_wave,
+            job_payload=job_payload,
+            allowed_structures=allowed_structures,
+        )
+        return err, structure_type_list
+
+    @staticmethod
+    def detect_allowed_child_structures(
+        elliott_wave: ElliottWave,
+        job_payload: JobPayload,
+        allowed_structures: List[DNextsEnumWaveType | str],
+    ) -> Tuple[Optional[str], List[DNextsEnumWaveType], List[Tuple[DNextsEnumWaveType, set[ElliottWave]]]]:
         method_name = DNextsSysUtil.current_method_name()
         if not is_valid_elliott_wave(elliott_wave):
             raise ValueError(f"StructureUtil.{ method_name } :: invalid elliott_wave={ elliott_wave }")
@@ -619,26 +633,26 @@ class StructureUtil:
             return (
                 f"StructureUtil.{ method_name } :: invalid allowed_structure_names : {allowed_structures}",
                 [],
+                [],
             )
         if not DNextsTimeframeUtil.is_valid_timeframe(job_payload.child_timeframe):
             return (
                 f"StructureUtil.{ method_name } :: invalid child_timeframe : {job_payload.child_timeframe}",
                 [],
+                [],
             )
 
-        #   EnumWaveTypes or class names to class names
         normalized_allowed_class_names = StructureUtil.normalize_to_class_names(allowed_structures)
         if 0 == len(normalized_allowed_class_names):
             return (
                 f"StructureUtil.{ method_name } :: empty normalized_allowed_class_names : allowed_structure_names={allowed_structures}",
                 [],
+                [],
             )
 
-        #   提前检查 child_timeframe 是否可以结束
         child_tf_job_payload = job_payload.derive(timeframe=job_payload.child_timeframe)
         err, is_termination_child_tf = StructureUtil.is_valid_termination_timeframe(child_tf_job_payload)
         if is_termination_child_tf:
-            #   已经是可以停止的 timeframe
             AnalysisEventLogger.emit(
                 "CHILD_VERIFY_OK",
                 payload_context(
@@ -651,9 +665,8 @@ class StructureUtil:
                     final_reason="child timeframe is termination timeframe",
                 ),
             )
-            return None, StructureUtil.class_names_to_types(normalized_allowed_class_names)
+            return None, StructureUtil.class_names_to_types(normalized_allowed_class_names), []
 
-        #
         is_allowed_structure = False
         children_results = []
         child_attempts = []
@@ -675,14 +688,11 @@ class StructureUtil:
                 timeframe=job_payload.child_timeframe,
             )
 
-            # remote_cls = UP_STRUCTURE_CLASS_MAP.get(structure_cls_name, None)
-            # 获取类对象
-            # remote_cls = globals()[structure_cls_name]
             remote_cls: "StructureBase" = StructureUtil.load_structure_class(class_name=structure_cls_name)
             if remote_cls is not None:
                 child: "StructureBase" = remote_cls(job_payload=child_tf_job_payload)
-                err, v_wave_set = child.detect()
-                children_results.append((structure_cls_name, (err, v_wave_set)))
+                err, v_wave_set = child.detect_with_truncated()
+                children_results.append((structure_cls_name, child_structure_type, err, v_wave_set))
                 child_attempts.append(
                     {
                         "structure": structure_cls_name,
@@ -691,18 +701,16 @@ class StructureUtil:
                         **result_summary(err, v_wave_set),
                     }
                 )
-        #
+
         structure_type_list: List[DNextsEnumWaveType] = []
+        matched_children: List[Tuple[DNextsEnumWaveType, set[ElliottWave]]] = []
         if len(children_results) > 0:
-            for structure_cls_name, (err, v_wave_set) in children_results:
+            for _structure_cls_name, structure_type, err, v_wave_set in children_results:
                 if err is None and isinstance(v_wave_set, set):
                     is_allowed_structure = True
-                    #   探测波浪类型
-                    structure_type = StructureUtil.class_name_to_type(structure_cls_name)
-                    if structure_type is not None:
-                        structure_type_list.append(structure_type)
+                    structure_type_list.append(structure_type)
+                    matched_children.append((structure_type, v_wave_set))
 
-        #
         if is_allowed_structure:
             AnalysisEventLogger.emit(
                 "CHILD_VERIFY_OK",
@@ -719,35 +727,63 @@ class StructureUtil:
                     **wave_context(elliott_wave),
                 },
             )
-            return None, structure_type_list
-        else:
-            final_error = (
-                f"StructureUtil.{ method_name } :: { job_payload.child_label.wave_name }, "
-                f"disallowed child structure, structure_type_list={ structure_type_list }, "
-                f"pair={ job_payload.pair }, exchange={ job_payload.exchange }, child_timeframe={ job_payload.child_timeframe }, err={ err }"
-            )
-            AnalysisEventLogger.emit(
-                "CHILD_VERIFY_FAIL",
-                {
-                    **payload_context(
-                        job_payload,
-                        parent_job_id=job_payload.parent_job_id,
-                        parent_candidate_id=elliott_wave.candidate_id,
-                        parent_wave_type=job_payload.wave_type,
-                        parent_timeframe=job_payload.timeframe,
-                        attempts=child_attempts,
-                        allowed_structures=normalized_allowed_class_names,
-                        final_reason="disallowed child structure",
-                        error_summary=summarize_error(final_error),
-                    ),
-                    **wave_context(elliott_wave),
-                },
-                level="WARNING",
-            )
-            return (
-                final_error,
-                structure_type_list,
-            )
+            return None, structure_type_list, matched_children
+
+        final_error = (
+            f"StructureUtil.{ method_name } :: { job_payload.child_label.wave_name }, "
+            f"disallowed child structure, structure_type_list={ structure_type_list }, "
+            f"pair={ job_payload.pair }, exchange={ job_payload.exchange }, child_timeframe={ job_payload.child_timeframe }, err={ err }"
+        )
+        AnalysisEventLogger.emit(
+            "CHILD_VERIFY_FAIL",
+            {
+                **payload_context(
+                    job_payload,
+                    parent_job_id=job_payload.parent_job_id,
+                    parent_candidate_id=elliott_wave.candidate_id,
+                    parent_wave_type=job_payload.wave_type,
+                    parent_timeframe=job_payload.timeframe,
+                    attempts=child_attempts,
+                    allowed_structures=normalized_allowed_class_names,
+                    final_reason="disallowed child structure",
+                    error_summary=summarize_error(final_error),
+                ),
+                **wave_context(elliott_wave),
+            },
+            level="WARNING",
+        )
+        return (
+            final_error,
+            structure_type_list,
+            matched_children,
+        )
+
+    @staticmethod
+    def is_truncated_successful_wave(elliott_wave: ElliottWave) -> bool:
+        if elliott_wave is None:
+            return False
+
+        if getattr(elliott_wave, "wave_result", None) == DNextsEnumWaveResult.TRUNCATED_SUCCESSFUL:
+            return True
+
+        err = getattr(elliott_wave, "err", None)
+        return DNextsTypeUtil.is_non_empty_str(err) and WAVE_RESULT_TRUNCATED_FIFTH_LABEL in err
+
+    @staticmethod
+    def has_non_failure_child_candidate(matched_children: List[Tuple[DNextsEnumWaveType, set[ElliottWave]]]) -> bool:
+        if not isinstance(matched_children, list):
+            return False
+        if len(matched_children) == 0:
+            return True
+
+        for _structure_type, v_wave_set in matched_children:
+            if not isinstance(v_wave_set, set):
+                continue
+            for wave in v_wave_set:
+                if not StructureUtil.is_truncated_successful_wave(wave):
+                    return True
+
+        return False
 
     #   每次最多获取 batch_size 个子元素列表
     @staticmethod
