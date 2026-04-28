@@ -5,7 +5,18 @@ from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func, text
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 
 from entities.commons.json_encoded_object import JSONEncodedObject
 from entities.commons.registry import mapper_registry
@@ -33,6 +44,15 @@ class AnalysisJobs:
         UniqueConstraint(
             "job_cache_key",
             name="analysis_jobs_uidx_job_cache_key",
+        ),
+        Index(
+            "ix_analysis_jobs_list_lookup",
+            "pair",
+            "exchange",
+            "timeframe",
+            "parent_job_id",
+            "timestamp_start",
+            "id",
         ),
     )
 
